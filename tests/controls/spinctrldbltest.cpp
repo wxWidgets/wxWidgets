@@ -16,6 +16,7 @@
 #endif // WX_PRECOMP
 
 #include "testableframe.h"
+#include "waitfor.h"
 #include "wx/platinfo.h"
 #include "wx/uiaction.h"
 #include "wx/spinctrl.h"
@@ -314,17 +315,29 @@ TEST_CASE_METHOD(SpinCtrlDoubleTestCase,
     // Typing replaces the selected text, but the value of the control itself
     // is only updated when it loses focus.
     m_spin->SetFocus();
-    wxYield();
+    REQUIRE(WaitFor("spin control focus", [this]()
+                    { return m_spin->IsDescendant(wxWindow::FindFocus()); }));
     m_spin->SetSelection(-1, -1);
+
+    // Injected input can still be pending after a single yield, especially
+    // on CI workers. Finish typing before injecting the step event.
+    const auto typeText = [this, &sim, &updated](const char *text)
+    {
+        REQUIRE(sim.Text(text));
+        REQUIRE(WaitFor("typed spin control text", [this, text]()
+                        { return m_spin->GetTextValue() == text; }));
+        REQUIRE(m_spin->GetValue() == 0.0);
+        REQUIRE(updated.GetCount() == 0);
+    };
 
     // Type an integer value because '.' can't be simulated under macOS.
     SECTION("Up arrow")
     {
-        sim.Text("20");
-        wxYield();
+        typeText("20");
 
         sim.Char(WXK_UP);
-        wxYield();
+        REQUIRE(WaitFor("spin control update",
+                        [&updated]() { return updated.GetCount() != 0; }));
 
         CHECK( m_spin->GetValue() == 21.0 );
         CHECK( m_spin->GetTextValue() == "21.0" );
@@ -340,8 +353,7 @@ TEST_CASE_METHOD(SpinCtrlDoubleTestCase,
             return;
         }
 
-        sim.Text("20");
-        wxYield();
+        typeText("20");
 
         // Rotate the wheel over the text part, not over the spin buttons.
         sim.MouseMove(m_spin->ClientToScreen(
@@ -349,7 +361,8 @@ TEST_CASE_METHOD(SpinCtrlDoubleTestCase,
         wxYield();
 
         sim.MouseWheel(1);
-        wxYield();
+        REQUIRE(WaitFor("spin control update",
+                        [&updated]() { return updated.GetCount() != 0; }));
 
         CHECK( m_spin->GetValue() == 21.0 );
         CHECK( m_spin->GetTextValue() == "21.0" );
@@ -358,11 +371,11 @@ TEST_CASE_METHOD(SpinCtrlDoubleTestCase,
     SECTION("Up arrow at maximum")
     {
         // The step doesn't change the value, but the typed text does.
-        sim.Text("100");
-        wxYield();
+        typeText("100");
 
         sim.Char(WXK_UP);
-        wxYield();
+        REQUIRE(WaitFor("spin control update",
+                        [&updated]() { return updated.GetCount() != 0; }));
 
         CHECK( m_spin->GetValue() == 100.0 );
     }
