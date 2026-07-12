@@ -1237,6 +1237,27 @@ public:
     bool IsOk() const;
 
     /**
+        Returns @true if @a path has valid DOS volume separator syntax.
+
+        For ordinary DOS paths, a colon is only allowed after a single ASCII
+        drive letter, for example in @c "C:foo.txt" or @c "C:/dir/foo.txt".
+        Paths beginning with two path separators, including UNC, extended-length
+        and device paths, are accepted without further checks.
+
+        This function only checks volume separator syntax: it does not check
+        other filename characters, reserved names or whether the path exists.
+        In particular, paths without colons, including the empty string, pass
+        this check.
+
+        Use this function to validate DOS volume syntax explicitly. IsOk(),
+        SplitPath() and SplitVolume() remain permissive for compatibility with
+        code parsing pseudo-paths such as @c "memory:foo.png".
+
+        @since 3.3.5
+    */
+    static bool IsValidDOSPath(const wxString& path);
+
+    /**
         Returns @true if the char is a path separator for this format.
     */
     static bool IsPathSeparator(wxChar ch,
