@@ -1366,13 +1366,29 @@ void wxTreeCtrl::Toggle(const wxTreeItemId& item)
 void wxTreeCtrl::Unselect()
 {
     QTreeWidgetItem *current = GetQTreeWidget()->currentItem();
-    if ( current != nullptr )
-        GetQTreeWidget()->select(current, QItemSelectionModel::Deselect);
+    // The custom selection model does not update QTreeWidgetItem's cached
+    // selection flag, so query the model through IsSelected() instead.
+    if ( current && IsSelected(wxQtConvertTreeItem(current)) )
+    {
+        wxQTreeWidget *const tree = GetQTreeWidget();
+        tree->m_currentItem = wxTreeItemId();
+        tree->m_previousItem = wxQtConvertTreeItem(current);
+        if ( !tree->EmitSelectChangeEvent(wxEVT_TREE_SEL_CHANGING) )
+            return;
+
+        // The selection model permits an invalid current index without a veto
+        // check, so do it above before clearing both selection and focus.
+        tree->selectionModel()->setCurrentIndex(QModelIndex(),
+                                                QItemSelectionModel::Clear);
+    }
 }
 
 void wxTreeCtrl::UnselectAll()
 {
-    GetQTreeWidget()->selectionModel()->clearSelection();
+    if ( HasFlag(wxTR_MULTIPLE) )
+        GetQTreeWidget()->selectionModel()->clearSelection();
+    else
+        Unselect();
 }
 
 void wxTreeCtrl::SelectItem(const wxTreeItemId& item, bool select)
