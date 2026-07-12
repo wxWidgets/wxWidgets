@@ -226,6 +226,9 @@ public:
                 !m_ext.empty() || m_hasExt;
     }
 
+    // Check DOS volume syntax without changing permissive path splitting.
+    static bool IsValidDOSPath(const wxString& path);
+
         // does the file with this name exist?
     bool FileExists() const;
     static bool FileExists( const wxString &file );
