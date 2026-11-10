@@ -2301,48 +2301,48 @@ void wxGDIPlusContext::DrawIcon( const wxIcon &icon, wxDouble x, wxDouble y, wxD
 
     Bitmap interim(iconInfo.hbmColor,nullptr);
 
-    std::unique_ptr<Bitmap> image;
-
     // if it's not 32 bit, it doesn't have an alpha channel, note that since the conversion doesn't
     // work correctly, asking IsAlphaPixelFormat at this point fails as well
-    if( GetPixelFormatSize(interim.GetPixelFormat())!= 32 )
-    {
-        image.reset(Bitmap::FromHICON(hIcon));
-    }
-    else
+    if( GetPixelFormatSize(interim.GetPixelFormat()) == 32 )
     {
         size_t width = interim.GetWidth();
         size_t height = interim.GetHeight();
         Rect bounds(0,0,width,height);
         BitmapData data ;
 
-        interim.LockBits(&bounds, ImageLockModeRead,
-            interim.GetPixelFormat(),&data);
-
-        bool hasAlpha = false;
-        for ( size_t yy = 0 ; yy < height && !hasAlpha ; ++yy)
+        if ( interim.LockBits(&bounds, ImageLockModeRead,
+                              interim.GetPixelFormat(), &data) == Ok )
         {
-            for( size_t xx = 0 ; xx < width && !hasAlpha; ++xx)
+            bool hasAlpha = false;
+            for ( size_t yy = 0 ; yy < height && !hasAlpha ; ++yy)
             {
-                ARGB *dest = (ARGB*)((BYTE*)data.Scan0 + data.Stride*yy + xx*4);
-                if ( ( *dest & Color::AlphaMask ) != 0 )
-                    hasAlpha = true;
+                for( size_t xx = 0 ; xx < width && !hasAlpha; ++xx)
+                {
+                    ARGB *dest = (ARGB*)((BYTE*)data.Scan0 + data.Stride*yy + xx*4);
+                    if ( ( *dest & Color::AlphaMask ) != 0 )
+                        hasAlpha = true;
+                }
             }
-        }
 
-        if ( hasAlpha )
-        {
-            image = std::make_unique<Bitmap>(data.Width, data.Height, data.Stride,
-            PixelFormat32bppARGB , (BYTE*) data.Scan0);
-        }
-        else
-        {
-            image.reset(Bitmap::FromHICON(hIcon));
-        }
+            if ( hasAlpha )
+            {
+                // This bitmap doesn't copy the data but uses the buffer of
+                // the locked interim bitmap, which is only guaranteed to
+                // remain valid until UnlockBits() is called, so draw it
+                // before doing this.
+                Bitmap image(data.Width, data.Height, data.Stride,
+                             PixelFormat32bppARGB, (BYTE*) data.Scan0);
+                m_context->DrawImage(&image,(REAL) x,(REAL) y,(REAL) w,(REAL) h) ;
+            }
 
-        interim.UnlockBits(&data);
+            interim.UnlockBits(&data);
+
+            if ( hasAlpha )
+                return;
+        }
     }
 
+    std::unique_ptr<Bitmap> image(Bitmap::FromHICON(hIcon));
     m_context->DrawImage(image.get(),(REAL) x,(REAL) y,(REAL) w,(REAL) h) ;
 }
 
