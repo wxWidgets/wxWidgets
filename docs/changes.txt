@@ -341,6 +341,10 @@ All:
 
 - Don't give error in wxFileName::Mkdir(wxPATH_MKDIR_FULL) if directory exists.
 
+All (GUI):
+
+- Reduce library size by compressing SVG data (Quin Gillespie, #27397).
+
 
 3.4.0: (released 2026-12-12)
 ----------------------------
