@@ -789,6 +789,28 @@ static inline bool wxIsUTF7Direct(wchar_t wc)
     return u < 0x80 && utf7encode[u] < 1;
 }
 
+// Write a single byte to the output buffer, which may be null if we're only
+// computing the length of the output, and account for it in the output length.
+//
+// Returns false if there is no space left for it in the buffer: this has to be
+// checked for every byte as a single character can be encoded using several of
+// them.
+static inline bool
+wxConvOutputByte(char*& dst, size_t dstLen, size_t& len, unsigned char c)
+{
+    if ( dst )
+    {
+        if ( len >= dstLen )
+            return false;
+
+        *dst++ = static_cast<char>(c);
+    }
+
+    len++;
+
+    return true;
+}
+
 size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
                                const wchar_t *src, size_t srcLen) const
 {
@@ -822,7 +844,7 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
     size_t len = 0;
 
     const wchar_t * const srcEnd = src + srcLen;
-    while ( src < srcEnd && (!dst || len < dstLen) )
+    while ( src < srcEnd )
     {
         wchar_t cc = *src++;
         if ( wxIsUTF7Direct(cc) )
@@ -832,31 +854,25 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
                 // pad with zeros the last encoded block if necessary
                 if ( state.bit )
                 {
-                    if ( dst )
-                        *dst++ = utf7enb64[((state.accum % 16) << (6 - state.bit)) % 64];
-                    len++;
+                    const unsigned pad = (state.accum % 16) << (6 - state.bit);
+                    if ( !wxConvOutputByte(dst, dstLen, len, utf7enb64[pad % 64]) )
+                        return fail();
                 }
 
                 state.ToDirect();
 
-                if ( dst )
-                    *dst++ = '-';
-                len++;
+                if ( !wxConvOutputByte(dst, dstLen, len, '-') )
+                    return fail();
             }
 
-            if ( dst )
-                *dst++ = (char)cc;
-            len++;
+            if ( !wxConvOutputByte(dst, dstLen, len, (unsigned char)cc) )
+                return fail();
         }
         else if ( cc == '+' && state.IsDirect() )
         {
-            if ( dst )
-            {
-                *dst++ = '+';
-                *dst++ = '-';
-            }
-
-            len += 2;
+            if ( !wxConvOutputByte(dst, dstLen, len, '+') ||
+                    !wxConvOutputByte(dst, dstLen, len, '-') )
+                return fail();
         }
 #ifndef WC_UTF16
         else if (((wxUint32)cc) > 0xffff)
@@ -871,9 +887,8 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
             {
                 state.ToShifted();
 
-                if ( dst )
-                    *dst++ = '+';
-                len++;
+                if ( !wxConvOutputByte(dst, dstLen, len, '+') )
+                    return fail();
             }
 
             // BASE64 encode string
@@ -887,9 +902,9 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
                     for (state.bit += 8; state.bit >= 6; )
                     {
                         state.bit -= 6;
-                        if ( dst )
-                            *dst++ = utf7enb64[(state.accum >> state.bit) % 64];
-                        len++;
+                        const unsigned b64 = state.accum >> state.bit;
+                        if ( !wxConvOutputByte(dst, dstLen, len, utf7enb64[b64 % 64]) )
+                            return fail();
                     }
                 }
 

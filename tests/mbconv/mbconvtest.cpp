@@ -23,6 +23,7 @@
 #include "wx/mstream.h"
 
 #include "wx/private/localeset.h"
+#include "wx/scopedarray.h"
 
 // ----------------------------------------------------------------------------
 // Some wide character constants. "\uXXXX" escapes aren't supported by old
@@ -341,6 +342,62 @@ TEST_CASE("MBConv::UTF7Tests", "[mbconv]")
         convUTF7,
         1
         );
+}
+
+// Check that the encoder doesn't write past the end of the output buffer when
+// it is not big enough for an entire multi-byte sequence.
+TEST_CASE("MBConv::UTF7Overflow", "[mbconv]")
+{
+    // Each of these needs more than one byte for its last character: "+" is
+    // encoded as "+-", a shifted run has to be terminated with "-" and the
+    // base64 encoded part itself is several bytes long.
+    static const wchar_t plus[] = { '+', 0 };
+    static const wchar_t shiftedThenDirect[] = { 0x4e00, 'a', 0 };
+    static const wchar_t shiftedRun[] =
+        { 0x4e00, 0x4e01, 0x4e02, 0x4e03, 0x4e04, 0x4e05, 0x4e06, 0x4e07, 0 };
+
+    static const wchar_t* const tests[] =
+    {
+        plus, shiftedThenDirect, shiftedRun
+    };
+
+    for ( size_t t = 0; t < WXSIZEOF(tests); ++t )
+    {
+        const wchar_t* const w = tests[t];
+        const size_t wlen = wxWcslen(w);
+
+        // Get the expected output using a fresh converter, as the encoder is
+        // stateful when the input length is given explicitly.
+        size_t needed;
+        std::string expected;
+        {
+            wxMBConvUTF7 conv;
+            needed = conv.FromWChar(nullptr, 0, w, wlen);
+            REQUIRE( needed != wxCONV_FAILED );
+            REQUIRE( needed > 1 );
+
+            wxScopedArray<char> buf(needed);
+            REQUIRE( conv.FromWChar(buf.get(), needed, w, wlen) == needed );
+            expected.assign(buf.get(), needed);
+        }
+
+        // Anything shorter than the full output must be rejected instead of
+        // being partly written and then overflowed, and the failure must not
+        // change the converter state, so that calling it again with a big
+        // enough buffer produces the same output as before.
+        for ( size_t dstLen = 0; dstLen < needed; ++dstLen )
+        {
+            INFO("test " << t << ", output buffer of " << dstLen << " bytes");
+
+            wxMBConvUTF7 conv;
+            wxScopedArray<char> buf(dstLen ? dstLen : 1);
+            CHECK( conv.FromWChar(buf.get(), dstLen, w, wlen) == wxCONV_FAILED );
+
+            wxScopedArray<char> bufFull(needed);
+            REQUIRE( conv.FromWChar(bufFull.get(), needed, w, wlen) == needed );
+            CHECK( std::string(bufFull.get(), needed) == expected );
+        }
+    }
 }
 
 // Values outside the Unicode range can't be represented using 16 bit wchar_t.
