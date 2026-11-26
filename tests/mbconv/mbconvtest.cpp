@@ -422,6 +422,16 @@ TEST_CASE("MBConv::UTF8LossyOverflow", "[mbconv]")
     CHECK( memcmp(buf.get(), "\xc3\xa9\xe4\xb8\x80", needed) == 0 );
 }
 
+// A backslash at the very end of the input must not make the encoder look at
+// the characters which would follow it.
+TEST_CASE("MBConv::UTF8OctalOverread", "[mbconv]")
+{
+    wxMBConvUTF8 convOctal(wxMBConvUTF8::MAP_INVALID_UTF8_TO_OCTAL);
+    wxScopedArray<wchar_t> backslash(1);
+    backslash.get()[0] = L'\\';
+    CHECK( convOctal.FromWChar(nullptr, 0, backslash.get(), 1) == 1 );
+}
+
 // Values outside the Unicode range can't be represented using 16 bit wchar_t.
 #if SIZEOF_WCHAR_T == 4
 

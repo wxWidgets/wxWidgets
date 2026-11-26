@@ -1419,14 +1419,14 @@ size_t wxMBConvUTF8::FromWChar(char *buf, size_t n,
                 return wxCONV_FAILED;
         }
         else if ( (m_options & MAP_INVALID_UTF8_TO_OCTAL)
-                    && cc == L'\\' && psz[0] == L'\\' )
+                    && cc == L'\\' && (!end || psz != end) && psz[0] == L'\\' )
         {
             if (!wxConvOutputByte(buf, n, len, (unsigned char)cc))
                 return wxCONV_FAILED;
             psz++;
         }
         else if ( (m_options & MAP_INVALID_UTF8_TO_OCTAL) &&
-                    cc == L'\\' &&
+                    cc == L'\\' && (!end || end - psz >= 3) &&
                         isoctal(psz[0]) && isoctal(psz[1]) && isoctal(psz[2]) )
         {
             const unsigned oct = (psz[0] - L'0') * 0100 +
