@@ -400,6 +400,28 @@ TEST_CASE("MBConv::UTF7Overflow", "[mbconv]")
     }
 }
 
+// The lossy UTF-8 encoder has the same problem with the multi-byte sequences
+// it writes.
+TEST_CASE("MBConv::UTF8LossyOverflow", "[mbconv]")
+{
+    static const wchar_t utf8Test[] = { 0x00e9, 0x4e00, 0 };
+
+    wxMBConvUTF8 convPUA(wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA);
+    const size_t needed = convPUA.FromWChar(nullptr, 0, utf8Test, 2);
+    REQUIRE( needed == 5 ); // 2 bytes for U+00E9 and 3 for U+4E00
+
+    for ( size_t dstLen = 0; dstLen < needed; ++dstLen )
+    {
+        wxScopedArray<char> buf(dstLen ? dstLen : 1);
+        INFO("UTF-8 output buffer of " << dstLen << " bytes");
+        CHECK( convPUA.FromWChar(buf.get(), dstLen, utf8Test, 2) == wxCONV_FAILED );
+    }
+
+    wxScopedArray<char> buf(needed);
+    CHECK( convPUA.FromWChar(buf.get(), needed, utf8Test, 2) == needed );
+    CHECK( memcmp(buf.get(), "\xc3\xa9\xe4\xb8\x80", needed) == 0 );
+}
+
 // Values outside the Unicode range can't be represented using 16 bit wchar_t.
 #if SIZEOF_WCHAR_T == 4
 
