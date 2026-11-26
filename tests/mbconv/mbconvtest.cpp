@@ -343,6 +343,24 @@ TEST_CASE("MBConv::UTF7Tests", "[mbconv]")
         );
 }
 
+// Values outside the Unicode range can't be represented using 16 bit wchar_t.
+#if SIZEOF_WCHAR_T == 4
+
+// Encoding characters outside of the Unicode range must fail.
+TEST_CASE("MBConv::UTF7NonUnicode", "[mbconv]")
+{
+    // Whether it's negative or positive, this value is still invalid.
+    const wchar_t w = static_cast<wchar_t>(-1);
+
+    wxMBConvUTF7 convUTF7;
+    CHECK( convUTF7.FromWChar(nullptr, 0, &w, 1) == wxCONV_FAILED );
+
+    char buf[16];
+    CHECK( convUTF7.FromWChar(buf, sizeof(buf), &w, 1) == wxCONV_FAILED );
+}
+
+#endif // SIZEOF_WCHAR_T == 4
+
 TEST_CASE("MBConv::UTF8Tests", "[mbconv]")
 {
     TestDecoder

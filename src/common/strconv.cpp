@@ -780,7 +780,13 @@ static const unsigned char utf7encode[128] =
 
 static inline bool wxIsUTF7Direct(wchar_t wc)
 {
-    return wc < 0x80 && utf7encode[wc] < 1;
+    // The comparison has to be done on an unsigned value because wchar_t can
+    // be signed (and typically is under Linux) and a character outside of the
+    // Unicode range, which can appear in the input, would otherwise pass the
+    // test below and index the table with a negative value.
+    const wxUint32 u = static_cast<wxUint32>(wc);
+
+    return u < 0x80 && utf7encode[u] < 1;
 }
 
 size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
