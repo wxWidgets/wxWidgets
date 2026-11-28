@@ -1,7 +1,7 @@
-wxWidgets 3.3.5 Release Notes
+wxWidgets 3.4.0 Release Notes
 =============================
 
-Welcome to the latest release of wxWidgets, a free and open source
+Welcome to the latest stable release of wxWidgets, a free and open source
 cross-platform C++ framework for writing advanced GUI applications using
 native controls.
 
@@ -16,7 +16,7 @@ more about wxWidgets at:
 
 Documentation is available online at:
 
-* https://docs.wxwidgets.org/3.3.5/
+* https://docs.wxwidgets.org/3.4.0/
 
 wxWidgets sources and binaries for the selected platforms are available for
 download from:
@@ -25,46 +25,48 @@ download from:
 
 or, for a more permanent but less convenient to use link, from
 
-* https://github.com/wxWidgets/wxWidgets/releases/tag/v3.3.5/
+* https://github.com/wxWidgets/wxWidgets/releases/tag/v3.4.0/
 
-Please see https://docs.wxwidgets.org/3.3.5/overview_install.html for full
+Please see https://docs.wxwidgets.org/3.4.0/overview_install.html for full
 installation instructions.
 
 
 
-Changes since 3.3.3
+Changes since 3.2.0
 -------------------
 
-This release contains about 900 commits from 52 unique contributors done since
-3.3.3. The amount of changes is too big to list them all here, but most of them
-fall into the following categories:
+This release is the result of more than 3 years of development since 3.2.0
+and contains more than 8000 commits from almost 300 unique contributors.
 
-- Numerous bug fixes and improvements for wxMSW dark mode.
-- Better Wayland support in wxGTK, notably implementing wxAUI panes dragging
-  and restoring top level windows positions (when the required protocols are
-  available). wxTaskBarIcon also works under Wayland now (with AppIndicator).
-- Improved accessibility support on all platforms, including wxOSX and wxGTK.
-- Improved handling of IME under all platforms.
-- Several major new features added to wxRibbon.
-- Some long standing bugs in (TCP-based) wxIPC and wxSocket have been fixed.
-- Accelerator key handling has been made more flexible and consistent.
+While there are too many changes to list them all here, some of the most
+important ones are:
 
-Please see the change log for the more complete list:
+- Dark mode support in wxMSW.
+- Significantly improved Wayland support in wxGTK.
+- New Chromium-based wxWebView backend.
+- Many wxAUI improvements: new default tab art, pinned and multi-row tabs,
+  minimizing panes and saving and restoring layout.
+- Many wxRibbon improvements: keyboard navigation, backstage support, better
+  appearance in high DPI and dark mode.
+- Many wxSTC improvements, including new wxStyledTextCtrlMiniMap class.
+- More high DPI fixes; support for high DPI cursors and animations.
+- Improved accessibility support on all platforms.
+- Improved IME support on all platforms.
+- Support for WebP images.
+- Support for formatting wxString using std::format() or {fmt} library.
+- Much improved wxQt port.
+- Support for the latest compilers (MSVS 2026, gcc 16, clang 23) and macOS 27
+  and latest versions of all bundled 3rd party libraries.
 
-https://raw.githubusercontent.com/wxWidgets/wxWidgets/v3.3.5/docs/changes.txt
+Please see the change log for the more detailed list of changes:
 
-and also see
+https://raw.githubusercontent.com/wxWidgets/wxWidgets/v3.4.0/docs/changes.txt
 
-https://raw.githubusercontent.com/wxWidgets/wxWidgets/v3.2.12/docs/changes.txt
-
-as all the changes in 3.2.12 release are also included in this one.
-
-
-Note that in spite of all these changes, wxWidgets 3.3.5 is almost fully
-compatible with wxWidgets 3.2 and updating the existing applications to
-use it shouldn't require much effort. However please make sure to read the
-"INCOMPATIBLE CHANGES" section of the change log above when upgrading to be
-aware of the breaking changes in it.
+Note that in spite of all these changes, wxWidgets 3.4.0 is mostly compatible
+with wxWidgets 3.2 and updating the existing applications to use it shouldn't
+require much effort. However please make sure to read the "INCOMPATIBLE
+CHANGES" section of the change log above when upgrading to be aware of the
+breaking changes in it.
 
 
 Supported Platforms
@@ -73,16 +75,17 @@ Supported Platforms
 This version of wxWidgets supports the following primary platforms:
 
 * Windows 7, 8, 10 and 11 (32/64 bits).
-* Most Unix variants using the GTK 3 toolkit (version 3.6 or newer)
+* Linux using the GTK 3 toolkit (version 3.6 or newer)
 * macOS (10.10 or newer, up to 27) using Cocoa (x86-64 or ARM).
 
-There is some support for the following platforms:
+There is some support for the following platforms/toolkits as well:
 
-* Most Unix variants with X11
-* Most Unix variants with GTK+ 1.2 and 2.x.
-* Most Unix variants with Qt 5 or newer (experimental)
+* Unix variants with X11.
+* Unix variants with GTK 2.x.
+* Windows or Unix platforms using Qt 5 or 6.
+* Windows platforms with GTK.
 
-All C++ compilers in common use are supported.
+All C++ compilers in common use are supported (only C++11 is required).
 
 
 Licence
@@ -157,4 +160,4 @@ developed by its users and your contributions to it are always welcome!
 
 Have fun!
 
-The wxWidgets Team, October 2026
+The wxWidgets Team, December 2026
