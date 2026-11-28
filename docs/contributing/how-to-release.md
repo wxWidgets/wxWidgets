@@ -71,7 +71,7 @@ update the README with the details of the changes first.
 
 Here is the list of the files, for reference:
 * Update `docs/readme.txt`: version needs to be changed, content updated.
-* Update `docs/release.md`: also version and reset SHA-1 sums to zeroes.
+* Update `docs/release.md`: also version and reset checksums to zeroes.
 * Update `docs/changes.txt`: update the date on the release line.
 * Update the date in the manual (`docs/doxygen/mainpages/manual.h`).
 * Update the release announcement post in `docs/publicity/announce.txt`.
@@ -157,8 +157,8 @@ For major releases, submit the announcement to https://slashdot.org/submission
 
 ## Post-Release Steps
 
-* Update the SHA-1 sums in `docs/release.md` using the checksums from the release
-  announcement, then commit the changes.
+* Update the checksums in `docs/release.md` using the checksums from the
+  release announcement, then commit the changes.
 
 * Mark the milestone corresponding to the release as completed at
   https://github.com/wxWidgets/wxWidgets/milestones
