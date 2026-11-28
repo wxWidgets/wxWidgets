@@ -1,4 +1,4 @@
-wxWidgets 3.4.0 Release Notes
+wxWidgets 3.4.0-rc1 Release Notes
 =============================
 
 Welcome to the latest stable release of wxWidgets, a free and open source
@@ -16,7 +16,7 @@ more about wxWidgets at:
 
 Documentation is available online at:
 
-* https://docs.wxwidgets.org/3.4.0/
+* https://docs.wxwidgets.org/3.4.0-rc1/
 
 wxWidgets sources and binaries for the selected platforms are available for
 download from:
@@ -25,9 +25,9 @@ download from:
 
 or, for a more permanent but less convenient to use link, from
 
-* https://github.com/wxWidgets/wxWidgets/releases/tag/v3.4.0/
+* https://github.com/wxWidgets/wxWidgets/releases/tag/v3.4.0-rc1/
 
-Please see https://docs.wxwidgets.org/3.4.0/overview_install.html for full
+Please see https://docs.wxwidgets.org/3.4.0-rc1/overview_install.html for full
 installation instructions.
 
 
@@ -60,9 +60,9 @@ important ones are:
 
 Please see the change log for the more detailed list of changes:
 
-https://raw.githubusercontent.com/wxWidgets/wxWidgets/v3.4.0/docs/changes.txt
+https://raw.githubusercontent.com/wxWidgets/wxWidgets/v3.4.0-rc1/docs/changes.txt
 
-Note that in spite of all these changes, wxWidgets 3.4.0 is mostly compatible
+Note that in spite of all these changes, wxWidgets 3.4.0-rc1 is mostly compatible
 with wxWidgets 3.2 and updating the existing applications to use it shouldn't
 require much effort. However please make sure to read the "INCOMPATIBLE
 CHANGES" section of the change log above when upgrading to be aware of the
@@ -160,4 +160,4 @@ developed by its users and your contributions to it are always welcome!
 
 Have fun!
 
-The wxWidgets Team, December 2026
+The wxWidgets Team, November 2026

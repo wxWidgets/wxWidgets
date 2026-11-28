@@ -1,8 +1,8 @@
-December 12, 2026 -- The wxWidgets team is pleased to announce the next release
-of our open source framework for the development of native cross-platform
-applications in C++.
+November 30, 2026 -- The wxWidgets team is pleased to announce the first
+release candidate of the next release of our open source framework for the
+development of native cross-platform applications in C++.
 
-wxWidgets 3.4.0 is the first release in the new stable 3.4 branch, bringing
+wxWidgets 3.4.0-rc1 is the first release in the new stable 3.4 branch, bringing
 many new features and improvements compared to the old stable 3.2 branch while
 remaining mostly API-compatible with it. It is the result of more than 3 years
 of development since 3.2.0 and contains more than 8000 commits from almost 300
@@ -34,12 +34,12 @@ The new version is available now from
 
 and
 
-    https://github.com/wxWidgets/wxWidgets/releases/v3.4.0
+    https://github.com/wxWidgets/wxWidgets/releases/v3.4.0-rc1
 
 
 Please see the change log
 
-https://raw.githubusercontent.com/wxWidgets/wxWidgets/v3.4.0/docs/changes.txt
+https://raw.githubusercontent.com/wxWidgets/wxWidgets/v3.4.0-rc1/docs/changes.txt
 
 for the full list of changes, including the "INCOMPATIBLE CHANGES" section
 which must be read when updating from the previous library versions.
