@@ -89,9 +89,9 @@ Commit the changes and tag the release using your GPG key:
 
 Go to https://github.com/wxWidgets/wxWidgets/actions/workflows/make_release.yml
 and use the "Run workflow" button to manually run this workflow for the
-appropriate branch (either `master` or `3.2` currently). This will create a new
-draft release that can be found in the release list or you can see its exact
-URL in the output of the "Add Files to the Release" workflow step.
+appropriate branch. This will create a new draft release that can be found in
+the release list or you can see its exact URL in the output of the "Add Files
+to the Release" workflow step.
 
 On the release page, use the "Edit" button to manually move the checksums at
 the very end of the announcement text to their correct locations (i.e. replace
