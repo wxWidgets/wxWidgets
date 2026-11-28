@@ -93,10 +93,9 @@ jobs:
             configure_flags: --enable-compat30 --enable-pch --disable-shared
             allow_extra_warnings: true
             use_xvfb: true
-          - name: Ubuntu 20.04 wxGTK 3 with clang
-            runner: ubuntu-latest
-            container: ubuntu:20.04
-            compiler: clang++-10
+          - name: Ubuntu 24.04 wxGTK 3 with clang 23
+            runner: ubuntu-24.04
+            compiler: clang++-23
             configure_flags: --disable-sys-libs
             extra_warnings: -Winconsistent-missing-override
             use_xvfb: true
@@ -218,15 +217,21 @@ jobs:
               exit 1
           esac
 
+      - name: Add LLVM repository
+        # The packages from it are installed by before_install.sh below.
+        if: startsWith(matrix.compiler, 'clang++-') && !matrix.container
+        env:
+          COMPILER: ${{ matrix.compiler }}
+        run: |
+          ver=${COMPILER#clang++-}
+          codename=$(lsb_release --codename --short)
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
+          echo "deb http://apt.llvm.org/$codename/ llvm-toolchain-$codename-$ver main" | sudo tee /etc/apt/sources.list.d/llvm.list
+
       - name: Checkout
         uses: actions/checkout@v6
         with:
           submodules: 'recursive'
-
-      - name: Install CCache
-        uses: hendrikmuhs/ccache-action@v1.2.23
-        with:
-          key: ${{ matrix.name }}
 
       - name: Set up build environment
         run: |
@@ -248,7 +253,8 @@ jobs:
 
               allow_warn_opt="-Wno-error=#warnings"
 
-              export WX_EXTRA_PACKAGES="libc++-dev"
+              ver=${compiler#clang++-}
+              export WX_EXTRA_PACKAGES="clang-$ver libc++-$ver-dev libc++abi-$ver-dev"
               ;;
 
             g++*)
@@ -280,6 +286,13 @@ jobs:
           echo "wxMAKEFILE_CXXFLAGS=$wxMAKEFILE_CXXFLAGS $error_opts" >> $GITHUB_ENV
 
           ./build/tools/before_install.sh
+
+      # This must be done after installing the compiler, as ccache symlinks in
+      # /usr/lib/ccache are only created for the compilers installed before it.
+      - name: Install CCache
+        uses: hendrikmuhs/ccache-action@v1.2.23
+        with:
+          key: ${{ matrix.name }}
 
       - name: Show build environment
         run: |
