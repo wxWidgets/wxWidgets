@@ -232,6 +232,8 @@ Changes in behaviour which may result in build errors
 - wxMotif and wxGTK1 ports have been removed, please use wxWidgets 3.2 if you
   still need them.
 
+- C++11 is required. Please use wxWidgets 3.2 if you still need C++98.
+
 - Several private container classes that never made part of wxWidgets public
   API have been removed. If you used any of them (e.g. wxSimpleDataObjectList)
   in your code, please switch to using std::vector<> or std::list<> instead.
