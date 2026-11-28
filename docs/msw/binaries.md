@@ -8,8 +8,7 @@ Supported Compilers
 
 We provide pre-built binary files for x86-64 Windows for the following compilers:
 
-* Microsoft Visual C++ compiler versions 14.0, 14.1, 14.2 and 14.3
-  (corresponding to marketing product names of Microsoft Visual Studio 2015, 2017, 2019 and 2022 respectively).
+* Microsoft Visual C++ compiler versions 14.x, i.e. Microsoft Visual Studio 2015, 2017, 2019, 2022 and 2026.
   Please note that MSVC 14.x versions are ABI-compatible and the same set of binaries is used for all of them.
 * gcc 15.1 provided by [MSYS2](https://www.msys2.org/) MINGW64 environment.
 
@@ -17,18 +16,18 @@ Getting the files
 -----------------
 
 First, you need to get the correct files. You will always need the
-`wxWidgets-3.3.5-headers.7z` one but the "Dev" and the "ReleaseDLL"
+`wxWidgets-3.4.0-headers.7z` one but the "Dev" and the "ReleaseDLL"
 files depend on your compiler: for example, for MSVS you will need
-`wxMSW-3.3.5_vc14x_x64_Dev.7z` and `wxMSW-3.3.5_vc14x_x64_ReleaseDLL.7z`, but
-if you are using gcc, you will need `wxMSW-3.3.5_gcc1510_x64_Dev.7z` and
-`wxMSW-3.3.5_gcc1510_x64_ReleaseDLL.7z`.
+`wxMSW-3.4.0_vc14x_x64_Dev.7z` and `wxMSW-3.4.0_vc14x_x64_ReleaseDLL.7z`, but
+if you are using gcc, you will need `wxMSW-3.4.0_gcc1510_x64_Dev.7z` and
+`wxMSW-3.4.0_gcc1510_x64_ReleaseDLL.7z`.
 
 All binaries are available at:
 
-https://www.wxwidgets.org/downloads#v3.3.5_msw
+https://www.wxwidgets.org/downloads#v3.4.0_msw
 
 Once you have the files you need, unzip all of them into the same directory, for
-example `c:\wx\3.3.5`. You should have `include` and `lib` subdirectories under
+example `c:\wx\3.4.0`. You should have `include` and `lib` subdirectories under
 this directory, as well as files such as `wxwidgets.props`.
 
 Note: To avoid hard-coding this path into your projects, define `wxwin`
