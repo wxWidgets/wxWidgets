@@ -3716,7 +3716,10 @@ TEST_CASE("wxWinUI Calendar bounds automatic week refresh recovery",
     CHECK(recovery.completedRevision != recovery.requestRevision);
     CHECK(recovery.degraded);
     CHECK(recovery.automaticRetriesRemaining == 0);
-    CHECK(recovery.weekLayoutEchoAbsorptions ==
+    // At least the echo of this validation: a slower machine may run another
+    // layout pass of its own meanwhile, absorbed the same way (seen on the
+    // CI). What matters is that none of them is taken for a publication.
+    CHECK(recovery.weekLayoutEchoAbsorptions >=
           beforeIncompleteEchoes + 1);
     CHECK(wxWinUICalendarTestAccess::GetWeekRefreshRunCount(calendar) == stoppedAt);
     wxWinUICalendarTestAccess::LayoutTicket incompleteTicket;
@@ -3972,7 +3975,8 @@ TEST_CASE("wxWinUI Calendar bounds automatic week refresh recovery",
     CHECK(recovery.requestRevision == completedRequest);
     CHECK(recovery.completedRevision == completedRevision);
     CHECK(recovery.automaticRetriesRemaining == 0);
-    CHECK(recovery.weekLayoutEchoAbsorptions == beforeHealingEchoes + 1);
+    // At least the echo of this validation, as above.
+    CHECK(recovery.weekLayoutEchoAbsorptions >= beforeHealingEchoes + 1);
     CHECK(wxWinUICalendarTestAccess::GetWeekRefreshRunCount(calendar) ==
           beforeExhaustedValidationRuns);
 
