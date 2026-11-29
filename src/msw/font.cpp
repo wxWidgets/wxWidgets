@@ -82,6 +82,37 @@ wxString wxGetMSWFaceNameFromHFONT(HFONT hFont)
                 wxPtrToUInt(otm->otmpFamilyName)/sizeof(wxChar);
 }
 
+// Callback for wxGetIconFont(). If this gets called, the font exists.
+static int CALLBACK FontEnumProc(const LOGFONT* WXUNUSED(lf),
+    const TEXTMETRIC* WXUNUSED(tm), DWORD WXUNUSED(fontType), LPARAM lParam)
+{
+    *(bool*)lParam = true;
+    return 0;
+}
+
+bool wxGetIconFont(LOGFONT& lf)
+{
+    bool isFound = false;
+    lf = { };
+    lf.lfCharSet = DEFAULT_CHARSET;
+    lf.lfWeight = FW_NORMAL;
+    ScreenHDC hdc;
+
+    wcscpy(lf.lfFaceName, L"Segoe Fluent Icons");
+    ::EnumFontFamiliesEx(hdc, &lf, FontEnumProc, (LPARAM)&isFound, 0);
+
+    if ( !isFound )
+    {
+        wcscpy(lf.lfFaceName, L"Segoe MDL2 Assets");
+        ::EnumFontFamiliesEx(hdc, &lf, FontEnumProc, (LPARAM)&isFound, 0);
+    }
+
+    if ( !isFound )
+        lf = { };
+
+    return isFound;
+}
+
 // ----------------------------------------------------------------------------
 // wxFontRefData - the internal description of the font
 // ----------------------------------------------------------------------------
