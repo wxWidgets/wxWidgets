@@ -32,13 +32,13 @@ To verify your download please use the following SHA-256 checksums:
 
 We provide pre-built binary files for x86-64 Windows for the following compilers:
 
-* Microsoft Visual C++ compiler versions 14.0 or greater, i.e. Microsoft Visual Studio 2015, 2017, 2019, 2022 or 2026). Please note that MSVC 14.x versions are ABI-compatible and the same set of binaries is used for all of them.
+* Microsoft Visual C++ compiler versions 14.0 or greater, i.e. Microsoft Visual Studio 2015, 2017, 2019, 2022 or 2026. Please note that MSVC 14.x versions are ABI-compatible and the same set of binaries is used for all of them.
 * gcc 16.2 provided by [MSYS2](https://www.msys2.org/) MINGW64 environment.
 * gcc 14.2.0-UCRT for [Code::Blocks](https://www.codeblocks.org/) users.
 
 ### For Developers
 
-For developing applications with wxWidgets you need to download the compiler-independent `wxWidgets-3.4.0-rc1_Headers.7z` file and one of `wxMSW-3.4.0-rc1-vc14x_x64_Dev.7z` or `wxMSW-3.4.0-rc1_gcc1620_x64_Dev.7z` files depending on your compiler.
+For developing applications with wxWidgets you need to download the compiler-independent `wxWidgets-3.4.0-rc1-headers.7z` file and one of `wxMSW-3.4.0-rc1_vc14x_x64_Dev.7z` or `wxMSW-3.4.0-rc1_gcc1620_x64_Dev.7z` files depending on your compiler.
 
 Unpack both files into the same directory so that `include` and `lib` directories are at the same level after unpacking. You should be able to compile and link applications using wxWidgets in both debug and release modes but the debug symbols are provided only for debug libraries in this archive, see below for the release build debug symbols.
 

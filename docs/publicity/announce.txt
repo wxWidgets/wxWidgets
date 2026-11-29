@@ -25,7 +25,7 @@ important ones are:
 - Support for WebP images.
 - Support for formatting wxString using std::format() or {fmt} library.
 - Much improved wxQt port.
-- Support for the latest compilers (MSVS 2026, gcc 15, clang 19) and macOS 27
+- Support for the latest compilers (MSVS 2026, gcc 16, clang 23) and macOS 27
   and latest versions of all bundled 3rd party libraries.
 
 The new version is available now from
