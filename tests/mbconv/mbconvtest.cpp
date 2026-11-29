@@ -359,6 +359,28 @@ TEST_CASE("MBConv::UTF7NonUnicode", "[mbconv]")
     CHECK( convUTF7.FromWChar(buf, sizeof(buf), &w, 1) == wxCONV_FAILED );
 }
 
+// Failing to encode a character must not change the encoder state.
+TEST_CASE("MBConv::UTF7StateOnError", "[mbconv]")
+{
+    wxMBConvUTF7 conv;
+    char buf[16];
+
+    // Leave the encoder in the shifted state with some bits still pending.
+    const wchar_t shifted[] = { 0x4e00 };
+    REQUIRE( conv.FromWChar(buf, sizeof(buf), shifted, 1) == 3 );
+    CHECK( std::string(buf, 3) == "+Tg" );
+
+    // This switches to the direct mode before failing on the character which
+    // can't be encoded, ...
+    const wchar_t invalid[] = { 'a', 0x1f363 };
+    CHECK( conv.FromWChar(buf, sizeof(buf), invalid, 2) == wxCONV_FAILED );
+
+    // ... but encoding a direct character now must still end the shifted run.
+    const wchar_t direct[] = { 'a' };
+    REQUIRE( conv.FromWChar(buf, sizeof(buf), direct, 1) == 3 );
+    CHECK( std::string(buf, 3) == "A-a" );
+}
+
 #endif // SIZEOF_WCHAR_T == 4
 
 TEST_CASE("MBConv::UTF8Tests", "[mbconv]")

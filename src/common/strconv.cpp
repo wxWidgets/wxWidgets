@@ -810,6 +810,14 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
 
     EncoderState& state = *statePtr;
 
+    // When we fail, we must restore the original state too, as the output
+    // is discarded in this case and the next call must not start in the state
+    // corresponding to the part of the input we had already processed.
+    const auto fail = [&state, &stateOrig]()
+    {
+        state = stateOrig;
+        return wxCONV_FAILED;
+    };
 
     size_t len = 0;
 
@@ -854,7 +862,7 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
         else if (((wxUint32)cc) > 0xffff)
         {
             // no surrogate pair generation (yet?)
-            return wxCONV_FAILED;
+            return fail();
         }
 #endif
         else
