@@ -1201,6 +1201,19 @@ void CheckboxRadioColour(int flags, COLORREF& fill, COLORREF& edge)
 
 void DrawCheckBox(HDC hdc, const RECT& rect, int flags)
 {
+    LOGFONT lf;
+    if ( !wxGetIconFont(lf) )
+    {
+        unsigned state = DFCS_BUTTONCHECK;
+        if ( flags & wxCONTROL_CHECKED )
+            state |= DFCS_CHECKED;
+        if ( flags & wxCONTROL_DISABLED )
+            state |= DFCS_INACTIVE;
+        RECT rectCopy = rect;
+        ::DrawFrameControl(hdc, &rectCopy, DFC_BUTTON, state);
+        return;
+    }
+
     COLORREF fill;
     COLORREF edge;
     CheckboxRadioColour(flags, fill, edge);
@@ -1218,15 +1231,9 @@ void DrawCheckBox(HDC hdc, const RECT& rect, int flags)
     // Draw a glyph in the box, if requested.
     if ( flags & (wxCONTROL_CHECKED | wxCONTROL_UNDETERMINED) )
     {
-        // Create font "Segoe MDL2 Assets", which exists on all Windows
-        // versions this code is needed for.
-        LOGFONT lf = { };
-        wcscpy(lf.lfFaceName, L"Segoe MDL2 Assets");
         // Set font height to a proportion of the rectangle to match the
         // native control.
         lf.lfHeight = -::MulDiv(rectSize, 8, 10);  // 80%
-        lf.lfWeight = FW_NORMAL;
-        lf.lfCharSet = DEFAULT_CHARSET;
         AutoHFONT hFont(lf);
         SelectInHDC selFont(hdc, hFont);
 
@@ -1248,18 +1255,26 @@ void DrawCheckBox(HDC hdc, const RECT& rect, int flags)
 
 void DrawRadioButton(HDC hdc, const RECT& rect, int flags)
 {
+    LOGFONT lf;
+    if ( !wxGetIconFont(lf) )
+    {
+        unsigned state = DFCS_BUTTONRADIO;
+        if ( flags & wxCONTROL_CHECKED )
+            state |= DFCS_CHECKED;
+        if ( flags & wxCONTROL_DISABLED )
+            state |= DFCS_INACTIVE;
+        RECT rectCopy = rect;
+        ::DrawFrameControl(hdc, &rectCopy, DFC_BUTTON, state);
+        return;
+    }
+
     COLORREF fill;
     COLORREF edge;
     CheckboxRadioColour(flags & ~wxCONTROL_UNDETERMINED, fill, edge);
 
-    // Create font "Segoe MDL2 Assets", which exists on all Windows
-    // versions this code is needed for.
-    LOGFONT lf = { };
-    wcscpy(lf.lfFaceName, L"Segoe MDL2 Assets");
+    // Draw glyphs using icon font.
     // Font height is rectangle height, negated.
     lf.lfHeight = rect.top - rect.bottom;
-    lf.lfWeight = FW_NORMAL;
-    lf.lfCharSet = DEFAULT_CHARSET;
     AutoHFONT hFont(lf);
     SelectInHDC selFont(hdc, hFont);
 
