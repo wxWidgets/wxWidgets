@@ -230,7 +230,7 @@ const wxDataFormat wxFormatInvalid;
          wxTextDataObject, wxBitmapDataObject, wxCustomDataObject,
          wxDropTarget, wxDropSource, wxTextDropTarget, wxFileDropTarget
 */
-class wxDataObject : public wxObject
+class wxDataObject
 {
 public:
     enum Direction
