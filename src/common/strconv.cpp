@@ -1471,11 +1471,8 @@ size_t wxMBConvUTF8::FromWChar(char *buf, size_t n,
     if ( !end )
     {
         // Add the trailing NUL in this case if we have a large enough buffer.
-        if ( buf && (len < n) )
-            *buf = 0;
-
-        // And count it in any case.
-        len++;
+        if ( !wxConvOutputByte(buf, n, len, '\0') )
+            return wxCONV_FAILED;
     }
 
     return len;

@@ -422,6 +422,21 @@ TEST_CASE("MBConv::UTF8LossyOverflow", "[mbconv]")
     CHECK( memcmp(buf.get(), "\xc3\xa9\xe4\xb8\x80", needed) == 0 );
 }
 
+// The trailing NUL must fit into the buffer too, otherwise the output would be
+// unterminated.
+TEST_CASE("MBConv::UTF8LossyNoSpaceForNul", "[mbconv]")
+{
+    wxMBConvUTF8 convPUA(wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA);
+    REQUIRE( convPUA.FromWChar(nullptr, 0, L"ab") == 3 );
+
+    char buf[3] = { 'x', 'x', 'x' };
+    CHECK( convPUA.FromWChar(buf, 2, L"ab") == wxCONV_FAILED );
+    CHECK( convPUA.WC2MB(buf, L"ab", 2) == wxCONV_FAILED );
+
+    REQUIRE( convPUA.FromWChar(buf, 3, L"ab") == 3 );
+    CHECK( memcmp(buf, "ab", 3) == 0 );
+}
+
 // A backslash at the very end of the input must not make the encoder look at
 // the characters which would follow it.
 TEST_CASE("MBConv::UTF8OctalOverread", "[mbconv]")
