@@ -303,7 +303,6 @@ private:
 
     GtkTargetEntry        m_dropTargetTargetEntry;
     wxCharBuffer          m_dropTargetTargetEntryTarget;
-    wxDataObject         *m_dropDataObject;
 
     wxGtkDataViewModelNotifier *m_notifier;
 
@@ -3647,7 +3646,6 @@ wxDataViewCtrlInternal::wxDataViewCtrlInternal( wxDataViewCtrl *owner, wxDataVie
     m_dataview_sort_column = nullptr;
 
     m_dragDataObject = nullptr;
-    m_dropDataObject = nullptr;
 
     m_dirty = false;
     m_selectionFuncSet = false;
@@ -3678,7 +3676,6 @@ wxDataViewCtrlInternal::~wxDataViewCtrlInternal()
 
     delete m_root;
     delete m_dragDataObject;
-    delete m_dropDataObject;
 }
 
 void wxDataViewCtrlInternal::UseModel(bool use)
