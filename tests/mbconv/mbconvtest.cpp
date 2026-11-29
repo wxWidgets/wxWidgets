@@ -447,6 +447,64 @@ TEST_CASE("MBConv::UTF8OctalOverread", "[mbconv]")
     CHECK( convOctal.FromWChar(nullptr, 0, backslash.get(), 1) == 1 );
 }
 
+// The lossy UTF-8 decoder must check that its entire output fits into the
+// buffer too.
+TEST_CASE("MBConv::UTF8LossyDecodeOverflow", "[mbconv]")
+{
+    static const struct
+    {
+        int options;
+        const char* utf8;
+        const wchar_t* expected; // May be null if not easy to write.
+    } tests[] =
+    {
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA, "abc", L"abc" },
+        // Invalid byte mapped to PUA (needs a surrogate pair in UTF-16).
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA, "a\xff", nullptr },
+        // U+1F363 (also needs a surrogate pair in UTF-16).
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA, "\xf0\x9f\x8d\xa3", nullptr },
+        // Backslash is escaped by doubling it.
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_OCTAL, "a\\", L"a\\\\" },
+        // Invalid byte is escaped using octal notation.
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_OCTAL, "a\xff", L"a\\377" },
+    };
+
+    for ( size_t t = 0; t < WXSIZEOF(tests); ++t )
+    {
+        INFO("test " << t);
+
+        wxMBConvUTF8 conv(tests[t].options);
+        const char* const utf8 = tests[t].utf8;
+        const size_t srcLen = strlen(utf8);
+
+        const size_t needed = conv.ToWChar(nullptr, 0, utf8, srcLen);
+        REQUIRE( needed != wxCONV_FAILED );
+
+        for ( size_t dstLen = 0; dstLen < needed; ++dstLen )
+        {
+            INFO("output buffer of " << dstLen << " characters");
+            wxScopedArray<wchar_t> buf(dstLen ? dstLen : 1);
+            CHECK( conv.ToWChar(buf.get(), dstLen, utf8, srcLen) == wxCONV_FAILED );
+        }
+
+        wxScopedArray<wchar_t> buf(needed);
+        REQUIRE( conv.ToWChar(buf.get(), needed, utf8, srcLen) == needed );
+        if ( tests[t].expected )
+        {
+            CHECK( needed == wxWcslen(tests[t].expected) );
+            CHECK( memcmp(buf.get(), tests[t].expected,
+                          needed*sizeof(wchar_t)) == 0 );
+        }
+
+        // When using implicit length, there must be space for the NUL too.
+        CHECK( conv.ToWChar(buf.get(), needed, utf8) == wxCONV_FAILED );
+
+        wxScopedArray<wchar_t> bufNul(needed + 1);
+        CHECK( conv.ToWChar(bufNul.get(), needed + 1, utf8) == needed + 1 );
+        CHECK( bufNul.get()[needed] == L'\0' );
+    }
+}
+
 // Values outside the Unicode range can't be represented using 16 bit wchar_t.
 #if SIZEOF_WCHAR_T == 4
 
