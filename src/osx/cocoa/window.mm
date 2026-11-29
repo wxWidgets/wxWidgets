@@ -4718,11 +4718,15 @@ static const char* const wxOSXAccessibilityRowsKey = "wxOSXAXRows";
 void
 wxPrivate::SetAccessibleTable(wxWindow* win,
                               const AccessibleRows& rows,
-                              long WXUNUSED(numRows))
+                              long numRows)
 {
     NSView* const view = win->GetHandle();
     if ( !view )
         return;
+
+    // Only the shown rows are given, so without the total VoiceOver counts
+    // just them and announces e.g. "row 44 of 25".
+    [view setAccessibilityRowCount:numRows];
 
     // Update the existing elements if their number didn't change, as recreating
     // them would make VoiceOver forget which row it was on.
