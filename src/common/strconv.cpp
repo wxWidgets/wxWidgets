@@ -780,7 +780,35 @@ static const unsigned char utf7encode[128] =
 
 static inline bool wxIsUTF7Direct(wchar_t wc)
 {
-    return wc < 0x80 && utf7encode[wc] < 1;
+    // The comparison has to be done on an unsigned value because wchar_t can
+    // be signed (and typically is under Linux) and a character outside of the
+    // Unicode range, which can appear in the input, would otherwise pass the
+    // test below and index the table with a negative value.
+    const wxUint32 u = static_cast<wxUint32>(wc);
+
+    return u < 0x80 && utf7encode[u] < 1;
+}
+
+// Write a single byte to the output buffer, which may be null if we're only
+// computing the length of the output, and account for it in the output length.
+//
+// Returns false if there is no space left for it in the buffer: this has to be
+// checked for every byte as a single character can be encoded using several of
+// them.
+static inline bool
+wxConvOutputByte(char*& dst, size_t dstLen, size_t& len, unsigned char c)
+{
+    if ( dst )
+    {
+        if ( len >= dstLen )
+            return false;
+
+        *dst++ = static_cast<char>(c);
+    }
+
+    len++;
+
+    return true;
 }
 
 size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
@@ -804,11 +832,19 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
 
     EncoderState& state = *statePtr;
 
+    // When we fail, we must restore the original state too, as the output
+    // is discarded in this case and the next call must not start in the state
+    // corresponding to the part of the input we had already processed.
+    const auto fail = [&state, &stateOrig]()
+    {
+        state = stateOrig;
+        return wxCONV_FAILED;
+    };
 
     size_t len = 0;
 
     const wchar_t * const srcEnd = src + srcLen;
-    while ( src < srcEnd && (!dst || len < dstLen) )
+    while ( src < srcEnd )
     {
         wchar_t cc = *src++;
         if ( wxIsUTF7Direct(cc) )
@@ -818,37 +854,31 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
                 // pad with zeros the last encoded block if necessary
                 if ( state.bit )
                 {
-                    if ( dst )
-                        *dst++ = utf7enb64[((state.accum % 16) << (6 - state.bit)) % 64];
-                    len++;
+                    const unsigned pad = (state.accum % 16) << (6 - state.bit);
+                    if ( !wxConvOutputByte(dst, dstLen, len, utf7enb64[pad % 64]) )
+                        return fail();
                 }
 
                 state.ToDirect();
 
-                if ( dst )
-                    *dst++ = '-';
-                len++;
+                if ( !wxConvOutputByte(dst, dstLen, len, '-') )
+                    return fail();
             }
 
-            if ( dst )
-                *dst++ = (char)cc;
-            len++;
+            if ( !wxConvOutputByte(dst, dstLen, len, (unsigned char)cc) )
+                return fail();
         }
         else if ( cc == '+' && state.IsDirect() )
         {
-            if ( dst )
-            {
-                *dst++ = '+';
-                *dst++ = '-';
-            }
-
-            len += 2;
+            if ( !wxConvOutputByte(dst, dstLen, len, '+') ||
+                    !wxConvOutputByte(dst, dstLen, len, '-') )
+                return fail();
         }
 #ifndef WC_UTF16
         else if (((wxUint32)cc) > 0xffff)
         {
             // no surrogate pair generation (yet?)
-            return wxCONV_FAILED;
+            return fail();
         }
 #endif
         else
@@ -857,9 +887,8 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
             {
                 state.ToShifted();
 
-                if ( dst )
-                    *dst++ = '+';
-                len++;
+                if ( !wxConvOutputByte(dst, dstLen, len, '+') )
+                    return fail();
             }
 
             // BASE64 encode string
@@ -873,9 +902,9 @@ size_t wxMBConvUTF7::FromWChar(char *dst, size_t dstLen,
                     for (state.bit += 8; state.bit >= 6; )
                     {
                         state.bit -= 6;
-                        if ( dst )
-                            *dst++ = utf7enb64[(state.accum >> state.bit) % 64];
-                        len++;
+                        const unsigned b64 = state.accum >> state.bit;
+                        if ( !wxConvOutputByte(dst, dstLen, len, utf7enb64[b64 % 64]) )
+                            return fail();
                     }
                 }
 
@@ -1178,6 +1207,41 @@ wxMBConvStrictUTF8::FromWChar(char *dst, size_t dstLen,
     return wxCONV_FAILED;
 }
 
+// Same as wxConvOutputByte() but for wide characters.
+static inline bool
+wxConvOutputWChar(wchar_t*& dst, size_t dstLen, size_t& len, wchar_t wc)
+{
+    if ( dst )
+    {
+        if ( len >= dstLen )
+            return false;
+
+        *dst++ = wc;
+    }
+
+    len++;
+
+    return true;
+}
+
+// Write a valid Unicode code point to the output buffer, which may need two
+// wide characters for it when using UTF-16, and only succeeds if both of them
+// fit into the buffer.
+static inline bool
+wxConvOutputCodePoint(wchar_t*& dst, size_t dstLen, size_t& len, wxUint32 code)
+{
+#ifdef WC_UTF16
+    const wxUniChar uc(code);
+    if ( uc.IsSupplementary() )
+    {
+        return wxConvOutputWChar(dst, dstLen, len, uc.HighSurrogate(code)) &&
+               wxConvOutputWChar(dst, dstLen, len, uc.LowSurrogate(code));
+    }
+#endif // WC_UTF16
+
+    return wxConvOutputWChar(dst, dstLen, len, static_cast<wchar_t>(code));
+}
+
 size_t wxMBConvUTF8::ToWChar(wchar_t *buf, size_t n,
                              const char *psz, size_t srcLen) const
 {
@@ -1189,7 +1253,7 @@ size_t wxMBConvUTF8::ToWChar(wchar_t *buf, size_t n,
     // The length can be either given explicitly or computed implicitly for the
     // NUL-terminated strings.
     const bool isNulTerminated = srcLen == wxNO_LEN;
-    while ((isNulTerminated ? *psz : srcLen--) && ((!buf) || (len < n)))
+    while (isNulTerminated ? *psz : srcLen--)
     {
         const char *opsz = psz;
         unsigned char cc = *psz++, fc = cc;
@@ -1200,17 +1264,14 @@ size_t wxMBConvUTF8::ToWChar(wchar_t *buf, size_t n,
         if (!cnt)
         {
             // plain ASCII char
-            if (buf)
-                *buf++ = cc;
-            len++;
+            if (!wxConvOutputWChar(buf, n, len, cc))
+                return wxCONV_FAILED;
 
             // escape the escape character for octal escapes
-            if ((m_options & MAP_INVALID_UTF8_TO_OCTAL)
-                    && cc == '\\' && (!buf || len < n))
+            if ((m_options & MAP_INVALID_UTF8_TO_OCTAL) && cc == '\\')
             {
-                if (buf)
-                    *buf++ = cc;
-                len++;
+                if (!wxConvOutputWChar(buf, n, len, cc))
+                    return wxCONV_FAILED;
             }
         }
         else
@@ -1263,26 +1324,17 @@ size_t wxMBConvUTF8::ToWChar(wchar_t *buf, size_t n,
                     // (a bit like you have to escape an escape character)
                     invalid = true;
                 }
+#ifdef WC_UTF16
+                else if (encode_utf16(res, nullptr) == wxCONV_FAILED)
+                {
+                    // this can't be represented in UTF-16
+                    invalid = true;
+                }
+#endif // WC_UTF16
                 else
                 {
-#ifdef WC_UTF16
-                    // cast is ok because wchar_t == wxUint16 if WC_UTF16
-                    size_t pa = encode_utf16(res, (wxUint16 *)buf);
-                    if (pa == wxCONV_FAILED)
-                    {
-                        invalid = true;
-                    }
-                    else
-                    {
-                        if (buf)
-                            buf += pa;
-                        len += pa;
-                    }
-#else // !WC_UTF16
-                    if (buf)
-                        *buf++ = (wchar_t)res;
-                    len++;
-#endif // WC_UTF16/!WC_UTF16
+                    if (!wxConvOutputCodePoint(buf, n, len, res))
+                        return wxCONV_FAILED;
                 }
             }
 
@@ -1290,39 +1342,23 @@ size_t wxMBConvUTF8::ToWChar(wchar_t *buf, size_t n,
             {
                 if (m_options & MAP_INVALID_UTF8_TO_PUA)
                 {
-                    while (opsz < psz && (!buf || len < n))
+                    while (opsz < psz)
                     {
-#ifdef WC_UTF16
-                        // cast is ok because wchar_t == wxUuint16 if WC_UTF16
-                        size_t pa = encode_utf16((unsigned char)*opsz + wxUnicodePUA, (wxUint16 *)buf);
-                        wxASSERT(pa != wxCONV_FAILED);
-                        if (buf)
-                            buf += pa;
-                        opsz++;
-                        len += pa;
-#else
-                        if (buf)
-                            *buf++ = (wchar_t)(wxUnicodePUA + (unsigned char)*opsz);
-                        opsz++;
-                        len++;
-#endif
+                        const wxUint32 pua = wxUnicodePUA + (unsigned char)*opsz++;
+                        if (!wxConvOutputCodePoint(buf, n, len, pua))
+                            return wxCONV_FAILED;
                     }
                 }
                 else if (m_options & MAP_INVALID_UTF8_TO_OCTAL)
                 {
-                    while (opsz < psz && (!buf || len < n))
+                    while (opsz < psz)
                     {
-                        if ( buf && len + 3 < n )
-                        {
-                            unsigned char on = *opsz;
-                            *buf++ = L'\\';
-                            *buf++ = (wchar_t)( L'0' + on / 0100 );
-                            *buf++ = (wchar_t)( L'0' + (on % 0100) / 010 );
-                            *buf++ = (wchar_t)( L'0' + on % 010 );
-                        }
-
-                        opsz++;
-                        len += 4;
+                        const unsigned char on = *opsz++;
+                        if (!wxConvOutputWChar(buf, n, len, L'\\') ||
+                            !wxConvOutputWChar(buf, n, len, (wchar_t)(L'0' + on / 0100)) ||
+                            !wxConvOutputWChar(buf, n, len, (wchar_t)(L'0' + (on % 0100) / 010)) ||
+                            !wxConvOutputWChar(buf, n, len, (wchar_t)(L'0' + on % 010)))
+                            return wxCONV_FAILED;
                     }
                 }
                 else // MAP_INVALID_UTF8_NOT
@@ -1335,12 +1371,10 @@ size_t wxMBConvUTF8::ToWChar(wchar_t *buf, size_t n,
 
     if ( isNulTerminated )
     {
-        // Add the trailing NUL in this case if we have a large enough buffer.
-        if ( buf && (len < n) )
-            *buf = 0;
-
-        // And count it in any case.
-        len++;
+        // Add the trailing NUL in this case, failing if there is no space for
+        // it, as all the other decoders do.
+        if ( !wxConvOutputWChar(buf, n, len, L'\0') )
+            return wxCONV_FAILED;
     }
 
     return len;
@@ -1362,7 +1396,7 @@ size_t wxMBConvUTF8::FromWChar(char *buf, size_t n,
     // The length can be either given explicitly or computed implicitly for the
     // NUL-terminated strings.
     const wchar_t* const end = srcLen == wxNO_LEN ? nullptr : psz + srcLen;
-    while ((end ? psz < end : *psz) && ((!buf) || (len < n)))
+    while (end ? psz < end : *psz)
     {
         wxUint32 cc;
 
@@ -1386,31 +1420,27 @@ size_t wxMBConvUTF8::FromWChar(char *buf, size_t n,
         if ( (m_options & MAP_INVALID_UTF8_TO_PUA)
                 && cc >= wxUnicodePUA && cc < wxUnicodePUAEnd )
         {
-            if (buf)
-                *buf++ = (char)(cc - wxUnicodePUA);
-            len++;
+            if (!wxConvOutputByte(buf, n, len, (unsigned char)(cc - wxUnicodePUA)))
+                return wxCONV_FAILED;
         }
         else if ( (m_options & MAP_INVALID_UTF8_TO_OCTAL)
-                    && cc == L'\\' && psz[0] == L'\\' )
+                    && cc == L'\\' && (!end || psz != end) && psz[0] == L'\\' )
         {
-            if (buf)
-                *buf++ = (char)cc;
+            if (!wxConvOutputByte(buf, n, len, (unsigned char)cc))
+                return wxCONV_FAILED;
             psz++;
-            len++;
         }
         else if ( (m_options & MAP_INVALID_UTF8_TO_OCTAL) &&
-                    cc == L'\\' &&
+                    cc == L'\\' && (!end || end - psz >= 3) &&
                         isoctal(psz[0]) && isoctal(psz[1]) && isoctal(psz[2]) )
         {
-            if (buf)
-            {
-                *buf++ = (char) ((psz[0] - L'0') * 0100 +
+            const unsigned oct = (psz[0] - L'0') * 0100 +
                                  (psz[1] - L'0') * 010 +
-                                 (psz[2] - L'0'));
-            }
+                                 (psz[2] - L'0');
+            if (!wxConvOutputByte(buf, n, len, (unsigned char)oct))
+                return wxCONV_FAILED;
 
             psz += 3;
-            len++;
         }
         else
         {
@@ -1422,12 +1452,16 @@ size_t wxMBConvUTF8::FromWChar(char *buf, size_t n,
             if (!cnt)
             {
                 // plain ASCII char
-                if (buf)
-                    *buf++ = (char) cc;
-                len++;
+                if (!wxConvOutputByte(buf, n, len, (unsigned char)cc))
+                    return wxCONV_FAILED;
             }
             else
             {
+                // Check that the entire sequence fits and not just a single
+                // byte of it.
+                if (buf && n - len < cnt + 1)
+                    return wxCONV_FAILED;
+
                 len += cnt + 1;
                 if (buf)
                 {
@@ -1442,11 +1476,8 @@ size_t wxMBConvUTF8::FromWChar(char *buf, size_t n,
     if ( !end )
     {
         // Add the trailing NUL in this case if we have a large enough buffer.
-        if ( buf && (len < n) )
-            *buf = 0;
-
-        // And count it in any case.
-        len++;
+        if ( !wxConvOutputByte(buf, n, len, '\0') )
+            return wxCONV_FAILED;
     }
 
     return len;

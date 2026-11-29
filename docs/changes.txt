@@ -232,6 +232,8 @@ Changes in behaviour which may result in build errors
 - wxMotif and wxGTK1 ports have been removed, please use wxWidgets 3.2 if you
   still need them.
 
+- C++11 is required. Please use wxWidgets 3.2 if you still need C++98.
+
 - Several private container classes that never made part of wxWidgets public
   API have been removed. If you used any of them (e.g. wxSimpleDataObjectList)
   in your code, please switch to using std::vector<> or std::list<> instead.
@@ -325,6 +327,134 @@ Changes in behaviour which may result in build errors
   errors in the code using it. In this case, please remove wxObject from the
   list of the base classes or derive from a helper object instead of deriving
   from wxEvtHandler.
+
+
+3.4.0: (released 2026-12-12)
+----------------------------
+
+Please note that this is a list of changes compared to 3.3.4, see README for
+the list of most important changes since 3.2.
+
+All:
+
+- Add functions for sanitizing file names to wxFileName (#27241).
+- Add wxCmdLineParser::GetParams() (#27288).
+- Add wxFileName::{Assign,Create}TempDirName() (#27242).
+- Disallow escaping wxLocalFSHandler::Chroot() with ".." (Javid Khan, #27385).
+- Don't evaluate wxLogTrace() arguments if its mask is disabled (#27218).
+- Fix C++11 build (Konstantin S. Matveyev, #27229).
+- Fix buffer overflow in wxString::FromCDouble() (Javid Khan, #27384).
+- Fix finding OpenGL in CMake build (Chris Mayo, Maarten Bent, #27315, #27317).
+- Fix missed wxProcess termination notifications under Unix (Variant9, #27290).
+- Fix out of bounds reads in wxConnection (Javid Khan, #27390).
+- Fix out of bounds reads in wxTarInputStream (Javid Khan, #27370).
+- Fix potential security problems in wxFTP (Javid Khan, #27358, #27402).
+- Fix stack overflow with deeply nested wxFileConfig groups (Perennos, #27414).
+- Fix truncating pax headers in wxTarOutputStream (Javid Khan, #27389).
+- Fix use-after-free in wxDateTime::ParseFormat() (Javid Khan, #27320).
+- Fix wrong instruction addresses in wxStackWalker (#27235).
+- Fix wxALLOW_UTF8_LITERALS with wxVariant and vararg functions (#27253).
+- Fix wxIPC on big endian platforms (Scott Talbert, #27301).
+- Fix wxURI bugs with IPv6 and IPvFuture hosts and file URIs (#27309).
+- Fix wxXmlDocument invalid characters handling (Javid Khan, #27377).
+- Reject invalid input in wxDateTime parsing functions (#27207).
+- Reject out of range positional parameters in wxPrintf() (Javid Khan, #27323).
+- Show file name in wxFile error messages (Lauri Nurmi, #27208).
+- Update to Expat 2.10.0 (Maarten Bent, #27312).
+
+All (GUI):
+
+- Add wxGraphicsContext pen and brush getters (Valentin Chiselita, #27393).
+- Add wxGridCellEditor::AcceptsTextInput() to enable or disable IME (#27206).
+- Add wxInfoBar::ShowCloseButton() and RemoveAllButtons() (#27258).
+- Add wxInfoBar::ShowMessageFor() specifying a timeout (#27258).
+- Add wxUIActionSimulator::MouseWheel() (#27351).
+- Avoid wxDataViewModel notifications with invalid items (#27339).
+- Don't draw focus around wxHtmlWindow with wxHW_NO_SELECTION (#27086).
+- Fix ellipsis overlapping generic wxListCtrl text (Brent Kleineibst, #27328).
+- Fix extending multiple selection in generic wxListCtrl (#27413).
+- Fix generic wxCaret positioning, scrolling and drawing (Steve Cornett,
+  AliKet, #27216, #27217, #27262, #27263, #27418, #27422).
+- Fix losing typed value in generic wxSpinCtrl (Federico Perini, #27342).
+- Fix move caret regression in wxRichTextCtrl in 3.3.4 (Scott Talbert, #27252).
+- Fix opaque text background in wxGCDC (Valentin Chiselita, #27393).
+- Fix out of bounds read in wxRichTextCtrl XML import (Javid Khan, #27380).
+- Fix out of bounds read when parsing CHM files (Javid Khan, #27267).
+- Fix regression in wxHTML tables layout in 3.3.4 (#27236).
+- Fix regression with repeated calls to ShowModal() in 3.3.4 (AliKet, #27215).
+- Fix showing DBL_MAX in cleared float-valued cells in wxGrid (#27322).
+- Fix using wxWrapSizer in wxCollapsiblePane (Robert Roebling, #27424).
+- Fix wxDataViewCtrl::IsExpanded() for hidden items (Robert Roebling, #27261).
+- Fix wxRibbon layout at high DPI and after size changes (PB, #27308, #27354).
+- Fix wxSTC position conversion-related bugs (Scott Talbert, #27394, #27398).
+- Make wxToolBarTool class public in all ports (Scott Talbert, #27386).
+
+wxGTK:
+
+- Don't draw over the contents of scrolled windows with GTK 3 (#27300).
+- Fix crash in wxYield() with OpenGL-based windows such as wxWebView.
+- Fix crash on scale change in wxGLCanvas with Wayland (James McMahon, #27335).
+- Fix crash when modifying frozen wxTextCtrl (#27324).
+- Fix crash when using multiple Wayland seats (LordMelkor, #27346).
+- Fix detecting the end of drag and drop under Wayland (Paul Cornett, #27297).
+- Fix using EGL under XWayland with nVidia (LordMelkor, #27348).
+- Fix using wxWebView WebKit extension in child windows (#27283).
+- Fix wxMiniFrame dragging under xwayland-satellite (iolandaasavei, #27345).
+- Fix wxURLDataObject and wxFileDataObject bugs (#27309).
+- Improve contrast of wxSYS_COLOUR_GRIDLINES (#27282).
+- Recognize "Super" key properly (Casey Tucker, #27274).
+
+wxMSW:
+
+- A lot of dark mode fixes and improvements (Steve Cornett, #27264, #27279,
+  #27293, #27311, #27313, #27333, #27350, #27353, #27417, #27428).
+- Add "msw.disable-ime" system option to globally disable IME support.
+- Add support for accepting virtual files via dnd or clipboard (#11135).
+- Add wxDateTime conversions from and to FILETIME (#27239).
+- Don't return long paths from wxFileName::GetShortPath() (#27266).
+- Fix GDI+ matrix leak in wxGraphicsContext (Semkov Lev, #27275).
+- Fix best height of wxListCtrl in list mode (#24110).
+- Fix cancelling wxWebRequest (#27232).
+- Fix losing messages in wxEventLoop::YieldFor() (Xuewen Wang).
+- Fix named arguments in wxAutomationObject::Invoke() (PB, #27254).
+- Fix retrieving the first item of wxFileDialogChoice (PB, #25296).
+- Fix using both alpha and mask in stipple pens and brushes with GDI+ (#27332).
+- Fix wxCheckListBox accessibility implementation (Quin Gillespie, #27407).
+- Fix wxDatePickerCtrl check box drawing in high DPI (Steve Cornett, #27331).
+- Fix wxMediaCtrl events with DirectShow backend (PB, #18976).
+- Fix wxRendererNative with wxGCDC (PB, AliKet, #26790, #27251).
+- Fix wxSlider thumb appearance in dark mode (Steve Cornett, #27211).
+- Improve wxTreebook appearance while switching pages (#25952).
+- Send accessibility notifications for owner drawn check boxes (#27378).
+- Support Scintilla bidirectional mode in wxSTC (Moshe, #27362).
+- Update wxStatusBar fields widths on DPI change (Steve Cornett, #27194).
+
+wxOSX:
+
+- Fix collapsing hidden items in wxDataViewCtrl.
+- Fix column width of sorted wxListBox (Brent Kleineibst, #27338).
+- Fix cursor shown in child windows (Quin Gillespie, #27091).
+- Fix cursors leak (Juraj Kavka, #27419).
+- Fix drawing cells without background in wxDVC (Brent Kleineibst, #27329).
+- Fix hang in wxWebView::AddScriptMessageHandler() (Dave Johansen, #27260).
+- Fix over-release of month and weekday names in wxUILocale (#27286).
+- Fix white borders in dark mode (Brent Kleineibst, #27368).
+- Fix wxApp::SetAppearance(System) (Steve Cornett, #27269).
+- Improve contrast of text drawn by wxRendererNative (Steve Cornett, #27298).
+- Make wxHyperlinkCtrl accessible (Quin Gillespie, #27059).
+- wxDataViewCtrl fixes (Brent Kleineibst, #27364, #27365, #27366, #27367).
+
+wxQt:
+
+- Allow changing colours before creating the window.
+- Fix creating TLWs with default size (AliKet).
+- Fix infinite loop due to caret with native windows (#27216).
+- Fix mouse wheel events handling.
+- Fix wxDialog::ShowModal() (AliKet).
+
+wxiOS:
+
+- Add UIWindowScene support (#27250).
 
 
 3.3.4: (released 2026-10-10)

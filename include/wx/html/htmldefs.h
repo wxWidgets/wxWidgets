@@ -89,7 +89,7 @@
 //                  wxHTML internal constants
 //--------------------------------------------------------------------------------
 
-    /* size of one scroll step of wxHtmlWindow in pixels */
+    /* size of the default scroll step of wxHtmlWindow in pixels */
 #define wxHTML_SCROLL_STEP               16
 
     /* size of temporary buffer used during parsing */

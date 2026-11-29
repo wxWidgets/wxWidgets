@@ -736,7 +736,11 @@ bool wxHtmlWindow::ScrollToAnchor(const wxString& anchor)
         int y;
 
         for (y = 0; c != nullptr; c = c->GetParent()) y += c->GetPosY();
-        Scroll(-1, y / wxHTML_SCROLL_STEP);
+
+        int xUnit, yUnit;
+        GetScrollPixelsPerUnit(&xUnit, &yUnit);
+        if ( yUnit )
+            Scroll(-1, y / yUnit);
         m_OpenedAnchor = anchor;
         return true;
     }
@@ -1126,8 +1130,9 @@ void wxHtmlWindow::OnPaint(wxPaintEvent& WXUNUSED(event))
     if (m_tmpCanDrawLocks > 0 || m_Cell == nullptr)
         return;
 
-    int x, y;
-    GetViewStart(&x, &y);
+    // The first visible line in pixels, whatever the scroll rate is.
+    int yOrigin;
+    CalcUnscrolledPosition(0, 0, nullptr, &yOrigin);
     const wxRect rect = GetUpdateRegion().GetBox();
     const wxSize sz = GetClientSize();
 
@@ -1184,8 +1189,8 @@ void wxHtmlWindow::OnPaint(wxPaintEvent& WXUNUSED(event))
     rinfo.SetSelection(m_selection);
     rinfo.SetStyle(&rstyle);
     m_Cell->Draw(*dc, 0, 0,
-                 y * wxHTML_SCROLL_STEP + rect.GetTop(),
-                 y * wxHTML_SCROLL_STEP + rect.GetBottom(),
+                 yOrigin + rect.GetTop(),
+                 yOrigin + rect.GetBottom(),
                  rinfo);
 
     // When using wxHW_NO_SELECTION, we don't want to draw the focus rectangle
@@ -1632,18 +1637,22 @@ void wxHtmlWindow::OnMouseLeave(wxMouseEvent& event)
         else // we're lower or to the right of the window
         {
             wxSize size = GetClientSize();
-            if ( pt.x > size.x )
+            int xUnit, yUnit;
+            GetScrollPixelsPerUnit(&xUnit, &yUnit);
+            if ( pt.x > size.x && xUnit > 0)
             {
                 orient = wxHORIZONTAL;
-                pos = GetVirtualSize().x / wxHTML_SCROLL_STEP;
+                pos = GetVirtualSize().x / xUnit;
             }
-            else if ( pt.y > size.y )
+            else if ( pt.y > size.y && yUnit > 0 )
             {
                 orient = wxVERTICAL;
-                pos = GetVirtualSize().y / wxHTML_SCROLL_STEP;
+                pos = GetVirtualSize().y / yUnit;
             }
-            else // this should be impossible
+            else
             {
+                // either we can't scroll at all in this direction or the mouse
+                // is still inside the window, which should be impossible
                 // but seems to happen sometimes under wxMSW - maybe it's a bug
                 // there but for now just ignore it
 

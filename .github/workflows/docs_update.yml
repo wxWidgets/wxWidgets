@@ -16,7 +16,15 @@ on:
       - 'docs/**'
       - 'interface/**'
   workflow_dispatch:
-
+    inputs:
+      ref:
+        description: 'Tag, branch or commit to generate the documentation for (default: the branch the workflow is run from)'
+        required: false
+        default: ''
+      dir:
+        description: 'Directory to upload the documentation to, e.g. "3.4.0" (leave empty to not upload it)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -25,10 +33,24 @@ jobs:
   update:
     runs-on: ubuntu-24.04
     name: Update Online Documentation
+    env:
+      # Directory to upload the documentation to, if non-empty.
+      DOCS_DIR: ${{ github.event_name == 'workflow_dispatch' && inputs.dir || (github.event_name == 'push' && github.ref == 'refs/heads/master' && 'latest' || '') }}
 
     steps:
+      - name: Check upload directory
+        if: env.DOCS_DIR != ''
+        run: |
+          if [[ ! "$DOCS_DIR" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::Invalid upload directory name \"$DOCS_DIR\"."
+            exit 1
+          fi
+          echo "Documentation will be uploaded to \"$DOCS_DIR\"."
+
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install doxygen
         env:
@@ -61,7 +83,7 @@ jobs:
           fi
 
       - name: Upload
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: env.DOCS_DIR != ''
         working-directory: docs/doxygen
         env:
           DOCS_WEBSITE_KEY: ${{secrets.DOCS_WEBSITE_KEY}}
@@ -71,11 +93,11 @@ jobs:
           echo "$DOCS_WEBSITE_KEY" > "$HOME/.ssh/docs_website_key"
           chmod 600 "$HOME/.ssh/docs_website_key"
           echo "$DOCS_WEBSITE_SSH_CONFIG" > "$HOME/.ssh/config"
-          rsync --checksum --compress --delete --out-format='%n' --recursive out/html/ wxdocs:public_html/latest/ \
+          rsync --checksum --compress --delete --out-format='%n' --recursive out/html/ "wxdocs:public_html/$DOCS_DIR/" \
             2> >(grep -v "Warning: Permanently added" 1>&2)
 
       - name: Purge Cloudflare cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: env.DOCS_DIR != ''
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_ZONE_ID:   ${{ secrets.CF_ZONE_ID }}
@@ -84,4 +106,4 @@ jobs:
             "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/purge_cache" \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
             -H "Content-Type: application/json" \
-            --data '{"prefixes":["docs.wxwidgets.org/latest/"]}'
+            --data "{\"prefixes\":[\"docs.wxwidgets.org/$DOCS_DIR/\"]}"

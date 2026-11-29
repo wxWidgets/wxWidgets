@@ -55,16 +55,17 @@ Supported Platforms
 This version of wxWidgets supports the following primary platforms:
 
 * Windows 7, 8, 10 and 11 (32/64 bits).
-* Most Unix variants using the GTK 3 toolkit (version 3.6 or newer)
+* Linux using the GTK 3 toolkit (version 3.6 or newer)
 * macOS (10.10 or newer, up to 27) using Cocoa (x86-64 or ARM).
 
-There is some support for the following platforms:
+There is some support for the following platforms/toolkits as well:
 
-* Most Unix variants with X11
-* Most Unix variants with GTK+ 1.2 and 2.x.
-* Most Unix variants with Qt 5 or newer (experimental)
+* Unix variants with X11.
+* Unix variants with GTK 2.x.
+* Windows or Unix platforms using Qt 5 or 6.
+* Windows platforms with GTK.
 
-All C++ compilers in common use are supported.
+All C++ compilers in common use are supported (only C++11 is required).
 
 
 Licence
@@ -139,4 +140,4 @@ developed by its users and your contributions to it are always welcome!
 
 Have fun!
 
-The wxWidgets Team, October 2026
+The wxWidgets Team, December 2026

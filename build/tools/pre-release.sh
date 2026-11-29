@@ -48,8 +48,8 @@ topdir=`dirname $0`/../..
 sed -i "/^The wxWidgets Team, / s/.*/The wxWidgets Team, $(date ${rel_date} +'%B %Y')/" $topdir/docs/readme.txt
 echo Updated date in docs/readme.txt
 
-# reset checksums to a string of 40 0-s, see $(printf '%.40d' 0)
-sed -i -E "/^\s*[0-9a-f]{40}\s{1,2}wx/ s/(\s*)[0-9a-f]{40}(\s{1,2}wx)/\1$(printf '%.40d' 0)\2/" $topdir/docs/release.md
+# reset checksums to a string of 64 0-s, see $(printf '%.64d' 0)
+sed -i -E "/^\s*[0-9a-f]{64}\s{1,2}wx/ s/(\s*)[0-9a-f]{64}(\s{1,2}wx)/\1$(printf '%.64d' 0)\2/" $topdir/docs/release.md
 echo Reset checksums in docs/release.md
 
 # get current date, see $(date +'%Y-%m-%d')

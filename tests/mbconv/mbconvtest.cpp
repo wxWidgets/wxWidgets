@@ -23,6 +23,7 @@
 #include "wx/mstream.h"
 
 #include "wx/private/localeset.h"
+#include "wx/scopedarray.h"
 
 // ----------------------------------------------------------------------------
 // Some wide character constants. "\uXXXX" escapes aren't supported by old
@@ -342,6 +343,207 @@ TEST_CASE("MBConv::UTF7Tests", "[mbconv]")
         1
         );
 }
+
+// Check that the encoder doesn't write past the end of the output buffer when
+// it is not big enough for an entire multi-byte sequence.
+TEST_CASE("MBConv::UTF7Overflow", "[mbconv]")
+{
+    // Each of these needs more than one byte for its last character: "+" is
+    // encoded as "+-", a shifted run has to be terminated with "-" and the
+    // base64 encoded part itself is several bytes long.
+    static const wchar_t plus[] = { '+', 0 };
+    static const wchar_t shiftedThenDirect[] = { 0x4e00, 'a', 0 };
+    static const wchar_t shiftedRun[] =
+        { 0x4e00, 0x4e01, 0x4e02, 0x4e03, 0x4e04, 0x4e05, 0x4e06, 0x4e07, 0 };
+
+    static const wchar_t* const tests[] =
+    {
+        plus, shiftedThenDirect, shiftedRun
+    };
+
+    for ( size_t t = 0; t < WXSIZEOF(tests); ++t )
+    {
+        const wchar_t* const w = tests[t];
+        const size_t wlen = wxWcslen(w);
+
+        // Get the expected output using a fresh converter, as the encoder is
+        // stateful when the input length is given explicitly.
+        size_t needed;
+        std::string expected;
+        {
+            wxMBConvUTF7 conv;
+            needed = conv.FromWChar(nullptr, 0, w, wlen);
+            REQUIRE( needed != wxCONV_FAILED );
+            REQUIRE( needed > 1 );
+
+            wxScopedArray<char> buf(needed);
+            REQUIRE( conv.FromWChar(buf.get(), needed, w, wlen) == needed );
+            expected.assign(buf.get(), needed);
+        }
+
+        // Anything shorter than the full output must be rejected instead of
+        // being partly written and then overflowed, and the failure must not
+        // change the converter state, so that calling it again with a big
+        // enough buffer produces the same output as before.
+        for ( size_t dstLen = 0; dstLen < needed; ++dstLen )
+        {
+            INFO("test " << t << ", output buffer of " << dstLen << " bytes");
+
+            wxMBConvUTF7 conv;
+            wxScopedArray<char> buf(dstLen ? dstLen : 1);
+            CHECK( conv.FromWChar(buf.get(), dstLen, w, wlen) == wxCONV_FAILED );
+
+            wxScopedArray<char> bufFull(needed);
+            REQUIRE( conv.FromWChar(bufFull.get(), needed, w, wlen) == needed );
+            CHECK( std::string(bufFull.get(), needed) == expected );
+        }
+    }
+}
+
+// The lossy UTF-8 encoder has the same problem with the multi-byte sequences
+// it writes.
+TEST_CASE("MBConv::UTF8LossyOverflow", "[mbconv]")
+{
+    static const wchar_t utf8Test[] = { 0x00e9, 0x4e00, 0 };
+
+    wxMBConvUTF8 convPUA(wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA);
+    const size_t needed = convPUA.FromWChar(nullptr, 0, utf8Test, 2);
+    REQUIRE( needed == 5 ); // 2 bytes for U+00E9 and 3 for U+4E00
+
+    for ( size_t dstLen = 0; dstLen < needed; ++dstLen )
+    {
+        wxScopedArray<char> buf(dstLen ? dstLen : 1);
+        INFO("UTF-8 output buffer of " << dstLen << " bytes");
+        CHECK( convPUA.FromWChar(buf.get(), dstLen, utf8Test, 2) == wxCONV_FAILED );
+    }
+
+    wxScopedArray<char> buf(needed);
+    CHECK( convPUA.FromWChar(buf.get(), needed, utf8Test, 2) == needed );
+    CHECK( memcmp(buf.get(), "\xc3\xa9\xe4\xb8\x80", needed) == 0 );
+}
+
+// The trailing NUL must fit into the buffer too, otherwise the output would be
+// unterminated.
+TEST_CASE("MBConv::UTF8LossyNoSpaceForNul", "[mbconv]")
+{
+    wxMBConvUTF8 convPUA(wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA);
+    REQUIRE( convPUA.FromWChar(nullptr, 0, L"ab") == 3 );
+
+    char buf[3] = { 'x', 'x', 'x' };
+    CHECK( convPUA.FromWChar(buf, 2, L"ab") == wxCONV_FAILED );
+    CHECK( convPUA.WC2MB(buf, L"ab", 2) == wxCONV_FAILED );
+
+    REQUIRE( convPUA.FromWChar(buf, 3, L"ab") == 3 );
+    CHECK( memcmp(buf, "ab", 3) == 0 );
+}
+
+// A backslash at the very end of the input must not make the encoder look at
+// the characters which would follow it.
+TEST_CASE("MBConv::UTF8OctalOverread", "[mbconv]")
+{
+    wxMBConvUTF8 convOctal(wxMBConvUTF8::MAP_INVALID_UTF8_TO_OCTAL);
+    wxScopedArray<wchar_t> backslash(1);
+    backslash.get()[0] = L'\\';
+    CHECK( convOctal.FromWChar(nullptr, 0, backslash.get(), 1) == 1 );
+}
+
+// The lossy UTF-8 decoder must check that its entire output fits into the
+// buffer too.
+TEST_CASE("MBConv::UTF8LossyDecodeOverflow", "[mbconv]")
+{
+    static const struct
+    {
+        int options;
+        const char* utf8;
+        const wchar_t* expected; // May be null if not easy to write.
+    } tests[] =
+    {
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA, "abc", L"abc" },
+        // Invalid byte mapped to PUA (needs a surrogate pair in UTF-16).
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA, "a\xff", nullptr },
+        // U+1F363 (also needs a surrogate pair in UTF-16).
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_PUA, "\xf0\x9f\x8d\xa3", nullptr },
+        // Backslash is escaped by doubling it.
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_OCTAL, "a\\", L"a\\\\" },
+        // Invalid byte is escaped using octal notation.
+        { wxMBConvUTF8::MAP_INVALID_UTF8_TO_OCTAL, "a\xff", L"a\\377" },
+    };
+
+    for ( size_t t = 0; t < WXSIZEOF(tests); ++t )
+    {
+        INFO("test " << t);
+
+        wxMBConvUTF8 conv(tests[t].options);
+        const char* const utf8 = tests[t].utf8;
+        const size_t srcLen = strlen(utf8);
+
+        const size_t needed = conv.ToWChar(nullptr, 0, utf8, srcLen);
+        REQUIRE( needed != wxCONV_FAILED );
+
+        for ( size_t dstLen = 0; dstLen < needed; ++dstLen )
+        {
+            INFO("output buffer of " << dstLen << " characters");
+            wxScopedArray<wchar_t> buf(dstLen ? dstLen : 1);
+            CHECK( conv.ToWChar(buf.get(), dstLen, utf8, srcLen) == wxCONV_FAILED );
+        }
+
+        wxScopedArray<wchar_t> buf(needed);
+        REQUIRE( conv.ToWChar(buf.get(), needed, utf8, srcLen) == needed );
+        if ( tests[t].expected )
+        {
+            CHECK( needed == wxWcslen(tests[t].expected) );
+            CHECK( memcmp(buf.get(), tests[t].expected,
+                          needed*sizeof(wchar_t)) == 0 );
+        }
+
+        // When using implicit length, there must be space for the NUL too.
+        CHECK( conv.ToWChar(buf.get(), needed, utf8) == wxCONV_FAILED );
+
+        wxScopedArray<wchar_t> bufNul(needed + 1);
+        CHECK( conv.ToWChar(bufNul.get(), needed + 1, utf8) == needed + 1 );
+        CHECK( bufNul.get()[needed] == L'\0' );
+    }
+}
+
+// Values outside the Unicode range can't be represented using 16 bit wchar_t.
+#if SIZEOF_WCHAR_T == 4
+
+// Encoding characters outside of the Unicode range must fail.
+TEST_CASE("MBConv::UTF7NonUnicode", "[mbconv]")
+{
+    // Whether it's negative or positive, this value is still invalid.
+    const wchar_t w = static_cast<wchar_t>(-1);
+
+    wxMBConvUTF7 convUTF7;
+    CHECK( convUTF7.FromWChar(nullptr, 0, &w, 1) == wxCONV_FAILED );
+
+    char buf[16];
+    CHECK( convUTF7.FromWChar(buf, sizeof(buf), &w, 1) == wxCONV_FAILED );
+}
+
+// Failing to encode a character must not change the encoder state.
+TEST_CASE("MBConv::UTF7StateOnError", "[mbconv]")
+{
+    wxMBConvUTF7 conv;
+    char buf[16];
+
+    // Leave the encoder in the shifted state with some bits still pending.
+    const wchar_t shifted[] = { 0x4e00 };
+    REQUIRE( conv.FromWChar(buf, sizeof(buf), shifted, 1) == 3 );
+    CHECK( std::string(buf, 3) == "+Tg" );
+
+    // This switches to the direct mode before failing on the character which
+    // can't be encoded, ...
+    const wchar_t invalid[] = { 'a', 0x1f363 };
+    CHECK( conv.FromWChar(buf, sizeof(buf), invalid, 2) == wxCONV_FAILED );
+
+    // ... but encoding a direct character now must still end the shifted run.
+    const wchar_t direct[] = { 'a' };
+    REQUIRE( conv.FromWChar(buf, sizeof(buf), direct, 1) == 3 );
+    CHECK( std::string(buf, 3) == "A-a" );
+}
+
+#endif // SIZEOF_WCHAR_T == 4
 
 TEST_CASE("MBConv::UTF8Tests", "[mbconv]")
 {

@@ -71,7 +71,7 @@ update the README with the details of the changes first.
 
 Here is the list of the files, for reference:
 * Update `docs/readme.txt`: version needs to be changed, content updated.
-* Update `docs/release.md`: also version and reset SHA-1 sums to zeroes.
+* Update `docs/release.md`: also version and reset checksums to zeroes.
 * Update `docs/changes.txt`: update the date on the release line.
 * Update the date in the manual (`docs/doxygen/mainpages/manual.h`).
 * Update the release announcement post in `docs/publicity/announce.txt`.
@@ -89,9 +89,9 @@ Commit the changes and tag the release using your GPG key:
 
 Go to https://github.com/wxWidgets/wxWidgets/actions/workflows/make_release.yml
 and use the "Run workflow" button to manually run this workflow for the
-appropriate branch (either `master` or `3.2` currently). This will create a new
-draft release that can be found in the release list or you can see its exact
-URL in the output of the "Add Files to the Release" workflow step.
+appropriate branch. This will create a new draft release that can be found in
+the release list or you can see its exact URL in the output of the "Add Files
+to the Release" workflow step.
 
 On the release page, use the "Edit" button to manually move the checksums at
 the very end of the announcement text to their correct locations (i.e. replace
@@ -157,8 +157,8 @@ For major releases, submit the announcement to https://slashdot.org/submission
 
 ## Post-Release Steps
 
-* Update the SHA-1 sums in `docs/release.md` using the checksums from the release
-  announcement, then commit the changes.
+* Update the checksums in `docs/release.md` using the checksums from the
+  release announcement, then commit the changes.
 
 * Mark the milestone corresponding to the release as completed at
   https://github.com/wxWidgets/wxWidgets/milestones

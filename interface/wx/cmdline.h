@@ -690,7 +690,7 @@ public:
     /**
         Returns all positional parameters.
 
-        This notable allows to iterate over all parameters in a convenient way:
+        This notably allows to iterate over all parameters in a convenient way:
 
         @code
         for ( const auto& param : parser.GetParams() ) {

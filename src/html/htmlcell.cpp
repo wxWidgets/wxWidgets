@@ -1626,7 +1626,7 @@ void wxHtmlWidgetCell::Draw(wxDC& WXUNUSED(dc),
                             int WXUNUSED(view_y1), int WXUNUSED(view_y2),
                             wxHtmlRenderingInfo& WXUNUSED(info))
 {
-    int absx = 0, absy = 0, stx, sty;
+    int absx = 0, absy = 0, scrx, scry;
     wxHtmlCell *c = this;
 
     while (c)
@@ -1641,10 +1641,8 @@ void wxHtmlWidgetCell::Draw(wxDC& WXUNUSED(dc),
     wxCHECK_RET( scrolwin,
                  wxT("widget cells can only be placed in wxHtmlWindow") );
 
-    scrolwin->GetViewStart(&stx, &sty);
-    m_Wnd->SetSize(absx - wxHTML_SCROLL_STEP * stx,
-                   absy  - wxHTML_SCROLL_STEP * sty,
-                   m_Width, m_Height);
+    scrolwin->CalcScrolledPosition(absx, absy, &scrx, &scry);
+    m_Wnd->SetSize(scrx, scry, m_Width, m_Height);
 }
 
 
@@ -1653,7 +1651,7 @@ void wxHtmlWidgetCell::DrawInvisible(wxDC& WXUNUSED(dc),
                                      int WXUNUSED(x), int WXUNUSED(y),
                                      wxHtmlRenderingInfo& WXUNUSED(info))
 {
-    int absx = 0, absy = 0, stx, sty;
+    int absx = 0, absy = 0, scrx, scry;
     wxHtmlCell *c = this;
 
     while (c)
@@ -1663,8 +1661,8 @@ void wxHtmlWidgetCell::DrawInvisible(wxDC& WXUNUSED(dc),
         c = c->GetParent();
     }
 
-    ((wxScrolledWindow*)(m_Wnd->GetParent()))->GetViewStart(&stx, &sty);
-    m_Wnd->SetSize(absx - wxHTML_SCROLL_STEP * stx, absy  - wxHTML_SCROLL_STEP * sty, m_Width, m_Height);
+    ((wxScrolledWindow*)(m_Wnd->GetParent()))->CalcScrolledPosition(absx, absy, &scrx, &scry);
+    m_Wnd->SetSize(scrx, scry, m_Width, m_Height);
 }
 
 

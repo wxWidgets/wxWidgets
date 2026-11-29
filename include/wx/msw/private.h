@@ -1074,6 +1074,11 @@ inline bool wxIsFaceNamePossiblyTruncated(const wxString& facename)
 // Get full face name (i.e. possibly longer than LF_FACESIZE) from an HFONT.
 wxString wxGetMSWFaceNameFromHFONT(HFONT hFont);
 
+// Initialize a LOGFONT for the font Segoe Fluent Icons if that is available,
+// otherwise Segoe MDL2 Assets. Return false if neither is available, most
+// likely because the OS version is prior to Windows 10.
+[[nodiscard]] bool wxGetIconFont(LOGFONT& lf);
+
 inline void wxSetWindowFont(HWND hwnd, const wxFont& font)
 {
     ::SendMessage(hwnd, WM_SETFONT,
