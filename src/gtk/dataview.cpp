@@ -210,7 +210,7 @@ public:
     // dnd iface
 
     bool EnableDragSource( const wxDataFormat &format );
-    bool EnableDropTarget( const wxVector<wxDataFormat> &formats );
+    bool EnableDropTarget( const wxVector<wxDataFormat> &formats, wxDataObjectComposite *drop_obj );
 
     gboolean row_draggable( GtkTreeDragSource *drag_source, GtkTreePath *path );
     gboolean drag_data_delete( GtkTreeDragSource *drag_source, GtkTreePath* path );
@@ -297,13 +297,13 @@ private:
     int                   m_sort_column;
     bool                  m_sort_frozen;
 
-    GtkTargetEntry        m_dragSourceTargetEntry;
-    wxCharBuffer          m_dragSourceTargetEntryTarget;
-    wxDataObject         *m_dragDataObject;
+    GtkTargetEntry                         m_dragSourceTargetEntry;
+    wxCharBuffer                           m_dragSourceTargetEntryTarget;
+    std::unique_ptr<wxDataObject>          m_dragDataObject;
 
-    GtkTargetEntry        m_dropTargetTargetEntry;
-    wxCharBuffer          m_dropTargetTargetEntryTarget;
-    wxDataObject         *m_dropDataObject;
+    std::vector<GtkTargetEntry>            m_dropTargetTargetEntries;
+    std::vector<wxCharBuffer>              m_dropTargetTargetEntryTargets;
+    std::unique_ptr<wxDataObjectComposite> m_dropDataObject;
 
     wxGtkDataViewModelNotifier *m_notifier;
 
@@ -3646,9 +3646,6 @@ wxDataViewCtrlInternal::wxDataViewCtrlInternal( wxDataViewCtrl *owner, wxDataVie
     m_sort_frozen = false;
     m_dataview_sort_column = nullptr;
 
-    m_dragDataObject = nullptr;
-    m_dropDataObject = nullptr;
-
     m_dirty = false;
     m_selectionFuncSet = false;
 
@@ -3677,8 +3674,6 @@ wxDataViewCtrlInternal::~wxDataViewCtrlInternal()
     g_object_unref( m_gtk_model );
 
     delete m_root;
-    delete m_dragDataObject;
-    delete m_dropDataObject;
 }
 
 void wxDataViewCtrlInternal::UseModel(bool use)
@@ -3781,7 +3776,7 @@ bool wxDataViewCtrlInternal::EnableDragSource( const wxDataFormat &format )
     return true;
 }
 
-bool wxDataViewCtrlInternal::EnableDropTarget( const wxVector<wxDataFormat>& formats )
+bool wxDataViewCtrlInternal::EnableDropTarget( const wxVector<wxDataFormat>& formats, wxDataObjectComposite* drop_obj )
 {
     if (formats.empty())
     {
@@ -3790,16 +3785,25 @@ bool wxDataViewCtrlInternal::EnableDropTarget( const wxVector<wxDataFormat>& for
         return true;
     }
 
-    // TODO: Use all formats, not just the first one.
-    wxGtkString atom_str( gdk_atom_name( formats[0] ) );
-    m_dropTargetTargetEntryTarget = wxCharBuffer( atom_str );
+    m_dropDataObject.reset( drop_obj );
 
-    m_dropTargetTargetEntry.target =  m_dropTargetTargetEntryTarget.data();
-    m_dropTargetTargetEntry.flags = 0;
-    m_dropTargetTargetEntry.info = static_cast<guint>(-1);
+    m_dropTargetTargetEntries.clear();
+    m_dropTargetTargetEntryTargets.clear();
+
+    m_dropTargetTargetEntries.reserve( formats.size() );
+    m_dropTargetTargetEntryTargets.reserve( formats.size() );
+
+    for (const wxDataFormat& df : formats)
+    {
+    	wxGtkString atom_str( gdk_atom_name( df ) );
+    	m_dropTargetTargetEntryTargets.push_back( wxCharBuffer( atom_str ) );
+
+    	m_dropTargetTargetEntries.push_back(
+    			{ m_dropTargetTargetEntryTargets.back().data(), 0,  static_cast<guint>(-1)} );
+    }
 
     gtk_tree_view_enable_model_drag_dest( GTK_TREE_VIEW(m_owner->GtkGetTreeView() ),
-       &m_dropTargetTargetEntry, 1, (GdkDragAction) GDK_ACTION_COPY );
+       m_dropTargetTargetEntries.data(), m_dropTargetTargetEntries.size(), (GdkDragAction) GDK_ACTION_COPY );
 
     return true;
 }
@@ -3807,8 +3811,7 @@ bool wxDataViewCtrlInternal::EnableDropTarget( const wxVector<wxDataFormat>& for
 gboolean wxDataViewCtrlInternal::row_draggable( GtkTreeDragSource *WXUNUSED(drag_source),
     GtkTreePath *path )
 {
-    delete m_dragDataObject;
-    m_dragDataObject = nullptr;
+    m_dragDataObject.reset(nullptr);
 
 #ifdef __WXGTK4__
     return false;
@@ -3834,7 +3837,7 @@ gboolean wxDataViewCtrlInternal::row_draggable( GtkTreeDragSource *WXUNUSED(drag
     if (!obj)
         return FALSE;
 
-    m_dragDataObject = obj;
+    m_dragDataObject.reset(obj);
 
     return TRUE;
 #endif
@@ -3941,9 +3944,11 @@ wxDataViewCtrlInternal::OnDragDataReceived(gint x, gint y,
 
 
     wxDataViewEvent event(wxEVT_DATAVIEW_ITEM_DROP, m_owner, item);
-    event.SetDataFormat(gtk_selection_data_get_target(selection_data));
-    event.SetDataSize(gtk_selection_data_get_length(selection_data));
-    event.SetDataBuffer(const_cast<guchar*>(gtk_selection_data_get_data(selection_data)));
+    GdkAtom target = gtk_selection_data_get_target(selection_data);
+    m_dropDataObject->SetData( target,
+    		gtk_selection_data_get_length(selection_data),
+			const_cast<guchar*>(gtk_selection_data_get_data(selection_data)) );
+	event.InitData(m_dropDataObject.get(), target);
     event.SetProposedDropIndex(dropIndex);
 
     if (!m_owner->HandleWindowEvent( event ))
@@ -4901,7 +4906,7 @@ bool wxDataViewCtrl::EnableDragSource( const wxDataFormat &format )
 bool wxDataViewCtrl::DoEnableDropTarget( const wxVector<wxDataFormat>& formats )
 {
     wxCHECK_MSG( m_internal, false, "model must be associated before calling EnableDragTarget" );
-    return m_internal->EnableDropTarget( formats );
+    return m_internal->EnableDropTarget( formats, CreateDataObject( formats ) );
 }
 
 bool wxDataViewCtrl::AppendColumn( wxDataViewColumn *col )
