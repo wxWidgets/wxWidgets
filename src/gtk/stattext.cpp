@@ -236,6 +236,17 @@ bool wxStaticText::SetFont( const wxFont &font )
     return true;
 }
 
+#ifndef __WXGTK3__
+void wxStaticText::DoMoveWindow(int x, int y, int width, int height)
+{
+    wxStaticTextBase::DoMoveWindow(x, y, width, height);
+
+    // GtkLabel does its layout based on its size-request, rather than its
+    // actual size.
+    gtk_widget_set_size_request(m_widget, width, height);
+}
+#endif
+
 wxSize wxStaticText::DoGetBestSize() const
 {
     // Do not return any arbitrary default value...
