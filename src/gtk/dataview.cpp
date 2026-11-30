@@ -3795,11 +3795,11 @@ bool wxDataViewCtrlInternal::EnableDropTarget( const wxVector<wxDataFormat>& for
 
     for (const wxDataFormat& df : formats)
     {
-    	wxGtkString atom_str( gdk_atom_name( df ) );
-    	m_dropTargetTargetEntryTargets.push_back( wxCharBuffer( atom_str ) );
+        wxGtkString atom_str( gdk_atom_name( df ) );
+        m_dropTargetTargetEntryTargets.push_back( wxCharBuffer( atom_str ) );
 
-    	m_dropTargetTargetEntries.push_back(
-    			{ m_dropTargetTargetEntryTargets.back().data(), 0,  static_cast<guint>(-1)} );
+        m_dropTargetTargetEntries.push_back(
+           { m_dropTargetTargetEntryTargets.back().data(), 0,  static_cast<guint>(-1)} );
     }
 
     gtk_tree_view_enable_model_drag_dest( GTK_TREE_VIEW(m_owner->GtkGetTreeView() ),
@@ -3946,9 +3946,9 @@ wxDataViewCtrlInternal::OnDragDataReceived(gint x, gint y,
     wxDataViewEvent event(wxEVT_DATAVIEW_ITEM_DROP, m_owner, item);
     GdkAtom target = gtk_selection_data_get_target(selection_data);
     m_dropDataObject->SetData( target,
-    		gtk_selection_data_get_length(selection_data),
-			const_cast<guchar*>(gtk_selection_data_get_data(selection_data)) );
-	event.InitData(m_dropDataObject.get(), target);
+            gtk_selection_data_get_length(selection_data),
+            const_cast<guchar*>(gtk_selection_data_get_data(selection_data)) );
+    event.InitData(m_dropDataObject.get(), target);
     event.SetProposedDropIndex(dropIndex);
 
     if (!m_owner->HandleWindowEvent( event ))
