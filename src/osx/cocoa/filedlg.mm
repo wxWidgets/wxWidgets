@@ -401,7 +401,13 @@ void wxFileDialog::DoOnFilterSelected(int index)
 
     m_currentlySelectedFilterIndex = index;
 
-    UpdateExtraControlUI();
+    // UpdateExtraControlUI() calls UpdateCustomControls() on the customize
+    // hook, if any, even if the extra controls were not created (e.g. because
+    // they were disabled by wxOSX_FILEDIALOG_DISABLE_EXTRA_CONTROLS), and this
+    // function would crash dereferencing null pointers in this case, so avoid
+    // calling it at all.
+    if ( m_extraControl )
+        UpdateExtraControlUI();
 }
 
 // An item has been selected in the file filter wxChoice:
@@ -728,7 +734,11 @@ void wxFileDialog::ModalFinishedCallback(void* panel, int returnCode)
         else
             m_filterIndex = GetMatchingFilterExtension(m_fileName);
 
-        TransferDataFromExtraControl();
+        // As with the check before the call to UpdateExtraControlUI() in
+        // DoOnFilterSelected(), avoid calling this function entirely if there
+        // are no custom controls.
+        if ( m_extraControl )
+            TransferDataFromExtraControl();
     }
 
     SetReturnCode(wasAccepted ? wxID_OK : wxID_CANCEL);
