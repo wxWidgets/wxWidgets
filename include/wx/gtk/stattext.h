@@ -48,6 +48,9 @@ protected:
     virtual void GTKWidgetDoSetMnemonic(GtkWidget* w) override;
 
     virtual wxSize DoGetBestSize() const override;
+#ifndef __WXGTK3__
+    virtual void DoMoveWindow(int x, int y, int width, int height) override;
+#endif
 
     virtual wxString WXGetVisibleLabel() const override;
     virtual void WXSetVisibleLabel(const wxString& str) override;
