@@ -1066,6 +1066,11 @@ wxMBConvStrictUTF8::ToWChar(wchar_t *dst, size_t dstLen,
         }
 
 #ifdef WC_UTF16
+        // Characters outside of the BMP are written as a surrogate pair and so
+        // need space for one more wchar_t than the one reserved above.
+        if ( out && wxUniChar::IsSupplementary(code) && !dstLen-- )
+            break;
+
         // cast is ok because wchar_t == wxUint16 if WC_UTF16
         if ( encode_utf16(code, (wxUint16 *)out) == 2 )
         {
