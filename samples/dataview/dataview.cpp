@@ -849,7 +849,8 @@ void MyFrame::BuildDataViewCtrl(wxPanel* parent, unsigned int nPanel,
 
 #if wxUSE_DRAG_AND_DROP
             m_ctrl[Page_Music]->EnableDragSource( wxDF_UNICODETEXT );
-            m_ctrl[Page_Music]->EnableDropTarget( wxDF_UNICODETEXT );
+            wxVector<wxDataFormat> drop_targets {wxDF_UNICODETEXT, wxDF_TEXT};
+            m_ctrl[Page_Music]->EnableDropTargets( drop_targets );
 #endif // wxUSE_DRAG_AND_DROP
 
             // column 0 of the view control:
@@ -1487,13 +1488,12 @@ void MyFrame::OnDrop( wxDataViewEvent &event )
         return;
     }
 
-    // Note that instead of recreating a new data object here we could also
-    // retrieve the data object from the event, using its GetDataObject()
-    // method. This would be more efficient as it would avoid copying the text
-    // one more time, but would require a cast in the code and we don't really
-    // care about efficiency here.
-    wxTextDataObject obj;
-    obj.SetData( wxDF_UNICODETEXT, event.GetDataSize(), event.GetDataBuffer() );
+    // Note that instead of retrieving the data object from the event we could
+    // also recreate a new data object from the event.
+    // This would be less efficient but would avoid the cast.
+    // wxTextDataObject obj;
+    // obj.SetData( wxDF_UNICODETEXT, event.GetDataSize(), event.GetDataBuffer() );
+    wxTextDataObject &obj = *dynamic_cast<wxTextDataObject*> (event.GetDataObject());
 
     if ( item.IsOk() )
     {
