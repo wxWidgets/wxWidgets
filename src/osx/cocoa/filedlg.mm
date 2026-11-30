@@ -436,7 +436,7 @@ void wxFileDialog::SetupExtraControls(WXWindow nativeWindow)
     // This won't do anything if there are no extra controls to create and
     // extracontrol will be null in this case. Note we parent the extra control
     // to the in-process host rather than to the (possibly remote) panel.
-    if ( !m_extraControl && HasExtraControlCreator() )
+    if ( !m_extraControl )
         m_extraControl = CreateExtraControlWithParent(GetAccessoryHost());
     wxWindow* const extracontrol = GetExtraControl();
 
