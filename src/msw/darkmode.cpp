@@ -45,6 +45,7 @@
 #include "wx/msw/uxtheme.h"
 
 #include "wx/msw/private/darkmode.h"
+#include <windowsx.h>
 
 // ----------------------------------------------------------------------------
 // Module keeping dark mode-related data and wrapping DwmSetWindowAttribute()
@@ -1300,6 +1301,299 @@ void DrawRadioButton(HDC hdc, const RECT& rect, int flags)
     ::SetTextColor(hdc, oldCol);
 }
 
+// Call a default window procedure. This is similar to
+// wxWindowMSW::MSWDefWindowProc().
+static LRESULT MSWDefWindowProc(WXWNDPROC wndProc, HWND hwnd, UINT nMsg,
+    WPARAM wParam, LPARAM lParam)
+{
+    if ( wndProc )
+        return ::CallWindowProc(wndProc, hwnd, nMsg, wParam, lParam);
+    else
+        return ::DefWindowProc(hwnd, nMsg, wParam, lParam);
+}
+
+void DrawSpinButton(HWND hwnd, WXWNDPROC wndProc)
+{
+    // Paint into a memory DC.
+    PAINTSTRUCT ps;
+    HDC hdc = ::BeginPaint(hwnd, &ps);
+    const RECT rc = wxGetClientRect(hwnd);
+    HDC hdcMem = nullptr;
+    HPAINTBUFFER hbp = ::BeginBufferedPaint(hdc, &rc, BPBF_TOPDOWNDIB,
+        nullptr, &hdcMem);
+    if ( hbp )
+    {
+        // Prior to Windows 11 22H2 (build 22621), the updown control draws
+        // light mode so we invert the colours to make it dark.
+        bool shouldInvert = !wxCheckOsVersion(10, 0, 22621);
+
+        if ( shouldInvert )
+        {
+            // The background is black. Make it white so that after we invert,
+            // the area not painted by the the control is once again black.
+            AutoHBRUSH bBrush(0xffffff);
+            ::FillRect(hdcMem, &rc, bBrush);
+        }
+
+        // Paint into memory DC.
+        MSWDefWindowProc(wndProc, hwnd, WM_PRINTCLIENT, (WPARAM)hdcMem, PRF_CLIENT);
+
+#if wxUSE_IMAGE
+        // Invert the pixels, if needed.
+        RGBQUAD* data = nullptr;
+        int cxRow = 0;
+        if ( shouldInvert && SUCCEEDED(::GetBufferedPaintBits(hbp, &data, &cxRow)) )
+        {
+            auto* end = data + cxRow * (rc.bottom - rc.top);
+            while ( data < end )
+            {
+                // This uses a slightly different formula than the one in
+                // InvertBitmapPixel() because the one there results in the
+                // lines being too bright.
+                auto rgb = wxImage::RGBValue(data->rgbRed, data->rgbGreen,
+                    data->rgbBlue);
+                auto hsv = wxImage::RGBtoHSV(rgb);
+                hsv.value = 1.0 - hsv.value;
+                rgb = wxImage::HSVtoRGB(hsv);
+                data->rgbRed = rgb.red;
+                data->rgbGreen = rgb.green;
+                data->rgbBlue = rgb.blue;
+                data++;
+            }
+        }
+#endif
+
+        // When using a buddy control, the spin button tries to mimic being a
+        // part of it by adding an extra border, not used for standalone
+        // controls. This doesn't work very well even in light mode in modern
+        // Windows (it was apparently done for the classic 3D appearance and
+        // never updated since then), but looks completely horrible in dark
+        // mode, so we must get rid of this border by overdrawing it.
+        if ( ::SendMessage(hwnd, UDM_GETBUDDY, 0, 0) )
+        {
+            auto col = wxMSWDarkMode::GetBorderPen().GetColour();
+            AutoHPEN hPen(col.GetPixel());
+            SelectInHDC selPen(hdcMem, hPen);
+            ::MoveToEx(hdcMem, rc.left, rc.top, nullptr);
+            ::LineTo(hdcMem, rc.right - 1, rc.top);
+            ::LineTo(hdcMem, rc.right - 1, rc.bottom - 1);
+            ::LineTo(hdcMem, rc.left - 1, rc.bottom - 1);
+        }
+
+        ::EndBufferedPaint(hbp, true);
+    }
+    else
+        MSWDefWindowProc(wndProc, hwnd, WM_PRINTCLIENT, (WPARAM)hdc, PRF_CLIENT);
+
+    ::EndPaint(hwnd, &ps);
+}
+
+void CalendarSetColour(HWND hwnd)
+{
+    auto bg = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW).GetPixel();
+    ::SendMessage(hwnd, MCM_SETCOLOR, MCSC_BACKGROUND, bg);
+    ::SendMessage(hwnd, MCM_SETCOLOR, MCSC_MONTHBK, bg);
+    auto fg = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT).GetPixel();
+    ::SendMessage(hwnd, MCM_SETCOLOR, MCSC_TEXT, fg);
+    ::SendMessage(hwnd, MCM_SETCOLOR, MCSC_TITLETEXT, fg);
+    auto grayText = wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT).GetPixel();
+    ::SendMessage(hwnd, MCM_SETCOLOR, MCSC_TRAILINGTEXT, grayText);
+    // MCSC_TITLEBK specifies both a background and text colour: the text for
+    // the days of the week, the text for the week numbers, the background of
+    // the header and the background of the selected cell. We redraw those
+    // background areas ourselves.
+    ::SendMessage(hwnd, MCM_SETCOLOR, MCSC_TITLEBK, fg);
+}
+
+void
+CalendarMouseEvent(HWND hwnd, WXUINT msg, LPARAM lParam, wxDateTime& mousePos)
+{
+    bool inBody = false;
+    if ( msg == WM_MOUSEMOVE )
+    {
+        WinStruct<MCHITTESTINFO> ht;
+        ht.pt.x = GET_X_LPARAM(lParam);
+        ht.pt.y = GET_Y_LPARAM(lParam);
+        ::SendMessage(hwnd, MCM_HITTEST, 0, (LPARAM)&ht);
+        if ( ht.uHit == MCHT_CALENDARDATE )
+        {
+            // The mouse is over the body. If it changed cells, repaint.
+            wxDateTime date(ht.st);
+            if ( mousePos != date )
+                ::InvalidateRect(hwnd, nullptr, false);
+            mousePos = date;
+            inBody = true;
+        }
+    }
+    if ( !inBody )
+    {
+        // The mouse is outside the body. If previously inside, repaint.
+        if ( mousePos.IsValid() )
+            ::InvalidateRect(hwnd, nullptr, false);
+        mousePos = wxInvalidDateTime;
+    }
+}
+
+void CalendarPaint(HWND hwnd, WXWNDPROC wndProc,
+                   wxDateTime mousePos, unsigned dayState)
+{
+    // Paint into a memory DC.
+    PAINTSTRUCT ps;
+    HDC hdc = ::BeginPaint(hwnd, &ps);
+    const RECT rcClient = wxGetClientRect(hwnd);
+    HDC hdcMem = nullptr;
+    HPAINTBUFFER hbp = ::BeginBufferedPaint(hdc, &rcClient,
+        BPBF_COMPATIBLEBITMAP, nullptr, &hdcMem);
+    if ( !hbp )
+    {
+        MSWDefWindowProc(wndProc, hwnd, WM_PRINTCLIENT, (WPARAM)hdc, PRF_CLIENT);
+        ::EndPaint(hwnd, &ps);
+        return;
+    }
+
+    // Draw the control into the memory DC.
+    MSWDefWindowProc(wndProc, hwnd, WM_PRINTCLIENT, (WPARAM)hdcMem, PRF_CLIENT);
+
+    // Set up normal and bold fonts.
+    HFONT hFont = (HFONT)::SendMessage(hwnd, WM_GETFONT, 0, 0);
+    if ( !hFont )
+        hFont = (HFONT)::GetStockObject(DEFAULT_GUI_FONT);
+    LOGFONT lf;
+    ::GetObject(hFont, sizeof(lf), &lf);
+    lf.lfWeight = FW_BOLD;
+    AutoHFONT hFontBold(lf);
+
+    // Initialize MCGRIDINFO with text buffer.
+    WinStruct<MCGRIDINFO> info;
+    wchar_t text[128] = { };
+    info.pszName = text;
+    info.cchName = WXSIZEOF(text);
+    wchar_t textPrevious[WXSIZEOF(text)] = { };
+
+    // Loop over each calendar.
+    int nCal = ::SendMessage(hwnd, MCM_GETCALENDARCOUNT, 0, 0);
+    for ( info.iCalendar = 0; info.iCalendar < nCal; info.iCalendar++ )
+    {
+        // Erase the header to dark background instead of the MCSC_TITLEBK
+        // colour, which is white.
+        info.dwPart = MCGIP_CALENDARHEADER;
+        info.dwFlags = MCGIF_NAME | MCGIF_RECT;
+        ::SendMessage(hwnd, MCM_GETCALENDARGRIDINFO, 0, (LPARAM)&info);
+        COLORREF bg = ::SendMessage(hwnd, MCM_GETCOLOR, MCSC_BACKGROUND, 0);
+        AutoHBRUSH hBrush(bg);
+        ::FillRect(hdcMem, &info.rc, hBrush);
+
+        // If the heading text does not change, this calendar is past the end
+        // of the date range.
+        if ( wcscmp(textPrevious, text) == 0 )
+            continue;
+        wcscpy(textPrevious, text);
+
+        // Redraw header text.
+        ::SetBkMode(hdcMem, TRANSPARENT);
+        COLORREF fg = ::SendMessage(hwnd, MCM_GETCOLOR, MCSC_TITLETEXT, 0);
+        ::SetTextColor(hdcMem, fg);
+        {
+            SelectInHDC selectFont(hdcMem, hFont);
+            ::DrawText(hdcMem, text, -1, &info.rc,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        }
+
+        // The rest of this loop redraws the selected cell and the hot cell.
+
+        // Iterate over all the cells.
+        info.dwPart = MCGIP_CALENDARCELL;
+        info.dwFlags = MCGIF_DATE | MCGIF_NAME | MCGIF_RECT;
+        auto dpi = wxGetWindowDPI(hwnd).y;
+        auto theme = wxUxThemeHandle::NewAtDPI(nullptr,
+            L"DarkMode_ItemsView::ListView", dpi);
+        bool isMonthView = ::SendMessage(hwnd, MCM_GETCURRENTVIEW, 0, 0) == MCMV_MONTH;
+        int nCol = isMonthView ? 7 : 4;
+        int nRow = isMonthView ? 6 : 3;
+        for ( info.iRow = 0; info.iRow < nRow; info.iRow++ )
+        {
+            for ( info.iCol = 0; info.iCol < nCol; info.iCol++ )
+            {
+                // Get cell info.
+                text[0] = L'\0';
+                ::SendMessage(hwnd, MCM_GETCALENDARGRIDINFO, 0, (LPARAM)&info);
+
+                // If the cell is empty, skip it. It is outside the date range.
+                if ( text[0] == L'\0' )
+                    continue;
+
+                int state = 0;
+                wxDateTime date(info.stStart);
+                if ( mousePos == date )
+                    state = LISS_HOT;
+                if ( info.bSelected )
+                    state = LISS_SELECTED;
+
+                // If the cell is either hot or selected, redraw the
+                // background and text.
+                if ( state )
+                {
+                    // Draw background and focus rectangle.
+                    theme.DrawBackground(hdcMem, info.rc, LVP_LISTITEM, state);
+
+                    // Draw cell text.
+                    RECT rcText = info.rc;
+                    if ( isMonthView )
+                    {
+                        // Set font normal or bold depending on day state.
+                        bool isBold = false;
+                        if ( nCal == 1 )
+                        {
+                            auto bit = 1 << (info.stStart.wDay - 1);
+                            isBold = (dayState & bit) != 0;
+                        }
+                        SelectInHDC selectFont(hdcMem, isBold ? hFontBold : hFont);
+
+                        // Position the text within the cell like the native
+                        // control.
+                        ::InflateRect(&rcText, -1, -1);
+                        rcText.right -= ::MulDiv(6, dpi, 96);
+                        ::DrawText(hdcMem, text, -1, &rcText,
+                            DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+                    }
+                    else
+                    {
+                        SelectInHDC selectFont(hdcMem, hFont);
+                        ::DrawText(hdcMem, text, -1, &rcText,
+                            DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                    }
+                }
+            }
+        }
+    }
+
+    // Draw previous and next buttons using font glyphs.
+    wchar_t prev = L'\u25C0';  // BLACK LEFT-POINTING TRIANGLE
+    wchar_t next = L'\u25B6';  // BLACK RIGHT-POINTING TRIANGLE
+    if ( ::GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_LAYOUTRTL )
+        std::swap(prev, next);
+
+    {
+        SelectInHDC selectFont(hdcMem, hFont);
+
+        // Draw the previous button.
+        info.dwFlags = MCGIF_RECT;
+        info.dwPart = MCGIP_PREV;
+        ::SendMessage(hwnd, MCM_GETCALENDARGRIDINFO, 0, (LPARAM)&info);
+        // Draw a left-pointing triangle.
+        ::DrawText(hdcMem, &prev, 1, &info.rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+        // Draw the next button.
+        info.dwPart = MCGIP_NEXT;
+        ::SendMessage(hwnd, MCM_GETCALENDARGRIDINFO, 0, (LPARAM)&info);
+        // Draw a right-pointing triangle.
+        ::DrawText(hdcMem, &next, 1, &info.rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
+
+    ::EndBufferedPaint(hbp, true);
+    ::EndPaint(hwnd, &ps);
+}
+
 } // namespace wxMSWDarkMode
 
 // Return true if the window should have a gripper in the scroll bar corner.
@@ -1706,6 +2000,24 @@ void DrawCheckBox(HDC WXUNUSED(hdc), const RECT& WXUNUSED(rect), int WXUNUSED(fl
 }
 
 void DrawRadioButton(HDC WXUNUSED(hdc), const RECT& WXUNUSED(rect), int WXUNUSED(flags))
+{
+}
+
+void DrawSpinButton(HWND WXUNUSED(hwnd), WXWNDPROC WXUNUSED(wndProc))
+{
+}
+
+void CalendarSetColour(HWND WXUNUSED(hwnd))
+{
+}
+
+void CalendarMouseEvent(HWND WXUNUSED(hwnd), WXUINT WXUNUSED(msg),
+                        LPARAM WXUNUSED(lParam), wxDateTime& WXUNUSED(mousePos))
+{
+}
+
+void CalendarPaint(HWND WXUNUSED(hwnd), WXWNDPROC WXUNUSED(wndProc),
+                   wxDateTime WXUNUSED(mousePos), unsigned WXUNUSED(dayState))
 {
 }
 

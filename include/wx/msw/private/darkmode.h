@@ -99,6 +99,20 @@ void DrawCheckBox(HDC hdc, const RECT& rect, int flags);
 // Draw a radio button.
 void DrawRadioButton(HDC hdc, const RECT& rect, int flags);
 
+// Draw a spin button.
+void DrawSpinButton(HWND hwnd, WXWNDPROC wndProc);
+
+// Set calendar colours with MCM_SETCOLOR.
+void CalendarSetColour(HWND hwnd);
+
+// Update mouse position due to WM_MOUSEMOVE or WM_MOUSELEAVE message.
+void CalendarMouseEvent(HWND hwnd, WXUINT msg, LPARAM lParam,
+                        wxDateTime& mousePos);
+
+// Draw a calendar control.
+void CalendarPaint(HWND hwnd, WXWNDPROC wndProc,
+                   wxDateTime mousePos, unsigned dayState);
+
 } // namespace wxMSWDarkMode
 
 namespace wxMSWImpl
