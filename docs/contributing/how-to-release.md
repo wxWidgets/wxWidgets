@@ -77,6 +77,9 @@ Here is the list of the files, for reference:
 * Update the release announcement post in `docs/publicity/announce.txt`.
 * Update `docs/msw/binaries.md`: at least the version, but possibly also
   the list of supported compilers.
+* For the release candidates only: define `wxRELEASE_SUFFIX` as e.g. `" RC1"`
+  in `include/wx/version.h` and append the same suffix to `wxVERSION_STRING`
+  there. Don't forget to revert both changes after the release.
 
 Commit the changes and tag the release using your GPG key:
 

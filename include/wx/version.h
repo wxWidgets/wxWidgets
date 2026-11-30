@@ -24,11 +24,18 @@
     this!
  */
 
-/*  NB: this file is parsed by automatic tools so don't change its format! */
+/*
+    NB: this file is parsed by automatic tools so don't change its format!
+
+    wxRELEASE_SUFFIX is empty for the normal releases and " RC1" etc for the
+    release candidates, it must be appended to wxVERSION_STRING when it's not
+    empty.
+ */
 #define wxMAJOR_VERSION      3
 #define wxMINOR_VERSION      4
 #define wxRELEASE_NUMBER     0
 #define wxSUBRELEASE_NUMBER  0
+#define wxRELEASE_SUFFIX     ""
 #define wxVERSION_STRING   wxT("wxWidgets 3.4.0")
 
 /*  nothing to update below this line when updating the version */
