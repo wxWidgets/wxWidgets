@@ -889,6 +889,9 @@
     <ClInclude Include="..\..\include\wx\volume.h">
       <Filter>Common Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\include\wx\warnsuppress.h">
+      <Filter>Common Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\include\wx\weakref.h">
       <Filter>Common Headers</Filter>
     </ClInclude>

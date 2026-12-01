@@ -752,6 +752,7 @@ ALL_BASE_HEADERS =  \
 	wx/version.h \
 	wx/versioninfo.h \
 	wx/volume.h \
+	wx/warnsuppress.h \
 	wx/weakref.h \
 	wx/wfstream.h \
 	wx/wx.h \
@@ -940,6 +941,7 @@ ALL_PORTS_BASE_HEADERS =  \
 	wx/version.h \
 	wx/versioninfo.h \
 	wx/volume.h \
+	wx/warnsuppress.h \
 	wx/weakref.h \
 	wx/wfstream.h \
 	wx/wx.h \

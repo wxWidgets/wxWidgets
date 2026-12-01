@@ -42,6 +42,11 @@
     #endif
 #endif
 
+// Pretend wx/warnsuppress.h is already included, as we do not want to use
+// suppressions in this file. None of the headers should trigger any of
+// the otherwise suppressed warnings (except those suppressed in wx/defs.h).
+#define WX_WARNSUPPRESS_INCLUDED
+
 // We have to include this one first in order to check for wxUSE_XXX below.
 #include "wx/setup.h"
 

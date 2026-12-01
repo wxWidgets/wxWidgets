@@ -707,6 +707,7 @@ IMPORTANT: please read docs/tech/tn0016.txt before modifying this file!
     wx/version.h
     wx/versioninfo.h
     wx/volume.h
+    wx/warnsuppress.h
     wx/weakref.h
     wx/wfstream.h
     wx/wx.h
