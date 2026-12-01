@@ -97,8 +97,10 @@ bool wxSound::DoPlay(unsigned flags) const
     if ( m_data )
     {
         s_soundsPlaying.push_back(m_data);
-        if ( !m_data->Play(flags) )
-            s_soundsPlaying.pop_back();
+        if ( m_data->Play(flags) )
+            return true;
+
+        s_soundsPlaying.pop_back();
     }
 
     return false;
