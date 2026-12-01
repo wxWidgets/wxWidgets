@@ -1949,11 +1949,17 @@ bool wxWebViewWebKit::AddScriptMessageHandler(const wxString& name)
         return false;
 
     WebKitUserContentManager *ucm = webkit_web_view_get_user_content_manager(m_web_view);
-    g_signal_connect(ucm, wxString::Format("script-message-received::%s", name).utf8_str(),
-                     G_CALLBACK(wxgtk_webview_webkit_script_message_received), this);
     bool res = webkit_user_content_manager_register_script_message_handler(ucm, name.utf8_str());
     if (res)
     {
+        m_scriptMessageHandlers[name] = g_signal_connect
+            (
+                ucm,
+                wxString::Format("script-message-received::%s", name).utf8_str(),
+                G_CALLBACK(wxgtk_webview_webkit_script_message_received),
+                this
+            );
+
         // Make webkit message handler available under common name
         wxString js = wxString::Format("window.%s = window.webkit.messageHandlers.%s;",
                 name, name);
@@ -1966,8 +1972,18 @@ bool wxWebViewWebKit::AddScriptMessageHandler(const wxString& name)
 
 bool wxWebViewWebKit::RemoveScriptMessageHandler(const wxString& name)
 {
+    const auto it = m_scriptMessageHandlers.find(name);
+    if ( it == m_scriptMessageHandlers.end() )
+        return false;
+
     WebKitUserContentManager *ucm = webkit_web_view_get_user_content_manager(m_web_view);
     webkit_user_content_manager_unregister_script_message_handler(ucm, name.utf8_str());
+
+    // Also disconnect the signal handler connected by AddScriptMessageHandler()
+    // to avoid connecting it twice if the same handler is added again.
+    g_signal_handler_disconnect(ucm, it->second);
+    m_scriptMessageHandlers.erase(it);
+
     return true;
 }
 
