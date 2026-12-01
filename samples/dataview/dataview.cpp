@@ -848,8 +848,8 @@ void MyFrame::BuildDataViewCtrl(wxPanel* parent, unsigned int nPanel,
             m_ctrl[Page_Music]->AssociateModel( m_music_model.get() );
 
 #if wxUSE_DRAG_AND_DROP
-            m_ctrl[Page_Music]->EnableDragSource( wxDF_UNICODETEXT );
-            wxVector<wxDataFormat> drop_targets {wxDF_UNICODETEXT, wxDF_TEXT};
+            m_ctrl[Page_Music]->EnableDragSource( wxDF_TEXT );
+            wxVector<wxDataFormat> drop_targets {wxDF_TEXT, wxDF_FILENAME};
             m_ctrl[Page_Music]->EnableDropTargets( drop_targets );
 #endif // wxUSE_DRAG_AND_DROP
 
@@ -1472,7 +1472,7 @@ void MyFrame::OnBeginDrag( wxDataViewEvent &event )
 
 void MyFrame::OnDropPossible( wxDataViewEvent &event )
 {
-    if (event.GetDataFormat() != wxDF_UNICODETEXT)
+    if (event.GetDataFormat() != wxDF_TEXT && event.GetDataFormat() != wxDF_FILENAME)
         event.Veto();
     else
         event.SetDropEffect(wxDragMove); // check 'move' drop effect
@@ -1482,7 +1482,7 @@ void MyFrame::OnDrop( wxDataViewEvent &event )
 {
     wxDataViewItem item( event.GetItem() );
 
-    if (event.GetDataFormat() != wxDF_UNICODETEXT)
+    if (event.GetDataFormat() != wxDF_TEXT && event.GetDataFormat() != wxDF_FILENAME)
     {
         event.Veto();
         return;
@@ -1493,20 +1493,37 @@ void MyFrame::OnDrop( wxDataViewEvent &event )
     // This would be less efficient but would avoid the cast.
     // wxTextDataObject obj;
     // obj.SetData( wxDF_UNICODETEXT, event.GetDataSize(), event.GetDataBuffer() );
-    wxTextDataObject &obj = *dynamic_cast<wxTextDataObject*> (event.GetDataObject());
+    wxDataObject &obj = *event.GetDataObject();
+
+    wxString data_fmt;
+    wxString data_txt;
+    if (event.GetDataFormat() == wxDF_TEXT)
+    {
+        wxTextDataObject &txt_obj = dynamic_cast<wxTextDataObject&> (obj);
+        data_fmt = "Text";
+        data_txt = txt_obj.GetText();
+    }
+    else
+    {
+        wxFileDataObject &f_obj = dynamic_cast<wxFileDataObject&> (obj);
+        data_fmt = "Files";
+        const wxArrayString& files = f_obj.GetFilenames();
+        for(size_t i = 0; i < files.Count(); i++)
+             data_txt << files[i] << wxT(", ");
+    }
 
     if ( item.IsOk() )
     {
         if (m_music_model->IsContainer(item))
         {
-            wxLogMessage("Text '%s' dropped in container '%s' (proposed index = %i)",
-                         obj.GetText(), m_music_model->GetTitle(item), event.GetProposedDropIndex());
+            wxLogMessage("%s '%s' dropped in container '%s' (proposed index = %i)",
+                         data_fmt, data_txt, m_music_model->GetTitle(item), event.GetProposedDropIndex());
         }
         else
-            wxLogMessage("Text '%s' dropped on item '%s'", obj.GetText(), m_music_model->GetTitle(item));
+            wxLogMessage("%s '%s' dropped on item '%s'", data_fmt, data_txt, m_music_model->GetTitle(item));
     }
     else
-        wxLogMessage("Text '%s' dropped on background (proposed index = %i)", obj.GetText(), event.GetProposedDropIndex());
+        wxLogMessage("%s '%s' dropped on background (proposed index = %i)", data_fmt, data_txt, event.GetProposedDropIndex());
 }
 
 #endif // wxUSE_DRAG_AND_DROP
