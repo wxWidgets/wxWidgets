@@ -72,13 +72,15 @@ Debian and Debian-based distribution these libraries are part of `libgtk-3-dev`
 package, while in Fedora and other RPM-based distributions the same package is
 known as `gtk3-devel`.
 
-For OpenGL support, you need `libgl1-mesa-dev` packages
-under Debian and `mesa-libGL-devel` and under Fedora. For
-EGL support, `libegl1-mesa-dev` or `mesa-libEGL-devel` is needed.
+For OpenGL support, you need `libgl1-mesa-dev` packages under Debian,
+`mesa-libGL-devel` under Fedora and `Mesa-libGL-devel` under openSUSE. For
+EGL support, `libegl1-mesa-dev`, `mesa-libEGL-devel` or `Mesa-libEGL-devel`
+is needed.
 
 wxMediaCtrl implementation requires GStreamer and its plugins development
 packages, i.e. either `libgstreamer-plugins-baseVERSION-dev` or
-`gstreamerVERSION-plugins-base-devel`, where `VERSION` should be 1.0, but 0.10
+`gstreamerVERSION-plugins-base-devel` (`gstreamer-plugins-base-devel` under
+openSUSE, without the version), where `VERSION` should be 1.0, but 0.10
 is still supported as well for compatibility with old systems.
 
 wxWebRequest requites libcurl development package, e.g. `libcurl4-openssl-dev`
