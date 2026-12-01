@@ -3203,18 +3203,10 @@ wxWindowMSW::MSWHandleMessage(WXLRESULT *result,
         case WM_MOVING:
             {
                 LPRECT pRect = (LPRECT)lParam;
-                wxRect rect;
-                rect.SetLeft(pRect->left);
-                rect.SetTop(pRect->top);
-                rect.SetRight(pRect->right);
-                rect.SetBottom(pRect->bottom);
+                wxRect rect = wxRectFromRECT(*pRect);
                 processed = HandleMoving(rect);
-                if (processed) {
-                    pRect->left = rect.GetLeft();
-                    pRect->top = rect.GetTop();
-                    pRect->right = rect.GetRight();
-                    pRect->bottom = rect.GetBottom();
-                }
+                if ( processed )
+                    wxCopyRectToRECT(rect, *pRect);
             }
             break;
 
@@ -3233,18 +3225,10 @@ wxWindowMSW::MSWHandleMessage(WXLRESULT *result,
         case WM_SIZING:
             {
                 LPRECT pRect = (LPRECT)lParam;
-                wxRect rect;
-                rect.SetLeft(pRect->left);
-                rect.SetTop(pRect->top);
-                rect.SetRight(pRect->right);
-                rect.SetBottom(pRect->bottom);
+                wxRect rect = wxRectFromRECT(*pRect);
                 processed = HandleSizing(rect);
-                if (processed) {
-                    pRect->left = rect.GetLeft();
-                    pRect->top = rect.GetTop();
-                    pRect->right = rect.GetRight();
-                    pRect->bottom = rect.GetBottom();
-                }
+                if ( processed )
+                    wxCopyRectToRECT(rect, *pRect);
             }
             break;
 
