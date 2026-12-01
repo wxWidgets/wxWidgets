@@ -1088,7 +1088,14 @@ bool wxWebViewWebKit::Create(wxWindow *parent,
 wxWebViewWebKit::~wxWebViewWebKit()
 {
     if (m_web_view)
+    {
         GTKDisconnect(m_web_view);
+
+        // The user content manager may outlive this object, so ensure that
+        // our script message handlers are not called after its destruction.
+        GTKDisconnect(webkit_web_view_get_user_content_manager(m_web_view));
+    }
+
     if (m_dbusServer)
     {
         g_dbus_server_stop(m_dbusServer);
