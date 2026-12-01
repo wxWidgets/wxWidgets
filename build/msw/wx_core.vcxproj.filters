@@ -1720,6 +1720,9 @@
     <ClInclude Include="..\..\include\wx\msw\calctrl.h">
       <Filter>MSW Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\include\wx\msw\calpos.h">
+      <Filter>MSW Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\include\wx\msw\caret.h">
       <Filter>MSW Headers</Filter>
     </ClInclude>

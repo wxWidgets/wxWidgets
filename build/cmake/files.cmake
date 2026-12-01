@@ -1843,6 +1843,7 @@ set(MSW_HDR
     wx/msw/fontdlg.h
     wx/msw/ole/automtn.h
     wx/msw/ole/uuid.h
+    wx/msw/calpos.h
 )
 
 set(MSW_RSC

@@ -11,6 +11,7 @@
 #define _WX_MSW_PRIVATE_DARKMODE_H_
 
 #include "wx/settings.h"
+#include "wx/msw/calpos.h"
 
 namespace wxMSWDarkMode
 {
@@ -101,6 +102,16 @@ void DrawRadioButton(HDC hdc, const RECT& rect, int flags);
 
 // Draw a spin button.
 void DrawSpinButton(HWND hwnd, WXWNDPROC wndProc);
+
+// Set calendar colours with MCM_SETCOLOR.
+void CalendarSetColour(HWND hwnd);
+
+// Update mouse position due to WM_MOUSEMOVE or WM_MOUSELEAVE message.
+void CalendarMouseEvent(HWND hwnd, WXUINT msg, LPARAM lParam, wxCalPos* mousePos);
+
+// Draw a calendar control.
+void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxCalPos* mousePos,
+    unsigned dayState);
 
 } // namespace wxMSWDarkMode
 
