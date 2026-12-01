@@ -3531,11 +3531,14 @@ void wxListMainWindow::SetColumnWidth( int col, int width )
 
     if ( width == wxLIST_AUTOSIZE_USEHEADER || width == wxLIST_AUTOSIZE )
     {
+        // Remember this before width is overwritten below.
+        const bool useHeaderWidth = width == wxLIST_AUTOSIZE_USEHEADER;
+
         wxListCtrlMaxWidthCalculator calculator(this, col);
 
         calculator.UpdateWithWidth(AUTOSIZE_COL_MARGIN);
 
-        if ( width == wxLIST_AUTOSIZE_USEHEADER )
+        if ( useHeaderWidth )
             calculator.UpdateWithWidth(ComputeMinHeaderWidth(column));
 
         //  if the cached column width isn't valid then recalculate it
@@ -3566,7 +3569,7 @@ void wxListMainWindow::SetColumnWidth( int col, int width )
 
         // expand the last column to fit the client size
         // only for AUTOSIZE_USEHEADER to mimic MSW behaviour
-        if ( (width == wxLIST_AUTOSIZE_USEHEADER) && (col == GetColumnCount() - 1) )
+        if ( useHeaderWidth && (col == GetColumnCount() - 1) )
         {
             int margin = GetClientSize().GetX();
             for ( int i = 0; i < col && margin > 0; ++i )
