@@ -89,7 +89,7 @@ jobs:
           - name: MSW/MSVC wxMSW
             runner: windows-latest
             no_sudo: 1
-            cmake_defines: -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe
+            cmake_defines: -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DwxBUILD_PRECOMP=OFF
             cmake_generator: Ninja
             cmake_samples: SOME
             cmake_tests: CONSOLE_ONLY
