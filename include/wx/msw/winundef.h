@@ -301,6 +301,10 @@
     #undef Yield
 #endif
 
+#ifdef GetUserName
+    #undef GetUserName
+#endif
+
 // For WINE
 
 #ifdef GetWindowStyle
