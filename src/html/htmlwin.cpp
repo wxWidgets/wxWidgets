@@ -28,7 +28,6 @@
 #include "wx/html/htmlproc.h"
 #include "wx/clipbrd.h"
 #include "wx/recguard.h"
-#include "wx/renderer.h"
 
 #include <array>
 #include <list>
@@ -1193,21 +1192,6 @@ void wxHtmlWindow::OnPaint(wxPaintEvent& WXUNUSED(event))
                  yOrigin + rect.GetBottom(),
                  rinfo);
 
-    // When using wxHW_NO_SELECTION, we don't want to draw the focus rectangle
-    // either as we're not supposed to be used interactively in this case.
-    if ( IsSelectionEnabled() && HasFocus() )
-    {
-        int xFocus, yFocus;
-        CalcUnscrolledPosition(0, 0, &xFocus, &yFocus);
-
-        wxRect rectFocus(xFocus, yFocus, sz.x, sz.y);
-        if ( rectFocus.width > 2 && rectFocus.height > 2 )
-            rectFocus.Deflate(1);
-
-        wxRendererNative::Get().DrawFocusRect(this, *dc, rectFocus,
-                                              wxCONTROL_FOCUSED);
-    }
-
 #ifdef DEBUG_HTML_SELECTION
     {
     int xc, yc, x, y;
@@ -1333,12 +1317,6 @@ wxRect GetBoundingRect(const wxHtmlCell* const fromCell,
 void wxHtmlWindow::OnFocusEvent(wxFocusEvent& event)
 {
     event.Skip();
-
-    if ( IsSelectionEnabled() )
-    {
-        // Refresh the entire window to show or hide focus border.
-        Refresh(false);
-    }
 
     // Redraw selection, because its background colour depends on
     // whether the window has keyboard focus or not.
