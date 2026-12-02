@@ -243,6 +243,15 @@
     }
 #endif
 
+#ifdef GetUserName
+    #undef GetUserName
+
+    inline BOOL GetUserName(wxLPSTR lpBuffer, LPDWORD pcbBuffer)
+    {
+        return wxFUNC_AW(GetUserName)(lpBuffer, pcbBuffer);
+    }
+#endif
+
 #ifdef IsMaximized
     #undef IsMaximized
 
@@ -299,10 +308,6 @@
 
 #ifdef Yield
     #undef Yield
-#endif
-
-#ifdef GetUserName
-    #undef GetUserName
 #endif
 
 // For WINE
