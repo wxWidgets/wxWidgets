@@ -63,6 +63,8 @@ protected:
     // changes, return true if the event was handled.
     virtual bool MSWOnDateTimeChange(const tagNMDATETIMECHANGE& dtch) = 0;
 
+    virtual void MSWGetDarkModeSupport(MSWDarkModeSupport& support) const override;
+    virtual void MSWSetDarkOrLightMode() override;
 
     // the date currently shown by the control, may be invalid
     wxDateTime m_date;
