@@ -363,7 +363,13 @@ wxGLExtFunction wxGLBackendEGL::GetProcAddress(const wxString& name)
 
 bool wxGLCanvasEGL::InitVisual(const wxGLAttributes& dispAttrs)
 {
-    m_config = InitConfig(dispAttrs);
+    // Context attributes are only known here if the canvas was created using
+    // the legacy "int* attribList" ctor, otherwise they will only be given to
+    // wxGLContext ctor later.
+    const wxGLContextAttrs& ctxAttrs = m_canvas->GetGLCTXAttrs();
+
+    m_config = InitConfig(dispAttrs,
+                          ctxAttrs.GetGLAttrs() ? &ctxAttrs : nullptr);
     if ( !m_config )
     {
         wxFAIL_MSG("Failed to get an EGLConfig for the requested attributes.");
@@ -862,11 +868,50 @@ bool wxGLBackendEGL::IsExtensionSupported(const char *extension)
 }
 
 
-/* static */
-EGLConfig wxGLCanvasEGL::InitConfig(const wxGLAttributes& dispAttrs)
+namespace
 {
-    const int* attrsList = dispAttrs.GetGLAttrs();
-    if ( !attrsList )
+
+// Return the value of EGL_RENDERABLE_TYPE to use for a context with the given
+// attributes, or 0 to accept any config if they're not known.
+EGLint GetRenderableType(const wxGLContextAttrs* ctxAttrs)
+{
+    if ( !ctxAttrs )
+        return 0;
+
+    if ( !ctxAttrs->useES )
+        return EGL_OPENGL_BIT;
+
+    // For OpenGL ES the config must support the requested version, which is
+    // 1 by default.
+    EGLint major = 1;
+    if ( const int* const ctxAttrsList = ctxAttrs->GetGLAttrs() )
+    {
+        for ( int i = 0; ctxAttrsList[i] != EGL_NONE; i += 2 )
+        {
+            if ( ctxAttrsList[i] == EGL_CONTEXT_MAJOR_VERSION )
+            {
+                major = ctxAttrsList[i + 1];
+                break;
+            }
+        }
+    }
+
+    if ( major == 1 )
+        return EGL_OPENGL_ES_BIT;
+
+    // EGL_OPENGL_ES3_BIT would require testing if it's supported and using ES2
+    // bit is enough to create ES3 contexts, at least with Mesa, anyhow.
+    return EGL_OPENGL_ES2_BIT;
+}
+
+} // anonymous namespace
+
+/* static */
+EGLConfig wxGLCanvasEGL::InitConfig(const wxGLAttributes& dispAttrs,
+                                    const wxGLContextAttrs* ctxAttrs)
+{
+    const int* const dispAttrsList = dispAttrs.GetGLAttrs();
+    if ( !dispAttrsList )
     {
         wxFAIL_MSG("wxGLAttributes object is empty.");
         return nullptr;
@@ -894,6 +939,31 @@ EGLConfig wxGLCanvasEGL::InitConfig(const wxGLAttributes& dispAttrs)
             gs_eglMajor, gs_eglMinor);
         return nullptr;
     }
+
+    // Make sure EGL_RENDERABLE_TYPE is specified: its default value is
+    // EGL_OPENGL_ES_BIT, which is only appropriate for OpenGL ES 1 contexts
+    // and, worse, some drivers (e.g. Mesa 26.2.8) don't set this bit for any
+    // configs at all, so we wouldn't find any matching configs without it.
+    std::vector<int> attrs;
+    bool hasRenderableType = false;
+    for ( int i = 0; dispAttrsList[i] != EGL_NONE; i += 2 )
+    {
+        if ( dispAttrsList[i] == EGL_RENDERABLE_TYPE )
+            hasRenderableType = true;
+
+        attrs.push_back(dispAttrsList[i]);
+        attrs.push_back(dispAttrsList[i + 1]);
+    }
+
+    if ( !hasRenderableType )
+    {
+        attrs.push_back(EGL_RENDERABLE_TYPE);
+        attrs.push_back(GetRenderableType(ctxAttrs));
+    }
+
+    attrs.push_back(EGL_NONE);
+
+    const int* const attrsList = attrs.data();
 
     EGLint numConfigs = 0;
 
