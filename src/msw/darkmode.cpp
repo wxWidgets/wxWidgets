@@ -1338,6 +1338,7 @@ void DrawSpinButton(HWND hwnd, WXWNDPROC wndProc)
         // Paint into memory DC.
         MSWDefWindowProc(wndProc, hwnd, WM_PRINTCLIENT, (WPARAM)hdcMem, PRF_CLIENT);
 
+#if wxUSE_IMAGE
         // Invert the pixels, if needed.
         RGBQUAD* data = nullptr;
         int cxRow = 0;
@@ -1360,6 +1361,7 @@ void DrawSpinButton(HWND hwnd, WXWNDPROC wndProc)
                 data++;
             }
         }
+#endif
 
         // When using a buddy control, the spin button tries to mimic being a
         // part of it by adding an extra border, not used for standalone
