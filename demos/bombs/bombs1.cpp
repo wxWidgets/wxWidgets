@@ -170,14 +170,25 @@ void BombsCanvas::DrawField(wxDC *dc, int xc1, int yc1, int xc2, int yc2)
 // expressed in cells.
 void BombsCanvas::RefreshField(int xc1, int yc1, int xc2, int yc2)
 {
-    wxClientDC dc(this);
-    DrawField(& dc, xc1, yc1, xc2, yc2);
     if (m_bmp)
     {
         wxMemoryDC memDC;
         memDC.SelectObject(*m_bmp);
         DrawField(&memDC, xc1, yc1, xc2, yc2);
         memDC.SelectObject(wxNullBitmap);
+    }
+    if ( wxClientDC::CanBeUsedForDrawing(this) )
+    {
+        wxClientDC dc(this);
+        DrawField(&dc, xc1, yc1, xc2, yc2);
+    }
+    else
+    {
+        wxRect rect(xc1*m_cellWidth*X_UNIT,
+                    yc1*m_cellHeight*Y_UNIT,
+                    (xc2-xc1+1)*m_cellWidth*X_UNIT,
+                    (yc2-yc1+1)*m_cellHeight*Y_UNIT);
+        RefreshRect(rect);
     }
 }
 
