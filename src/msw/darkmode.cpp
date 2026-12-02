@@ -1455,7 +1455,6 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxDateTime* mousePos,
     HFONT hFont = (HFONT)::SendMessage(hwnd, WM_GETFONT, 0, 0);
     if ( !hFont )
         hFont = (HFONT)::GetStockObject(DEFAULT_GUI_FONT);
-    SelectInHDC selectFont(hdcMem, hFont);
     LOGFONT lf;
     ::GetObject(hFont, sizeof(lf), &lf);
     lf.lfWeight = FW_BOLD;
@@ -1491,7 +1490,11 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxDateTime* mousePos,
         ::SetBkMode(hdcMem, TRANSPARENT);
         COLORREF fg = ::SendMessage(hwnd, MCM_GETCOLOR, MCSC_TITLETEXT, 0);
         ::SetTextColor(hdcMem, fg);
-        ::DrawText(hdcMem, text, -1, &info.rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        {
+            SelectInHDC selectFont(hdcMem, hFont);
+            ::DrawText(hdcMem, text, -1, &info.rc,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        }
 
         // The rest of this loop redraws the selected cell and the hot cell.
 
@@ -1534,14 +1537,14 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxDateTime* mousePos,
                     RECT rcText = info.rc;
                     if ( isMonthView )
                     {
-                        // Set bold font depending on day state.
+                        // Set font normal or bold depending on day state.
                         bool isBold = false;
                         if ( nCal == 1 )
                         {
                             auto bit = 1 << (info.stStart.wDay - 1);
                             isBold = (dayState & bit) != 0;
                         }
-                        ::SelectObject(hdcMem, isBold ? hFontBold : hFont);
+                        SelectInHDC selectFont(hdcMem, isBold ? hFontBold : hFont);
 
                         // Position the text within the cell like the native
                         // control.
@@ -1551,8 +1554,11 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxDateTime* mousePos,
                             DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
                     }
                     else
+                    {
+                        SelectInHDC selectFont(hdcMem, hFont);
                         ::DrawText(hdcMem, text, -1, &rcText,
                             DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                    }
                 }
             }
         }
@@ -1564,18 +1570,22 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxDateTime* mousePos,
     if ( ::GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_LAYOUTRTL )
         std::swap(prev, next);
 
-    // Draw the previous button.
-    info.dwFlags = MCGIF_RECT;
-    info.dwPart = MCGIP_PREV;
-    ::SendMessage(hwnd, MCM_GETCALENDARGRIDINFO, 0, (LPARAM)&info);
-    // Draw a left-pointing triangle.
-    ::DrawText(hdcMem, &prev, 1, &info.rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    {
+        SelectInHDC selectFont(hdcMem, hFont);
 
-    // Draw the next button.
-    info.dwPart = MCGIP_NEXT;
-    ::SendMessage(hwnd, MCM_GETCALENDARGRIDINFO, 0, (LPARAM)&info);
-    // Draw a right-pointing triangle.
-    ::DrawText(hdcMem, &next, 1, &info.rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        // Draw the previous button.
+        info.dwFlags = MCGIF_RECT;
+        info.dwPart = MCGIP_PREV;
+        ::SendMessage(hwnd, MCM_GETCALENDARGRIDINFO, 0, (LPARAM)&info);
+        // Draw a left-pointing triangle.
+        ::DrawText(hdcMem, &prev, 1, &info.rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+        // Draw the next button.
+        info.dwPart = MCGIP_NEXT;
+        ::SendMessage(hwnd, MCM_GETCALENDARGRIDINFO, 0, (LPARAM)&info);
+        // Draw a right-pointing triangle.
+        ::DrawText(hdcMem, &next, 1, &info.rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
 
     ::EndBufferedPaint(hbp, true);
     ::EndPaint(hwnd, &ps);
