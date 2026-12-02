@@ -43,8 +43,8 @@ protected:
 tartest::tartest()
   : ArchiveTestSuite("tar")
 {
-    AddArchiver(wxT("tar cf %s *"));
-    AddUnArchiver(wxT("tar xf %s"));
+    AddArchiver(wxT("tar cf \"%s\" *"));
+    AddUnArchiver(wxT("tar xf \"%s\""));
 }
 
 ArchiveTest *tartest::makeTest(
