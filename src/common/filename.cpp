@@ -576,6 +576,34 @@ wxFileName wxFileName::DirName(const wxString& dir, wxPathFormat format)
     return fn;
 }
 
+/* static */
+bool wxFileName::IsValidDOSPath(const wxString& path)
+{
+    // UNC, extended-length and device paths have their own volume syntax.
+    // Leave them alone instead of applying drive-letter rules to them.
+    if ( path.length() >= 2 && IsDOSPathSep(path[0u]) &&
+         IsDOSPathSep(path[1u]) )
+    {
+        return true;
+    }
+
+    const auto posColon = path.find(wxFILE_SEP_DSK);
+    if ( posColon == wxString::npos )
+        return true;
+
+    if ( posColon != 1 )
+        return false;
+
+    // DOS drive letters are ASCII, regardless of the current locale.
+    const wxUniChar drive = path[0u];
+    if ( !((drive >= 'A' && drive <= 'Z') || (drive >= 'a' && drive <= 'z')) )
+    {
+        return false;
+    }
+
+    return path.find(wxFILE_SEP_DSK, posColon + 1) == wxString::npos;
+}
+
 // ----------------------------------------------------------------------------
 // existence tests
 // ----------------------------------------------------------------------------
@@ -2730,6 +2758,8 @@ wxFileName::SplitVolume(const wxString& fullpath,
                 // string as it can't be a volume separator (nor can this be a valid
                 // DOS file name at all but we'll leave dealing with this to our caller)
                 size_t posFirstColon = fullpath.find_first_of(sepVol);
+                // Keep splitting permissive for callers using pseudo-paths
+                // such as "memory:foo.png" to extract the file extension.
                 if ( posFirstColon && posFirstColon != wxString::npos )
                 {
                     if ( pstrVolume )
