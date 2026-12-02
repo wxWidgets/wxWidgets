@@ -41,7 +41,6 @@
 #include "wx/module.h"
 #include "wx/renderer.h"
 
-#include "wx/msw/calpos.h"
 #include "wx/msw/darkmode.h"
 #include "wx/msw/uxtheme.h"
 
@@ -1404,7 +1403,7 @@ void CalendarSetColour(HWND hwnd)
     ::SendMessage(hwnd, MCM_SETCOLOR, MCSC_TITLEBK, fg);
 }
 
-void CalendarMouseEvent(HWND hwnd, WXUINT msg, LPARAM lParam, wxCalPos* mousePos)
+void CalendarMouseEvent(HWND hwnd, WXUINT msg, LPARAM lParam, wxDateTime* mousePos)
 {
     bool inBody = false;
     if ( msg == WM_MOUSEMOVE )
@@ -1416,23 +1415,23 @@ void CalendarMouseEvent(HWND hwnd, WXUINT msg, LPARAM lParam, wxCalPos* mousePos
         if ( ht.uHit == MCHT_CALENDARDATE )
         {
             // The mouse is over the body. If it changed cells, repaint.
-            wxCalPos pos(ht.iOffset, ht.iCol, ht.iRow);
-            if ( !mousePos->Equals(pos) )
+            wxDateTime date(ht.st);
+            if ( *mousePos != date )
                 ::InvalidateRect(hwnd, nullptr, false);
-            *mousePos = pos;
+            *mousePos = date;
             inBody = true;
         }
     }
     if ( !inBody )
     {
         // The mouse is outside the body. If previously inside, repaint.
-        if ( mousePos->m_cal != -1 )
+        if ( mousePos->IsValid() )
             ::InvalidateRect(hwnd, nullptr, false);
-        mousePos->m_cal = -1;
+        *mousePos = wxInvalidDateTime;
     }
 }
 
-void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxCalPos* mousePos,
+void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxDateTime* mousePos,
     unsigned dayState)
 {
     // Paint into a memory DC.
@@ -1518,8 +1517,8 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc, const wxCalPos* mousePos,
                     continue;
 
                 int state = 0;
-                wxCalPos pos(info.iCalendar, info.iCol, info.iRow);
-                if ( mousePos->Equals(pos) )
+                wxDateTime date(info.stStart);
+                if ( *mousePos == date )
                     state = LISS_HOT;
                 if ( info.bSelected )
                     state = LISS_SELECTED;
@@ -2000,12 +1999,12 @@ void CalendarSetColour(HWND WXUNUSED(hwnd))
 }
 
 void CalendarMouseEvent(HWND WXUNUSED(hwnd), WXUINT WXUNUSED(msg),
-    LPARAM WXUNUSED(lParam), wxCalPos* WXUNUSED(mousePos))
+    LPARAM WXUNUSED(lParam), wxDateTime* WXUNUSED(mousePos))
 {
 }
 
 void CalendarPaint(HWND WXUNUSED(hwnd), WXWNDPROC WXUNUSED(wndProc),
-    const wxCalPos* WXUNUSED(mousePos), unsigned WXUNUSED(dayState))
+    const wxDateTime* WXUNUSED(mousePos), unsigned WXUNUSED(dayState))
 {
 }
 

@@ -9,8 +9,6 @@
 #ifndef _WX_MSW_CALCTRL_H_
 #define _WX_MSW_CALCTRL_H_
 
-#include "wx/msw/calpos.h"
-
 class WXDLLIMPEXP_ADV wxCalendarCtrl : public wxCalendarCtrlBase
 {
 public:
@@ -98,7 +96,7 @@ private:
     wxUint32 m_holidays;
 
     // The mouse position, for dark mode painting.
-    wxCalPos m_mousePos;
+    wxDateTime m_mousePos;
 
     wxDECLARE_DYNAMIC_CLASS(wxCalendarCtrl);
     wxDECLARE_NO_COPY_CLASS(wxCalendarCtrl);

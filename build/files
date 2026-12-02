@@ -1789,7 +1789,6 @@ MSW_HDR =
     wx/msw/bmpcbox.h
     wx/msw/button.h
     wx/msw/calctrl.h
-    wx/msw/calpos.h
     wx/msw/checkbox.h
     wx/msw/checklst.h
     wx/msw/choice.h
