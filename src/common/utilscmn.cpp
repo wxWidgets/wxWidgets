@@ -1003,6 +1003,9 @@ wxVersionInfo wxGetLibraryVersionInfo()
     if ( wxSUBRELEASE_NUMBER )
         ver += wxString::Format(wxS(".%d"), wxSUBRELEASE_NUMBER);
 
+    // wxRELEASE_SUFFIX can be empty but it's easier to just always append it.
+    ver += wxASCII_STR(wxRELEASE_SUFFIX);
+
     // don't translate these strings, they're for diagnostics purposes only
     wxString msg;
     msg.Printf(wxS("wxWidgets Library (%s port)\n")

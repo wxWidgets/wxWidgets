@@ -222,8 +222,8 @@ protected:
 ziptest::ziptest()
   : ArchiveTestSuite("zip")
 {
-    AddArchiver(wxT("zip -qr %s *"));
-    AddUnArchiver(wxT("unzip -q %s"));
+    AddArchiver(wxT("zip -qr \"%s\" *"));
+    AddUnArchiver(wxT("unzip -q \"%s\""));
 }
 
 ArchiveTest *ziptest::makeTest(

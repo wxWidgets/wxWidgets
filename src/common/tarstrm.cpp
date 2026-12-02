@@ -78,7 +78,7 @@ enum {
 static const char *USTAR_MAGIC   = "ustar";
 static const char *USTAR_VERSION = "00";
 static const char *GNU_MAGIC     = "ustar ";
-static const char *GNU_VERION    = " ";
+static const char *GNU_VERSION   = " ";
 
 wxIMPLEMENT_DYNAMIC_CLASS(wxTarEntry, wxArchiveEntry);
 wxIMPLEMENT_DYNAMIC_CLASS(wxTarClassFactory, wxArchiveClassFactory);
@@ -807,7 +807,7 @@ wxStreamError wxTarInputStream::ReadHeaders()
         if (strcmp(m_hdr->Get(TAR_MAGIC), USTAR_MAGIC) == 0)
             m_tarType = TYPE_USTAR;
         else if (strcmp(m_hdr->Get(TAR_MAGIC), GNU_MAGIC) == 0 &&
-                 strcmp(m_hdr->Get(TAR_VERSION), GNU_VERION) == 0)
+                 strcmp(m_hdr->Get(TAR_VERSION), GNU_VERSION) == 0)
             m_tarType = TYPE_GNUTAR;
         else
             m_tarType = TYPE_OLDTAR;

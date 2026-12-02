@@ -413,7 +413,7 @@ void RadioWidgetsPage::OnButtonRecreate(wxCommandEvent& WXUNUSED(event))
 
 void RadioWidgetsPage::OnButtonSetLabel(wxCommandEvent& WXUNUSED(event))
 {
-    m_radio->wxControl::SetLabel(m_textLabel->GetValue());
+    m_radio->SetLabel(m_textLabel->GetValue());
 }
 
 void RadioWidgetsPage::OnButtonSelection(wxCommandEvent& WXUNUSED(event))

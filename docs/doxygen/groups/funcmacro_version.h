@@ -18,6 +18,9 @@ The following constants are defined in wxWidgets:
 @itemdef{ wxRELEASE_NUMBER, The release number }
 @itemdef{ wxSUBRELEASE_NUMBER, The subrelease number which is 0 for all
     official releases }
+@itemdef{ wxRELEASE_SUFFIX, Narrow string literal which is empty for all
+    final releases and contains e.g. <tt>" RC1"</tt> for the release
+    candidates (this constant is available since wxWidgets 3.4.0) }
 @endDefList
 
 For example, the values or these constants for wxWidgets 2.8.7

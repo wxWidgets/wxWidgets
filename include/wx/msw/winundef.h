@@ -243,6 +243,15 @@
     }
 #endif
 
+#ifdef GetUserName
+    #undef GetUserName
+
+    inline BOOL GetUserName(wxLPSTR lpBuffer, LPDWORD pcbBuffer)
+    {
+        return wxFUNC_AW(GetUserName)(lpBuffer, pcbBuffer);
+    }
+#endif
+
 #ifdef IsMaximized
     #undef IsMaximized
 

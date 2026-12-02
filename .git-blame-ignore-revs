@@ -58,6 +58,9 @@ f58ea625968953ca93585ea7f93dcc07ad032d8f
 # Change variables naming convention in wxAUI code., 2011-10-30
 9a29fe70bc90b08b4f0bd4c23c1d12ad17cbbed2
 
+# No changes whatsoever, just remove trailing whitespace., 2010-09-30
+ce00f59b5b169752d2f05ce3bb1a88ddc1b38b4c
+
 # No changes, just removed hard tabs and trailing white space., 2009-08-21
 03647350fc7cd141953c72e0284e928847d30f44
 

@@ -84,12 +84,12 @@ BEGIN
             VALUE "Comments", "wxWidgets cross-platform GUI framework\0"
             VALUE "CompanyName", "wxWidgets development team\0"
             VALUE "FileDescription", "wxWidgets " WXLIBDESC " library\0"
-            VALUE "FileVersion", wxVERSION_NUM_DOT_STRING "\0"
+            VALUE "FileVersion", wxVERSION_NUM_DOT_STRING wxRELEASE_SUFFIX "\0"
             VALUE "InternalName", wxSTRINGIZE(WXDLLNAME) "\0"
             VALUE "LegalCopyright", L"Copyright \xa9 1992-2026 wxWidgets development team\0"
             VALUE "OriginalFilename", wxSTRINGIZE(WXDLLNAME) ".dll\0"
             VALUE "ProductName", "wxWidgets\0"
-            VALUE "ProductVersion", wxVERSION_NUM_DOT_STRING "\0"
+            VALUE "ProductVersion", wxVERSION_NUM_DOT_STRING wxRELEASE_SUFFIX "\0"
         END
     END
     BLOCK "VarFileInfo"
