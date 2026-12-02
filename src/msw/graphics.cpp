@@ -1086,7 +1086,7 @@ wxGDIPlusPenData::wxGDIPlusPenData( wxGraphicsRenderer* renderer,
                              (
                                 style,
                                 wxColourToColor(info.GetColour()),
-                                Color::Transparent
+                                Color(Color::Transparent)
                              );
             m_pen->SetBrush( m_brush.get() );
         }
@@ -1163,7 +1163,7 @@ wxGDIPlusBrushData::wxGDIPlusBrushData( wxGraphicsRenderer* renderer , const wxB
                       (
                         style,
                         wxColourToColor(brush.GetColour()),
-                        Color::Transparent
+                        Color(Color::Transparent)
                       );
     }
     else
