@@ -32,6 +32,15 @@ Changes in behaviour not resulting in compilation errors
   values from the CSS standard. Use wxColourDatabase::UseScheme() to revert to
   using the traditional values if your application appearance depends on them.
 
+- The standard art provider uses SVG versions of its XPM art when SVG support
+  is available. They keep the look of the XPMs, but their default sizes are
+  square, e.g. 16x16 instead of 16x15, 12x10 or 10x10, and they are scaled to
+  the size hint of the client, e.g. 24x24 for wxART_TOOLBAR under MSW, instead
+  of being padded to it. When no size is given for a client without a size
+  hint, e.g. wxART_OTHER, wxArtProvider::GetBitmap() and GetIcon() now return
+  them at their default size scaled by the DPI under MSW, e.g. 32x32 instead
+  of the unscaled 16x15 XPM at 200% DPI.
+
 - Accelerators now consistently take priority over the handling of the
   corresponding keys in the window having the focus in all ports, while before
   the focused window handled them first in wxGTK and only there. Handle the new
