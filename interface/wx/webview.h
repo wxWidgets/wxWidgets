@@ -1523,6 +1523,8 @@ public:
 
         @note This is only implemented in the Edge, WebKit2GTK+ and macOS backends.
 
+        This function is only available when @c wxUSE_DATETIME is enabled.
+
         @see wxWebViewBrowsingDataTypes
      */
     virtual bool ClearBrowsingData(int types = wxWEBVIEW_BROWSING_DATA_ALL,

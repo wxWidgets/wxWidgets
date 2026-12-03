@@ -102,6 +102,7 @@ void DrawRadioButton(HDC hdc, const RECT& rect, int flags);
 // Draw a spin button.
 void DrawSpinButton(HWND hwnd, WXWNDPROC wndProc);
 
+#if wxUSE_CALENDARCTRL
 // Set calendar colours with MCM_SETCOLOR.
 void CalendarSetColour(HWND hwnd);
 
@@ -112,6 +113,7 @@ void CalendarMouseEvent(HWND hwnd, WXUINT msg, LPARAM lParam,
 // Draw a calendar control.
 void CalendarPaint(HWND hwnd, WXWNDPROC wndProc,
                    wxDateTime mousePos, unsigned dayState);
+#endif // wxUSE_CALENDARCTRL
 
 } // namespace wxMSWDarkMode
 
