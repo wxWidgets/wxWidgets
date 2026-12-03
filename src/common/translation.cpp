@@ -1463,16 +1463,15 @@ wxString wxTranslations::DoGetBestAvailableTranslation(const wxString& domain, c
                    m_lang, domain);
 
         wxString lang;
-        if ( available.Index(m_lang) != wxNOT_FOUND )
-        {
-            lang = m_lang;
-        }
-        else
+        int index = available.Index(m_lang, /*bCase=*/false);
+        if ( index == wxNOT_FOUND )
         {
             const wxString baselang = m_lang.BeforeFirst('_');
-            if ( baselang != m_lang && available.Index(baselang) != wxNOT_FOUND )
-                lang = baselang;
+            if ( baselang != m_lang )
+                index = available.Index(baselang, /*bCase=*/false);
         }
+        if ( index != wxNOT_FOUND )
+            lang = available[index];
 
         if ( lang.empty() )
             wxLogTrace(TRACE_I18N, " => no available translations found");
