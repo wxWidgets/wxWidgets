@@ -28,6 +28,7 @@
 #include "wx/init.h"
 
 #include "wx/atomic.h"
+#include "wx/msgout.h"
 #include "wx/scopeguard.h"
 
 #if defined(__WINDOWS__)
