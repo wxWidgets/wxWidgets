@@ -13,14 +13,6 @@
 
 #include "wx/stattext.h"
 
-#ifndef WX_PRECOMP
-    #include "wx/dcclient.h"
-#endif
-
-#if wxUSE_MARKUP
-    #include "wx/generic/private/markuptext.h"
-#endif // wxUSE_MARKUP
-
 #include "wx/fontutil.h"
 #include "wx/gtk/private.h"
 
@@ -294,22 +286,7 @@ wxSize wxStaticText::DoGetBestSize() const
         // GTK style cache may not be up to date, so we can't trust the results
         // of wxControl::DoGetBestSize() and need to compute the best size
         // ourselves here.
-        wxInfoDC dc(wxConstCast(this, wxStaticText));
-
-        const wxString
-            label = wxString::FromUTF8(gtk_label_get_label(GTK_LABEL(m_widget)));
-
-#if wxUSE_MARKUP
-        if ( gtk_label_get_use_markup(GTK_LABEL(m_widget)) )
-        {
-            wxMarkupText markupText(label);
-            size = markupText.Measure(dc);
-        }
-        else
-#endif // wxUSE_MARKUP
-        {
-            size = dc.GetMultiLineTextExtent(label);
-        }
+        size = GTKGetSizeForWidth(0);
     }
     else
     {
