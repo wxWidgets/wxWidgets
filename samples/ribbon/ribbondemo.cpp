@@ -183,7 +183,7 @@ protected:
         int gallery_id);
     void AddText(wxString msg);
     wxRibbonGalleryItem* AddColourToGallery(wxRibbonGallery *gallery,
-        wxString name, wxMemoryDC& dc, wxColour* value = nullptr);
+        wxString name, wxColour* value = nullptr);
     wxColour GetGalleryColour(wxRibbonGallery *gallery,
         wxRibbonGalleryItem* item, wxString* name);
     void ResetGalleryArtProviders();
@@ -203,7 +203,6 @@ protected:
     wxColour m_default_primary;
     wxColour m_default_secondary;
     wxColour m_default_tertiary;
-    wxMemoryDC m_bitmap_creation_dc;
     bool m_bEnabled;
     bool m_bChecked;
     wxString m_new_text;
@@ -302,6 +301,10 @@ wxEND_EVENT_TABLE()
 
 namespace
 {
+
+// Sizes of the bitmaps in DIPs, the ribbon scales them to the DPI.
+const wxSize smallBitmapSize(16, 16);
+const wxSize largeBitmapSize(32, 32);
 
 // -- Shape icons -----------------------------------------------------------
 
@@ -490,7 +493,7 @@ wxBitmapBundle MakeSvgBundle(const char* svg_data, const wxSize& size,
 } // anonymous namespace
 
 MyFrame::MyFrame()
-    : wxFrame(nullptr, wxID_ANY, "wxRibbon Sample Application", wxDefaultPosition, wxSize(800, 600), wxDEFAULT_FRAME_STYLE)
+    : wxFrame(nullptr, wxID_ANY, "wxRibbon Sample Application")
 {
     m_panel = new wxPanel(this);
 
@@ -506,9 +509,9 @@ MyFrame::MyFrame()
     m_ribbon->SetHelpButtonKeyTip("H");
 
     // Reusable bitmap bundles for the generic ribbon and empty-page icons.
-    const wxBitmapBundle ribbon_small = MakeSvgBundle(ribbon_svg, wxSize(16, 16));
-    const wxBitmapBundle ribbon_large = MakeSvgBundle(ribbon_svg, wxSize(32, 32));
-    const wxBitmapBundle empty_small = MakeSvgBundle(empty_svg, wxSize(16, 16));
+    const wxBitmapBundle ribbon_small = MakeSvgBundle(ribbon_svg, smallBitmapSize);
+    const wxBitmapBundle ribbon_large = MakeSvgBundle(ribbon_svg, largeBitmapSize);
+    const wxBitmapBundle empty_small = MakeSvgBundle(empty_svg, smallBitmapSize);
 
     // The File tab shows the backstage.
     wxRibbonPage* file = new wxRibbonPage(m_ribbon, wxID_ANY, "File");
@@ -526,16 +529,16 @@ MyFrame::MyFrame()
         toolbar_panel->SetExtButtonKeyTip("X");
         wxRibbonToolBar *toolbar = new wxRibbonToolBar(toolbar_panel, ID_MAIN_TOOLBAR);
         toolbar->AddToggleTool(wxID_JUSTIFY_LEFT,
-            MakeSvgBundle(align_left_svg, wxSize(16, 16)), "Align left");
+            MakeSvgBundle(align_left_svg, smallBitmapSize), "Align left");
         toolbar->AddToggleTool(wxID_JUSTIFY_CENTER,
-            MakeSvgBundle(align_center_svg, wxSize(16, 16)), "Center");
+            MakeSvgBundle(align_center_svg, smallBitmapSize), "Center");
         toolbar->AddToggleTool(wxID_JUSTIFY_RIGHT,
-            MakeSvgBundle(align_right_svg, wxSize(16, 16)), "Align right");
+            MakeSvgBundle(align_right_svg, smallBitmapSize), "Align right");
         toolbar->AddSeparator();
-        toolbar->AddHybridTool(wxID_NEW, wxArtProvider::GetBitmap(wxART_NEW, wxART_OTHER, wxSize(16, 15)), "New");
-        toolbar->AddTool(wxID_OPEN, wxArtProvider::GetBitmap(wxART_FILE_OPEN, wxART_OTHER, wxSize(16, 15)), "Open something");
-        toolbar->AddTool(wxID_SAVE, wxArtProvider::GetBitmap(wxART_FILE_SAVE, wxART_OTHER, wxSize(16, 15)), "Save something");
-        toolbar->AddTool(wxID_SAVEAS, wxArtProvider::GetBitmap(wxART_FILE_SAVE_AS, wxART_OTHER, wxSize(16, 15)), "Save something as ...");
+        toolbar->AddHybridTool(wxID_NEW, wxArtProvider::GetBitmapBundle(wxART_NEW, wxART_OTHER, smallBitmapSize), "New");
+        toolbar->AddTool(wxID_OPEN, wxArtProvider::GetBitmapBundle(wxART_FILE_OPEN, wxART_OTHER, smallBitmapSize), "Open something");
+        toolbar->AddTool(wxID_SAVE, wxArtProvider::GetBitmapBundle(wxART_FILE_SAVE, wxART_OTHER, smallBitmapSize), "Save something");
+        toolbar->AddTool(wxID_SAVEAS, wxArtProvider::GetBitmapBundle(wxART_FILE_SAVE_AS, wxART_OTHER, smallBitmapSize), "Save something as ...");
         toolbar->SetKeyTip(wxID_OPEN, "O");
         toolbar->SetKeyTip(wxID_SAVE, "SV");
         toolbar->SetKeyTip(wxID_SAVEAS, "SA");
@@ -543,21 +546,21 @@ MyFrame::MyFrame()
         toolbar->EnableTool(wxID_SAVE, false);
         toolbar->EnableTool(wxID_SAVEAS, false);
         toolbar->AddSeparator();
-        toolbar->AddDropdownTool(wxID_UNDO, wxArtProvider::GetBitmap(wxART_UNDO, wxART_OTHER, wxSize(16, 15)), "Undo");
-        toolbar->AddDropdownTool(wxID_REDO, wxArtProvider::GetBitmap(wxART_REDO, wxART_OTHER, wxSize(16, 15)), "Redo");
+        toolbar->AddDropdownTool(wxID_UNDO, wxArtProvider::GetBitmapBundle(wxART_UNDO, wxART_OTHER, smallBitmapSize), "Undo");
+        toolbar->AddDropdownTool(wxID_REDO, wxArtProvider::GetBitmapBundle(wxART_REDO, wxART_OTHER, smallBitmapSize), "Redo");
         toolbar->AddSeparator();
-        toolbar->AddTool(wxID_ANY, wxArtProvider::GetBitmap(wxART_REPORT_VIEW, wxART_OTHER, wxSize(16, 15)), "Report view");
-        toolbar->AddTool(wxID_ANY, wxArtProvider::GetBitmap(wxART_LIST_VIEW, wxART_OTHER, wxSize(16, 15)), "List view");
+        toolbar->AddTool(wxID_ANY, wxArtProvider::GetBitmapBundle(wxART_REPORT_VIEW, wxART_OTHER, smallBitmapSize), "Report view");
+        toolbar->AddTool(wxID_ANY, wxArtProvider::GetBitmapBundle(wxART_LIST_VIEW, wxART_OTHER, smallBitmapSize), "List view");
         toolbar->AddSeparator();
         toolbar->AddHybridTool(ID_POSITION_LEFT,
-                                MakeSvgBundle(position_left_svg, wxSize(16, 16)),
+                                MakeSvgBundle(position_left_svg, smallBitmapSize),
                                 "Align ribbonbar vertically\non the left\nfor demonstration purposes");
         toolbar->AddHybridTool(ID_POSITION_TOP,
-                                MakeSvgBundle(position_top_svg, wxSize(16, 16)),
+                                MakeSvgBundle(position_top_svg, smallBitmapSize),
                                 "Align the ribbonbar horizontally\nat the top\nfor demonstration purposes");
         toolbar->AddSeparator();
         wxRibbonToolBarToolBase* print_tool;
-        print_tool = toolbar->AddHybridTool(wxID_PRINT, wxArtProvider::GetBitmap(wxART_PRINT, wxART_OTHER, wxSize(16, 15)),
+        print_tool = toolbar->AddHybridTool(wxID_PRINT, wxArtProvider::GetBitmapBundle(wxART_PRINT, wxART_OTHER, smallBitmapSize),
                                 "This is the Print button tooltip\ndemonstrating a tooltip");
         toolbar->SetKeyTip(wxID_PRINT, "PT");
         // "PO" reaches the dropdown arrow's menu, separate from "PT"'s main action.
@@ -576,35 +579,36 @@ MyFrame::MyFrame()
         }
 
         wxRibbonPanel *selection_panel = new wxRibbonPanel(home, wxID_ANY, "Selection",
-            MakeSvgBundle(selection_panel_svg, wxSize(16, 16)));
+            MakeSvgBundle(selection_panel_svg, smallBitmapSize));
         wxRibbonButtonBar *selection = new wxRibbonButtonBar(selection_panel);
         selection->AddButton(ID_SELECTION_EXPAND_V, "Expand Vertically",
-            MakeSvgBundle(expand_selection_v_svg, wxSize(32, 32)),
+            MakeSvgBundle(expand_selection_v_svg, largeBitmapSize),
             "This is a tooltip for Expand Vertically\ndemonstrating a tooltip");
         selection->AddButton(ID_SELECTION_EXPAND_H, "Expand Horizontally",
-            MakeSvgBundle(expand_selection_h_svg, wxSize(32, 32)), wxEmptyString);
-        wxBitmapBundle crop_bundle = MakeSvgBundle(auto_crop_selection_svg, wxSize(32, 32));
+            MakeSvgBundle(expand_selection_h_svg, largeBitmapSize), wxEmptyString);
         selection->AddButton(ID_SELECTION_CONTRACT, "Contract",
-            crop_bundle, crop_bundle);
+            MakeSvgBundle(auto_crop_selection_svg, largeBitmapSize),
+            MakeSvgBundle(auto_crop_selection_svg, smallBitmapSize));
         selection->SetKeyTip(ID_SELECTION_EXPAND_V, "V");
         selection->SetKeyTip(ID_SELECTION_EXPAND_H, "Z");
         selection->SetKeyTip(ID_SELECTION_CONTRACT, "C");
 
+        const wxBitmapBundle circle_small = MakeSvgBundle(circle_svg, smallBitmapSize);
         wxRibbonPanel *shapes_panel = new wxRibbonPanel(home, wxID_ANY, "Shapes",
-            MakeSvgBundle(circle_svg, wxSize(16, 16)));
+            circle_small);
         wxRibbonButtonBar *shapes = new wxRibbonButtonBar(shapes_panel);
-        wxBitmapBundle circle_bundle = MakeSvgBundle(circle_svg, wxSize(32, 32));
-        shapes->AddButton(ID_CIRCLE, "Circle", circle_bundle, circle_bundle,
+        shapes->AddButton(ID_CIRCLE, "Circle",
+                            MakeSvgBundle(circle_svg, largeBitmapSize), circle_small,
                             wxBitmapBundle(), wxBitmapBundle(), wxRIBBON_BUTTON_NORMAL,
                             "This is a tooltip for the circle button\ndemonstrating another tooltip");
         shapes->AddButton(ID_CROSS, "Cross",
-            MakeSvgBundle(cross_svg, wxSize(32, 32)), wxEmptyString);
+            MakeSvgBundle(cross_svg, largeBitmapSize), wxEmptyString);
         shapes->AddHybridButton(ID_TRIANGLE, "Triangle",
-            MakeSvgBundle(triangle_svg, wxSize(32, 32)));
+            MakeSvgBundle(triangle_svg, largeBitmapSize));
         shapes->AddButton(ID_SQUARE, "Square",
-            MakeSvgBundle(square_svg, wxSize(32, 32)), wxEmptyString);
+            MakeSvgBundle(square_svg, largeBitmapSize), wxEmptyString);
         shapes->AddDropdownButton(ID_POLYGON, "Other Polygon",
-            MakeSvgBundle(hexagon_svg, wxSize(32, 32)), wxEmptyString);
+            MakeSvgBundle(hexagon_svg, largeBitmapSize), wxEmptyString);
         // Shared "S" prefix demonstrates keytip narrowing.
         shapes->SetKeyTip(ID_CIRCLE, "SC");
         shapes->SetKeyTip(ID_CROSS, "SX");
@@ -633,8 +637,8 @@ MyFrame::MyFrame()
 
         sizer_panelcombo->Select(0);
         sizer_panelcombo2->Select(1);
-        sizer_panelcombo->SetMinSize(wxSize(150, -1));
-        sizer_panelcombo2->SetMinSize(wxSize(150, -1));
+        sizer_panelcombo->SetMinSize(FromDIP(wxSize(150, -1)));
+        sizer_panelcombo2->SetMinSize(FromDIP(wxSize(150, -1)));
 
         wxRibbonButtonBar* bar = new wxRibbonButtonBar(sizer_panel, wxID_ANY);
         bar->AddButton(ID_BUTTON_XX, "xx", ribbon_large);
@@ -656,11 +660,8 @@ MyFrame::MyFrame()
         sizer_panelsizer_h->Add(sizer_panelsizer_v, 0);
         sizer_panel->SetSizer(sizer_panelsizer_h);
 
-        wxFont label_font(wxFontInfo(8).Light());
-        m_bitmap_creation_dc.SetFont(label_font);
-
         wxRibbonPage* scheme = new wxRibbonPage(m_ribbon, wxID_ANY, "Appearance",
-            MakeSvgBundle(eye_svg, wxSize(16, 16)));
+            MakeSvgBundle(eye_svg, smallBitmapSize));
         m_ribbon->SetPageKeyTip(scheme, "A");
         m_ribbon->GetArtProvider()->GetColourScheme(&m_default_primary,
             &m_default_secondary, &m_default_tertiary);
@@ -669,13 +670,13 @@ MyFrame::MyFrame()
             wxRIBBON_PANEL_NO_AUTO_MINIMISE);
         m_provider_bar = new wxRibbonButtonBar(provider_panel, wxID_ANY);
         m_provider_bar->AddToggleButton(ID_DEFAULT_PROVIDER, "Default Provider",
-            wxArtProvider::GetBitmap(wxART_QUESTION, wxART_OTHER, wxSize(32, 32)));
+            wxArtProvider::GetBitmapBundle(wxART_QUESTION, wxART_OTHER, largeBitmapSize));
         m_provider_bar->AddToggleButton(ID_AUI_PROVIDER, "AUI Provider",
-            MakeSvgBundle(aui_style_svg, wxSize(32, 32)));
+            MakeSvgBundle(aui_style_svg, largeBitmapSize));
         m_provider_bar->AddToggleButton(ID_MSW_PROVIDER, "MSW Provider",
-            MakeSvgBundle(msw_style_svg, wxSize(32, 32)));
+            MakeSvgBundle(msw_style_svg, largeBitmapSize));
         m_provider_bar->AddToggleButton(ID_MSW_FLAT_PROVIDER, "MSW Flat Provider",
-            MakeSvgBundle(msw_flat_style_svg, wxSize(32, 32)));
+            MakeSvgBundle(msw_flat_style_svg, largeBitmapSize));
         m_provider_bar->SetKeyTip(ID_DEFAULT_PROVIDER, "D");
         m_provider_bar->SetKeyTip(ID_AUI_PROVIDER, "I");
         m_provider_bar->SetKeyTip(ID_MSW_PROVIDER, "M");
@@ -683,12 +684,12 @@ MyFrame::MyFrame()
 
         m_provider_bar->ToggleButton(ID_DEFAULT_PROVIDER, true);
         wxRibbonPanel *primary_panel = new wxRibbonPanel(scheme, wxID_ANY,
-            "Primary Colour", MakeSvgBundle(colours_svg, wxSize(16, 16)));
+            "Primary Colour", MakeSvgBundle(colours_svg, smallBitmapSize));
         m_primary_gallery = PopulateColoursPanel(primary_panel,
             m_default_primary, ID_PRIMARY_COLOUR);
         m_primary_gallery->SetKeyTip("P");
         wxRibbonPanel *secondary_panel = new wxRibbonPanel(scheme, wxID_ANY,
-            "Secondary Colour", MakeSvgBundle(colours_svg, wxSize(16, 16)));
+            "Secondary Colour", MakeSvgBundle(colours_svg, smallBitmapSize));
         m_secondary_gallery = PopulateColoursPanel(secondary_panel,
             m_default_secondary, ID_SECONDARY_COLOUR);
         m_secondary_gallery->SetKeyTip("S");
@@ -735,8 +736,8 @@ MyFrame::MyFrame()
         wxRibbonPanel *panel = new wxRibbonPanel(page, wxID_ANY, "Page manipulation",
             ribbon_small);
         wxRibbonButtonBar *bar = new wxRibbonButtonBar(panel, wxID_ANY);
-        bar->AddButton(ID_REMOVE_PAGE, "Remove", wxArtProvider::GetBitmap(wxART_DELETE, wxART_OTHER, wxSize(24, 24)));
-        bar->AddButton(ID_REMOVE_PANEL, "Remove Panel", wxArtProvider::GetBitmap(wxART_DELETE, wxART_OTHER, wxSize(24, 24)));
+        bar->AddButton(ID_REMOVE_PAGE, "Remove", wxArtProvider::GetBitmapBundle(wxART_DELETE, wxART_OTHER, largeBitmapSize));
+        bar->AddButton(ID_REMOVE_PANEL, "Remove Panel", wxArtProvider::GetBitmapBundle(wxART_DELETE, wxART_OTHER, largeBitmapSize));
         bar->AddButton(ID_HIDE_PAGES, "Hide Pages", ribbon_large);
         bar->AddButton(ID_SHOW_PAGES, "Show Pages", ribbon_large);
         bar->SetKeyTip(ID_REMOVE_PAGE, "R");
@@ -746,7 +747,7 @@ MyFrame::MyFrame()
             ribbon_small);
         wxRibbonButtonBar* button_bar = new wxRibbonButtonBar(panel, wxID_ANY);
         button_bar->AddButton(ID_PLUS_MINUS, "+/-",
-            wxArtProvider::GetBitmap(wxART_PLUS, wxART_OTHER, wxSize(24, 24)));
+            wxArtProvider::GetBitmapBundle(wxART_PLUS, wxART_OTHER, largeBitmapSize));
         m_plus_minus_state = false;
         button_bar->AddButton(ID_CHANGE_LABEL, "short", ribbon_large);
         button_bar->SetButtonTextMinWidth(ID_CHANGE_LABEL, "some long text");
@@ -778,7 +779,7 @@ MyFrame::MyFrame()
             ribbon_small);
         wxRibbonButtonBar* button_bar = new wxRibbonButtonBar(panel, wxID_ANY);
         button_bar->AddButton(ID_PLUS_MINUS, "+/-",
-            wxArtProvider::GetBitmap(wxART_PLUS, wxART_OTHER, wxSize(24, 24)));
+            wxArtProvider::GetBitmapBundle(wxART_PLUS, wxART_OTHER, largeBitmapSize));
         m_plus_minus_state = false;
         button_bar->AddButton(ID_CHANGE_LABEL, "short", ribbon_large);
         button_bar->SetButtonTextMinWidth(ID_CHANGE_LABEL, "some long text");
@@ -825,6 +826,8 @@ MyFrame::MyFrame()
     SetSizer(frameSizer);
 
     m_ribbon->SetBackstage(m_backstage, m_logwindow);
+
+    SetSize(FromDIP(wxSize(800, 600)));
 
     // Make the frame wide enough for the ribbon to show all its tabs fully.
     const int ribbonWidth = m_ribbon->GetBestSize().x;
@@ -1059,47 +1062,46 @@ wxRibbonGallery* MyFrame::PopulateColoursPanel(wxWindow* panel,
         gallery->Clear();
     else
         gallery = new wxRibbonGallery(panel, gallery_id);
-    wxMemoryDC& dc = m_bitmap_creation_dc;
     wxRibbonGalleryItem *def_item =
-        AddColourToGallery(gallery, "Default", dc, &def);
+        AddColourToGallery(gallery, "Default", &def);
     gallery->SetSelection(def_item);
-    AddColourToGallery(gallery, "BLUE", dc);
-    AddColourToGallery(gallery, "BLUE VIOLET", dc);
-    AddColourToGallery(gallery, "BROWN", dc);
-    AddColourToGallery(gallery, "CADET BLUE", dc);
-    AddColourToGallery(gallery, "CORAL", dc);
-    AddColourToGallery(gallery, "CYAN", dc);
-    AddColourToGallery(gallery, "DARK GREEN", dc);
-    AddColourToGallery(gallery, "DARK ORCHID", dc);
-    AddColourToGallery(gallery, "FIREBRICK", dc);
-    AddColourToGallery(gallery, "GOLD", dc);
-    AddColourToGallery(gallery, "GOLDENROD", dc);
-    AddColourToGallery(gallery, "GREEN", dc);
-    AddColourToGallery(gallery, "INDIAN RED", dc);
-    AddColourToGallery(gallery, "KHAKI", dc);
-    AddColourToGallery(gallery, "LIGHT BLUE", dc);
-    AddColourToGallery(gallery, "LIME GREEN", dc);
-    AddColourToGallery(gallery, "MAGENTA", dc);
-    AddColourToGallery(gallery, "MAROON", dc);
-    AddColourToGallery(gallery, "NAVY", dc);
-    AddColourToGallery(gallery, "ORANGE", dc);
-    AddColourToGallery(gallery, "ORCHID", dc);
-    AddColourToGallery(gallery, "PINK", dc);
-    AddColourToGallery(gallery, "PLUM", dc);
-    AddColourToGallery(gallery, "PURPLE", dc);
-    AddColourToGallery(gallery, "RED", dc);
-    AddColourToGallery(gallery, "SALMON", dc);
-    AddColourToGallery(gallery, "SEA GREEN", dc);
-    AddColourToGallery(gallery, "SIENNA", dc);
-    AddColourToGallery(gallery, "SKY BLUE", dc);
-    AddColourToGallery(gallery, "TAN", dc);
-    AddColourToGallery(gallery, "THISTLE", dc);
-    AddColourToGallery(gallery, "TURQUOISE", dc);
-    AddColourToGallery(gallery, "VIOLET", dc);
-    AddColourToGallery(gallery, "VIOLET RED", dc);
-    AddColourToGallery(gallery, "WHEAT", dc);
-    AddColourToGallery(gallery, "WHITE", dc);
-    AddColourToGallery(gallery, "YELLOW", dc);
+    AddColourToGallery(gallery, "BLUE");
+    AddColourToGallery(gallery, "BLUE VIOLET");
+    AddColourToGallery(gallery, "BROWN");
+    AddColourToGallery(gallery, "CADET BLUE");
+    AddColourToGallery(gallery, "CORAL");
+    AddColourToGallery(gallery, "CYAN");
+    AddColourToGallery(gallery, "DARK GREEN");
+    AddColourToGallery(gallery, "DARK ORCHID");
+    AddColourToGallery(gallery, "FIREBRICK");
+    AddColourToGallery(gallery, "GOLD");
+    AddColourToGallery(gallery, "GOLDENROD");
+    AddColourToGallery(gallery, "GREEN");
+    AddColourToGallery(gallery, "INDIAN RED");
+    AddColourToGallery(gallery, "KHAKI");
+    AddColourToGallery(gallery, "LIGHT BLUE");
+    AddColourToGallery(gallery, "LIME GREEN");
+    AddColourToGallery(gallery, "MAGENTA");
+    AddColourToGallery(gallery, "MAROON");
+    AddColourToGallery(gallery, "NAVY");
+    AddColourToGallery(gallery, "ORANGE");
+    AddColourToGallery(gallery, "ORCHID");
+    AddColourToGallery(gallery, "PINK");
+    AddColourToGallery(gallery, "PLUM");
+    AddColourToGallery(gallery, "PURPLE");
+    AddColourToGallery(gallery, "RED");
+    AddColourToGallery(gallery, "SALMON");
+    AddColourToGallery(gallery, "SEA GREEN");
+    AddColourToGallery(gallery, "SIENNA");
+    AddColourToGallery(gallery, "SKY BLUE");
+    AddColourToGallery(gallery, "TAN");
+    AddColourToGallery(gallery, "THISTLE");
+    AddColourToGallery(gallery, "TURQUOISE");
+    AddColourToGallery(gallery, "VIOLET");
+    AddColourToGallery(gallery, "VIOLET RED");
+    AddColourToGallery(gallery, "WHEAT");
+    AddColourToGallery(gallery, "WHITE");
+    AddColourToGallery(gallery, "YELLOW");
 
     return gallery;
 }
@@ -1453,9 +1455,69 @@ void MyFrame::AddText(wxString msg)
     m_ribbon->DismissExpandedPanel();
 }
 
+// Bitmap bundle drawing a colour swatch with its name in any requested size,
+// so that the gallery items are sharp at any DPI.
+class ColourSwatchBundleImpl : public wxBitmapBundleImpl
+{
+public:
+    ColourSwatchBundleImpl(const wxString& label, const wxColour& colour)
+        : m_label(label), m_colour(colour)
+    {
+    }
+
+    virtual wxSize GetDefaultSize() const override
+    {
+        return wxSize(64, 40);
+    }
+
+    virtual wxSize GetPreferredBitmapSizeAtScale(double scale) const override
+    {
+        const wxSize size = GetDefaultSize();
+        return wxSize(wxRound(size.x * scale), wxRound(size.y * scale));
+    }
+
+    virtual wxBitmap GetBitmap(const wxSize& size) override
+    {
+        if ( m_bitmap.IsOk() && m_bitmap.GetSize() == size )
+            return m_bitmap;
+
+        wxBitmap bitmap(size);
+        wxMemoryDC dc(bitmap);
+        dc.SetPen(*wxBLACK_PEN);
+        dc.SetBrush(wxBrush( m_colour));
+        dc.DrawRectangle(wxPoint(0, 0), size);
+
+        // The DPI of the memory DC doesn't depend on the bitmap size, so
+        // scale the font of the default size to this size.
+        const double scale = static_cast<double>(size.y) / GetDefaultSize().y;
+        dc.SetFont(wxFontInfo(8 * scale).Light());
+        const wxSize extent = dc.GetTextExtent(m_label);
+        wxColour foreground = wxColour(~m_colour.Red(), ~m_colour.Green(), ~m_colour.Blue());
+        if(abs(foreground.Red() - m_colour.Red()) + abs(foreground.Blue() - m_colour.Blue())
+            + abs(foreground.Green() - m_colour.Green()) < 64)
+        {
+            // Foreground too similar to background - use a different
+            // strategy to find a contrasting colour
+            foreground = wxColour((m_colour.Red() + 64) % 256, 255 - m_colour.Green(),
+                (m_colour.Blue() + 192) % 256);
+        }
+        dc.SetTextForeground(foreground);
+        dc.DrawText(m_label, (size.x - extent.x + 1) / 2,
+            (size.y - extent.y) / 2);
+        dc.SelectObject(wxNullBitmap);
+
+        m_bitmap = bitmap;
+        return m_bitmap;
+    }
+
+private:
+    const wxString m_label;
+    const wxColour m_colour;
+    wxBitmap m_bitmap;
+};
+
 wxRibbonGalleryItem* MyFrame::AddColourToGallery(wxRibbonGallery *gallery,
-                                 wxString colour, wxMemoryDC& dc,
-                                 wxColour* value)
+                                 wxString colour, wxColour* value)
 {
     wxRibbonGalleryItem* item = nullptr;
     wxColour c;
@@ -1465,31 +1527,9 @@ wxRibbonGalleryItem* MyFrame::AddColourToGallery(wxRibbonGallery *gallery,
         c = *value;
     if(c.IsOk())
     {
-        const int iWidth = 64;
-        const int iHeight = 40;
-
-        wxBitmap bitmap(iWidth, iHeight);
-        dc.SelectObject(bitmap);
-        wxBrush b(c);
-        dc.SetPen(*wxBLACK_PEN);
-        dc.SetBrush(b);
-        dc.DrawRectangle(0, 0, iWidth, iHeight);
-
         colour = colour.Mid(0, 1) + colour.Mid(1).Lower();
-        wxSize size = dc.GetTextExtent(colour);
-        wxColour foreground = wxColour(~c.Red(), ~c.Green(), ~c.Blue());
-        if(abs(foreground.Red() - c.Red()) + abs(foreground.Blue() - c.Blue())
-            + abs(foreground.Green() - c.Green()) < 64)
-        {
-            // Foreground too similar to background - use a different
-            // strategy to find a contrasting colour
-            foreground = wxColour((c.Red() + 64) % 256, 255 - c.Green(),
-                (c.Blue() + 192) % 256);
-        }
-        dc.SetTextForeground(foreground);
-        dc.DrawText(colour, (iWidth - size.GetWidth() + 1) / 2,
-            (iHeight - size.GetHeight()) / 2);
-        dc.SelectObjectAsSource(wxNullBitmap);
+        const wxBitmapBundle bitmap =
+            wxBitmapBundle::FromImpl(new ColourSwatchBundleImpl(colour, c));
 
         item = gallery->Append(bitmap, wxID_ANY, colour);
         gallery->SetItemClientObject(item, new ColourClientData(colour, c));
@@ -1527,7 +1567,7 @@ void MyFrame::OnColourGalleryButton(wxCommandEvent& evt)
         if(item == nullptr)
         {
             item = AddColourToGallery(gallery,
-                clr.GetAsString(wxC2S_HTML_SYNTAX), m_bitmap_creation_dc,
+                clr.GetAsString(wxC2S_HTML_SYNTAX),
                 &clr);
             gallery->Realise();
         }
@@ -1653,13 +1693,13 @@ void MyFrame::OnPlusMinus(wxRibbonButtonBarEvent& evt)
     if(m_plus_minus_state)
     {
         evt.GetBar()->SetButtonIcon(ID_PLUS_MINUS,
-            wxArtProvider::GetBitmap(wxART_PLUS, wxART_OTHER, wxSize(24, 24)));
+            wxArtProvider::GetBitmapBundle(wxART_PLUS, wxART_OTHER, largeBitmapSize));
         m_plus_minus_state = false;
     }
     else
     {
         evt.GetBar()->SetButtonIcon(ID_PLUS_MINUS,
-            wxArtProvider::GetBitmap(wxART_MINUS, wxART_OTHER, wxSize(24, 24)));
+            wxArtProvider::GetBitmapBundle(wxART_MINUS, wxART_OTHER, largeBitmapSize));
         m_plus_minus_state = true;
     }
 }
