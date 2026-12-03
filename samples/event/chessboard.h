@@ -9,6 +9,10 @@
 
 #ifndef _WX_CHESSBOARD_H_
 
+// Suppress some warnings commonly suppressed within wxWidgets.
+// Do not use this header in your own applications.
+#include "wx/warnsuppress.h"
+
 #include "wx/wx.h"
 
 // A chessboard consists of 8x8 squares organized

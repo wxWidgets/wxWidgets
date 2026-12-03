@@ -1,6 +1,10 @@
 #ifndef _WX_GESTURES_H_
 #define _WX_GESTURES_H_
 
+// Suppress some warnings commonly suppressed within wxWidgets.
+// Do not use this header in your own applications.
+#include "wx/warnsuppress.h"
+
 #include "wx/wx.h"
 
 class MyGestureFrame : public wxFrame
