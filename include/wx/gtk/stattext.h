@@ -39,6 +39,7 @@ public:
 
     static wxVisualAttributes
     GetClassDefaultAttributes(wxWindowVariant variant = wxWINDOW_VARIANT_NORMAL);
+    virtual wxSize GetMinSizeFromKnownDirection(int direction, int size, int availableOtherDir) override;
 
     // implementation
     // --------------
@@ -63,6 +64,7 @@ private:
     typedef void (wxStaticText::*GTKLabelSetter)(GtkLabel *, const wxString&);
 
     void GTKDoSetLabel(GTKLabelSetter setter, const wxString& label);
+    wxSize GTKGetSizeForWidth(int width) const;
 
     // If our font has been changed, we compute the best size ourselves because
     // GTK doesn't always do it correctly, see DoGetBestSize().
