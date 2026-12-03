@@ -143,6 +143,9 @@ wxWinHTTP::WinHttpSetTimeouts_t wxWinHTTP::WinHttpSetTimeouts;
 #ifndef WINHTTP_OPTION_HTTP_PROTOCOL_USED
 #define WINHTTP_OPTION_HTTP_PROTOCOL_USED 134
 #endif
+#ifndef WINHTTP_OPTION_IGNORE_CERT_REVOCATION_OFFLINE
+#define WINHTTP_OPTION_IGNORE_CERT_REVOCATION_OFFLINE 155
+#endif
 #ifndef WINHTTP_DECOMPRESSION_FLAG_ALL
 #define WINHTTP_DECOMPRESSION_FLAG_GZIP 0x00000001
 #define WINHTTP_DECOMPRESSION_FLAG_DEFLATE 0x00000002
@@ -812,7 +815,27 @@ wxWebRequest::Result wxWebRequestWinHTTP::DoPrepareRequest()
         }
     }
 
-    if ( int flags = GetSecurityFlags() )
+    const int flags = GetSecurityFlags();
+    if ( !(flags & wxWebRequest::Ignore_Certificate) )
+    {
+        // Check revocation, but allow connections when the revocation server
+        // can't be reached. This option requires Windows 10 version 2004, so
+        // leave revocation checking disabled on older Windows if it fails.
+        BOOL ignoreOffline = TRUE;
+        if ( wxWinHTTP::WinHttpSetOption(m_request,
+                                        WINHTTP_OPTION_IGNORE_CERT_REVOCATION_OFFLINE,
+                                        &ignoreOffline, sizeof(ignoreOffline)) )
+        {
+            DWORD optValue = WINHTTP_ENABLE_SSL_REVOCATION;
+            if ( !wxWinHTTP::WinHttpSetOption(m_request, WINHTTP_OPTION_ENABLE_FEATURE,
+                                            &optValue, sizeof(optValue)) )
+            {
+                return FailWithLastError("Enabling certificate revocation checking");
+            }
+        }
+    }
+
+    if ( flags )
     {
         DWORD optValue = 0;
 
