@@ -1323,7 +1323,8 @@ wxDEFINE_EMPTY_LOG_FUNCTION2(Generic, wxLogLevel);
 class WXDLLIMPEXP_BASE wxLogNull
 {
 public:
-    wxLogNull() = default;
+    // The empty constructor silences MSVC warning C4101 for unused wxLogNull objects.
+    wxLogNull() { }
 };
 
 // Dummy macros to replace some functions.
