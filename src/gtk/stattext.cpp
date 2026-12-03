@@ -21,6 +21,7 @@
     #include "wx/generic/private/markuptext.h"
 #endif // wxUSE_MARKUP
 
+#include "wx/fontutil.h"
 #include "wx/gtk/private.h"
 
 //-----------------------------------------------------------------------------
@@ -246,6 +247,41 @@ void wxStaticText::DoMoveWindow(int x, int y, int width, int height)
     gtk_widget_set_size_request(m_widget, width, height);
 }
 #endif
+
+wxSize wxStaticText::GTKGetSizeForWidth(int width) const
+{
+    PangoLayout* layout = gtk_label_get_layout(GTK_LABEL(m_widget));
+
+    const int widthSave = pango_layout_get_width(layout);
+    const auto ellipsizeSave = pango_layout_get_ellipsize(layout);
+    // Usually null
+    auto* const fontDescSave =
+        pango_font_description_copy(pango_layout_get_font_description(layout));
+
+    pango_layout_set_width(layout, width > 0 ? width * PANGO_SCALE : -1);
+    pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_NONE);
+    if (m_computeOurOwnBestSize)
+        pango_layout_set_font_description(layout, GetFont().GetNativeFontInfo()->description);
+
+    wxSize size;
+    pango_layout_get_pixel_size(layout, &size.x, &size.y);
+
+    pango_layout_set_width(layout, widthSave);
+    pango_layout_set_ellipsize(layout, ellipsizeSave);
+    pango_layout_set_font_description(layout, fontDescSave);
+    pango_font_description_free(fontDescSave);
+
+    return size;
+}
+
+// Override base class to avoid performance issues due to invalidating best-size
+// cache and generating a queue_resize.
+wxSize wxStaticText::GetMinSizeFromKnownDirection(int direction, int size, int /*availableOtherDir*/)
+{
+    if (HasFlag(wxST_WRAP) && direction == wxHORIZONTAL)
+        return GTKGetSizeForWidth(size);
+    return wxDefaultSize;
+}
 
 wxSize wxStaticText::DoGetBestSize() const
 {
