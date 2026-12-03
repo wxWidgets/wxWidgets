@@ -10,7 +10,8 @@ been broken since the last stable release.
 Instructions:
 
 1. Get [the tools](https://sourceware.org/libabigail/). Under Debian and
-   derived systems `apt install abigail-tools` can be used.
+   derived systems `apt install abigail-tools` can be used, under openSUSE
+   `zypper install libabigail-tools`.
 1. Build the old (vX.Y.Z-1) library with `-g` option, i.e. configure it
    with `--enable-debug`. For convenience, let's assume it's built in "$old"
    subdirectory.
