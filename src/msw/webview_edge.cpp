@@ -1856,6 +1856,7 @@ bool wxWebViewEdge::SetProxy(const wxString& proxy)
     return configImpl->SetProxy(proxy);
 }
 
+#if wxUSE_DATETIME
 bool wxWebViewEdge::ClearBrowsingData(int types, wxDateTime since)
 {
     if ( !m_impl->m_webView )
@@ -1927,6 +1928,7 @@ bool wxWebViewEdge::ClearBrowsingData(int types, wxDateTime since)
 
     return true;
 }
+#endif // wxUSE_DATETIME
 
 void *wxWebViewEdge::GetNativeBackend() const
 {

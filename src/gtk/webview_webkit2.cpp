@@ -2011,6 +2011,7 @@ void wxWebViewWebKit::RemoveAllUserScripts()
 }
 
 
+#if wxUSE_DATETIME
 #ifdef wxHAVE_WEBKIT_WEBSITE_DATA_MANAGER_CLEAR
 static void
 wxgtk_webview_webkit_clear_data_ready(GObject *,
@@ -2101,6 +2102,7 @@ bool wxWebViewWebKit::ClearBrowsingData(int types, wxDateTime since)
 #endif
     return false;
 }
+#endif // wxUSE_DATETIME
 
 void wxWebViewWebKit::RegisterHandler(wxSharedPtr<wxWebViewHandler> handler)
 {
