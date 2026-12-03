@@ -26,6 +26,12 @@
 #include "wx/html/winpars.h"
 #include "wx/sstream.h"
 
+#if defined(__WXMSW__) && wxUSE_GRAPHICS_CONTEXT
+#include "wx/dcgraph.h"
+#include "wx/graphics.h"
+#include "wx/platinfo.h"
+#endif
+
 #include <memory>
 #include <vector>
 
@@ -331,6 +337,97 @@ TEST_CASE("wxHtmlParser::BaseHref", "[html][parser]")
     CHECK(windowInterface.GetPageUrl() ==
           "http://example.com/base/linked.html");
 }
+
+TEST_CASE("wxHtmlParser::UnderlineKerning", "[html][parser]")
+{
+    wxMemoryDC dc;
+    wxHtmlWinParser p;
+    p.SetDC(&dc);
+
+    std::unique_ptr<wxHtmlContainerCell> const top(
+        static_cast<wxHtmlContainerCell *>(p.Parse("<u>A</u>dd")));
+    REQUIRE(top);
+
+    top->Layout(1000);
+
+    wxHtmlCell *a = FindTextCell(top.get(), "A");
+    wxHtmlCell *dd = FindTextCell(top.get(), "dd");
+
+    REQUIRE(a);
+    REQUIRE(dd);
+
+    wxCoord ddWidth, combinedWidth, height;
+    dc.GetTextExtent("dd", &ddWidth, &height);
+    dc.GetTextExtent("Add", &combinedWidth, &height);
+
+    const int expectedDdX = a->GetAbsPos(top.get()).x + combinedWidth - ddWidth;
+
+    CHECK(dd->GetAbsPos(top.get()).x == expectedDdX);
+}
+
+#if defined(__WXMSW__) && wxUSE_GRAPHICS_CONTEXT &&                            \
+    (wxUSE_GRAPHICS_GDIPLUS || wxUSE_GRAPHICS_DIRECT2D)
+TEST_CASE("wxHtmlParser::UnderlineKerningGCDC", "[html][parser][gcdc]")
+{
+    // Wine can return zero GDI+ extents or fail to create a DirectWrite font.
+    // The spacing discrepancies below require native Windows font metrics.
+    if ( wxIsRunningUnderWine() )
+    {
+        WARN("Skipping native font metrics regression under Wine.");
+        return;
+    }
+
+    wxGraphicsRenderer *renderer = nullptr;
+    int fontSize = 10;
+    wxString nextWord = "dd";
+
+#if wxUSE_GRAPHICS_GDIPLUS
+    SECTION("GDI+ fragment width rounding")
+    {
+        renderer = wxGraphicsRenderer::GetGDIPlusRenderer();
+    }
+#endif
+#if wxUSE_GRAPHICS_DIRECT2D
+    SECTION("DirectWrite kerning")
+    {
+        renderer = wxGraphicsRenderer::GetDirect2DRenderer();
+        fontSize = 24;
+        nextWord = "V";
+    }
+#endif
+    REQUIRE(renderer);
+
+    wxBitmap bitmap(1000, 100);
+    wxMemoryDC memoryDC(bitmap);
+    wxGraphicsContext *context = renderer->CreateContext(memoryDC);
+    REQUIRE(context);
+    wxGCDC dc(context);
+    wxHtmlWinParser p;
+    p.SetDC(&dc);
+    p.SetStandardFonts(fontSize, "Times New Roman");
+
+    std::unique_ptr<wxHtmlContainerCell> const top(
+        static_cast<wxHtmlContainerCell *>(p.Parse("<u>A</u>" + nextWord)));
+    REQUIRE(top);
+    top->Layout(1000);
+
+    wxHtmlCell *a = FindTextCell(top.get(), "A");
+    wxHtmlCell *next = FindTextCell(top.get(), nextWord);
+    REQUIRE(a);
+    REQUIRE(next);
+
+    const int aWidth = dc.GetTextExtent("A").x;
+    const int nextWidth = dc.GetTextExtent(nextWord).x;
+    const int combinedWidth = dc.GetTextExtent("A" + nextWord).x;
+
+    // Require a real spacing discrepancy: an additive extent would let the
+    // uncorrected layout pass without exercising the adjustment at all.
+    REQUIRE(aWidth + nextWidth > combinedWidth);
+    const int expectedNextX =
+        a->GetAbsPos(top.get()).x + combinedWidth - nextWidth;
+    CHECK(next->GetAbsPos(top.get()).x == expectedNextX);
+}
+#endif
 
 TEST_CASE("wxHtmlCell::Detach", "[html][cell]")
 {
