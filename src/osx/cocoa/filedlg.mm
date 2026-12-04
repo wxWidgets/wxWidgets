@@ -264,13 +264,12 @@ void wxFileDialog::ShowWindowModal()
 {
     wxNonOwnedWindow* parentWindow = nullptr;
 
-    m_modality = wxWindowMode::WindowModal;
-
     if (GetParent())
         parentWindow = dynamic_cast<wxNonOwnedWindow*>(wxGetTopLevelParent(GetParent()));
 
     wxCHECK_RET(parentWindow, "Window modal display requires parent.");
 
+    m_modality = wxWindowMode::WindowModal;
     NSSavePanel* panel = (NSSavePanel*) CommonShow();
 
     NSWindow* nativeParent = parentWindow->GetWXWindow();
