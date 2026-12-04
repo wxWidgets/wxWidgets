@@ -273,27 +273,13 @@ void wxFileDialog::ShowWindowModal()
 
     NSSavePanel* panel = (NSSavePanel*) CommonShow();
 
-    if ( HasFlag(wxFD_SAVE) )
+    NSWindow* nativeParent = parentWindow->GetWXWindow();
+
+    [panel beginSheetModalForWindow:nativeParent completionHandler:
+     ^(NSModalResponse returnCode)
     {
-        NSWindow* nativeParent = parentWindow->GetWXWindow();
-
-        [panel beginSheetModalForWindow:nativeParent completionHandler:
-         ^(NSModalResponse returnCode)
-        {
-            this->ModalFinishedCallback(panel, returnCode);
-        }];
-    }
-    else
-    {
-        NSWindow* nativeParent = parentWindow->GetWXWindow();
-
-        [panel beginSheetModalForWindow:nativeParent completionHandler:
-         ^(NSModalResponse returnCode)
-        {
-            this->ModalFinishedCallback(panel, returnCode);
-        }];
-    }
-
+        this->ModalFinishedCallback(panel, returnCode);
+    }];
 }
 
 wxWindow* wxFileDialog::GetAccessoryHost()
@@ -664,18 +650,9 @@ int wxFileDialog::ShowModal()
 
     OSXBeginModalDialog();
 
-    if ( HasFlag(wxFD_SAVE) )
-    {
-        returnCode = [panel runModal];
+    returnCode = [panel runModal];
 
-        ModalFinishedCallback(panel, returnCode);
-    }
-    else
-    {
-        returnCode = [panel runModal];
-
-        ModalFinishedCallback(panel, returnCode);
-    }
+    ModalFinishedCallback(panel, returnCode);
 
     OSXEndModalDialog();
 
