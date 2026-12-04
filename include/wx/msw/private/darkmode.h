@@ -115,6 +115,8 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc,
                    wxDateTime mousePos, unsigned dayState);
 #endif // wxUSE_CALENDARCTRL
 
+// Draw a collapse button with the Windows 10 look and feel.
+void DrawCollapseButton(HWND hwnd, HDC hdc, const RECT& rect, int flags);
 } // namespace wxMSWDarkMode
 
 namespace wxMSWImpl

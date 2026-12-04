@@ -1596,6 +1596,59 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc,
 }
 #endif // wxUSE_CALENDARCTRL
 
+void DrawCollapseButton(HWND hwnd, HDC hdc, const RECT& rect, int flags)
+{
+    LOGFONT lf;
+    if ( !wxGetIconFont(lf) )
+    {
+        const int dpi = wxGetWindowDPI(hwnd).y;
+        auto theme = wxUxThemeHandle::NewAtDPI(hwnd, L"TASKDIALOG", dpi);
+        // Handle only the basic state since this error is unlikely.
+        int state = (flags & wxCONTROL_SPECIAL) ?
+            TDLGEBS_EXPANDEDNORMAL : TDLGEBS_NORMAL;
+        theme.DrawBackground(hdc, rect, TDLG_EXPANDOBUTTON, state);
+        return;
+    }
+
+    // These colours are chosen to correspond to the Windows 10 light mode
+    // appearance. This button appears differently in Windows 11.
+    COLORREF normal = 0xa0a0a0;
+    COLORREF edge = (flags & wxCONTROL_CURRENT) ? 0xffffff : normal;
+    COLORREF fill = (flags & wxCONTROL_PRESSED) ? 0x404040 : 0x101010;
+
+    ::SetBkMode(hdc, TRANSPARENT);
+    UINT center = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
+
+    // Draw filled circle and perimeter ring.
+    auto w = rect.right - rect.left;
+    auto h = rect.bottom - rect.top;
+    lf.lfHeight = -std::min(w, h);
+    {
+        AutoHFONT hFont(lf);
+        SelectInHDC selFont(hdc, hFont);
+
+        // Draw 'FullCircleMask'
+        ::SetTextColor(hdc, fill);
+        ::DrawText(hdc, L"\uE91F", 1, const_cast<RECT*>(&rect), center);
+
+        // Draw 'CircleRing'
+        ::SetTextColor(hdc, edge);
+        ::DrawText(hdc, L"\uEA3A", 1, const_cast<RECT*>(&rect), center);
+    }
+
+    // Draw chevron, smaller.
+    lf.lfHeight /= 2;
+    {
+        AutoHFONT hFont(lf);
+        SelectInHDC selFont(hdc, hFont);
+
+        // Draw 'ChevronUpSmall' or 'ChevronDownSmall'
+        ::SetTextColor(hdc, normal);
+        wchar_t c = (flags & wxCONTROL_SPECIAL) ? L'\uE96D' : L'\uE96E';
+        ::DrawText(hdc, &c, 1, const_cast<RECT*>(&rect), center);
+    }
+}
+
 } // namespace wxMSWDarkMode
 
 // Return true if the window should have a gripper in the scroll bar corner.
@@ -2024,6 +2077,11 @@ void CalendarPaint(HWND WXUNUSED(hwnd), WXWNDPROC WXUNUSED(wndProc),
 {
 }
 #endif // wxUSE_CALENDARCTRL
+
+void DrawCollapseButton(HWND WXUNUSED(hwnd), HDC WXUNUSED(hdc),
+    const RECT& WXUNUSED(rect), int WXUNUSED(flags))
+{
+}
 
 } // namespace wxMSWDarkMode
 
