@@ -1,0 +1,1 @@
+wxGTK: Fix EGL-based wxGLCanvas with Mesa 26.2.x and later (#27458).
