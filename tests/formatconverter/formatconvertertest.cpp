@@ -276,3 +276,68 @@ TEST_CASE("Format::Longer", "[formatconverter]")
         }
     }
 }
+
+// A format string may end in the middle of a conversion specification, e.g.
+// if it comes from a corrupted message catalogue, and the converter must not
+// look at anything beyond its terminating NUL in this case.
+//
+TEST_CASE("Format::Truncated", "[formatconverter]")
+{
+    static const struct
+    {
+        const char* input;
+        const char* expectedUnix;
+        const char* expectedWindows;
+    } formats[] = {
+        { "%",      "%",      "%"      },
+        { "%-",     "%-",     "%-"     },
+        { "%10",    "%10",    "%10"    },
+        { "%.",     "%.",     "%."     },
+        { "%.*",    "%.*",    "%.*"    },
+        { "%h",     "%h",     "%h"     },
+        { "%l",     "%l",     "%l"     },
+        { "%d%h",   "%d%h",   "%d%h"   },
+        { "%s%",    "%ls%",   "%s%"    },
+        { "%c%",    "%lc%",   "%c%"    },
+        { "%s%.*",  "%ls%.*", "%s%.*"  }
+    };
+
+    for ( const auto& fmt : formats )
+    {
+        const wxString input(fmt.input);
+        INFO("input: " << input);
+
+        // Use an exactly sized buffer for the format string, so that reading
+        // or writing past its end is detected when running under ASAN.
+        const size_t len = input.length();
+
+#ifndef __WINDOWS__
+        // On Windows the wxScanf() format needs no modifications.
+        {
+            wxWCharBuffer buf(len);
+            wxStrcpy(buf.data(), input.wc_str());
+
+            CHECK( wxString(wxScanfConvertFormatW(buf.data()))
+                        == fmt.expectedUnix );
+        }
+#endif // !__WINDOWS__
+
+#if !wxUSE_UTF8_LOCALE_ONLY
+        {
+            wxWCharBuffer buf(len);
+            wxStrcpy(buf.data(), input.wc_str());
+
+#if defined(__WINDOWS__) && \
+    !defined(__CYGWIN__) && \
+    !defined(__MINGW32__)
+            const char* const expected = fmt.expectedWindows;
+#else
+            const char* const expected = fmt.expectedUnix;
+#endif
+
+            CHECK( wxString((const wchar_t*)wxFormatString(buf.data()))
+                        == expected );
+        }
+#endif // !wxUSE_UTF8_LOCALE_ONLY
+    }
+}
