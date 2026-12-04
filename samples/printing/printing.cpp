@@ -221,26 +221,26 @@ void MyApp::Draw(wxDC&dc)
         gc->SetPen( *wxRED_PEN );
 
         wxGraphicsPath path = gc->CreatePath();
-        path.AddCircle( gc->FromDIP(50.0), gc->FromDIP(50.0), gc->FromDIP(50.0) );
-        path.MoveToPoint(gc->FromDIP(0.0), gc->FromDIP(50.0));
-        path.AddLineToPoint(gc->FromDIP(100.0), gc->FromDIP(50.0));
-        path.MoveToPoint(gc->FromDIP(50.0), gc->FromDIP(0.0));
-        path.AddLineToPoint(gc->FromDIP(50.0), gc->FromDIP(100.0) );
+        path.AddCircle( gc->FromDIP(50), gc->FromDIP(50), gc->FromDIP(50) );
+        path.MoveToPoint(gc->FromDIP(0), gc->FromDIP(50));
+        path.AddLineToPoint(gc->FromDIP(100), gc->FromDIP(50));
+        path.MoveToPoint(gc->FromDIP(50), gc->FromDIP(0));
+        path.AddLineToPoint(gc->FromDIP(50), gc->FromDIP(100) );
         path.CloseSubpath();
-        path.AddRectangle(gc->FromDIP(25.0), gc->FromDIP(25.0), gc->FromDIP(50.0), gc->FromDIP(50.0));
+        path.AddRectangle(gc->FromDIP(25), gc->FromDIP(25), gc->FromDIP(50), gc->FromDIP(50));
 
         gc->StrokePath(path);
 
         // draw some text
         wxString text("Text by wxGraphicsContext");
         gc->SetFont( m_testFont, *wxBLACK );
-        gc->DrawText(text, gc->FromDIP(25.0), gc->FromDIP(60.0));
+        gc->DrawText(text, gc->FromDIP(25), gc->FromDIP(60));
 
         // draw rectangle around the text
         double w, h;
         gc->GetTextExtent(text, &w, &h);
         gc->SetPen( *wxBLACK_PEN );
-        gc->DrawRectangle(gc->FromDIP(25.0), gc->FromDIP(60.0), w, h);
+        gc->DrawRectangle(gc->FromDIP(25), gc->FromDIP(60), w, h);
     }
 #endif
 
