@@ -93,17 +93,17 @@ enum wxWebViewFindFlags
 };
 
 /**
-    Navigation action types.
+    Indicates whether the backend classified a navigation as user-initiated.
 
     @since 3.1.2
 */
 enum wxWebViewNavigationActionFlags
 {
-    /** No navigation action */
+    /** No navigation action, or classification is unknown */
     wxWEBVIEW_NAV_ACTION_NONE,
     /** The navigation was started by the user */
     wxWEBVIEW_NAV_ACTION_USER,
-    /**The navigation was started but not by the user*/
+    /** The navigation was not user-initiated */
     wxWEBVIEW_NAV_ACTION_OTHER
 };
 
@@ -2201,8 +2201,11 @@ public:
     const wxString& GetURL() const;
 
     /**
-        Get the type of navigation action. Only valid for events of type
-        @c wxEVT_WEBVIEW_NEWWINDOW
+        Returns the navigation action for @c wxEVT_WEBVIEW_NAVIGATING and
+        @c wxEVT_WEBVIEW_NEWWINDOW events.
+
+        Returns @c wxWEBVIEW_NAV_ACTION_NONE if the classification is unknown
+        or unsupported by the backend.
 
         @since 3.1.2
     */
