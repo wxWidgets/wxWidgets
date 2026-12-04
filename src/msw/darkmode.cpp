@@ -145,6 +145,7 @@ wxDarkModeSettings::~wxDarkModeSettings() = default;
 #include "wx/msw/dc.h"
 
 #include "wx/msw/private/custompaint.h"
+#include "wx/msw/private/dc.h"
 #include "wx/msw/private/menu.h"
 #include "wx/msw/private/metrics.h"
 
@@ -1596,6 +1597,63 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc,
 }
 #endif // wxUSE_CALENDARCTRL
 
+void DrawCollapseButton(HWND hwnd, HDC hdc, const RECT& rect, int flags)
+{
+    LOGFONT lf;
+    if ( !wxGetIconFont(lf) )
+    {
+        const int dpi = wxGetWindowDPI(hwnd).y;
+        auto theme = wxUxThemeHandle::NewAtDPI(hwnd, L"TASKDIALOG", dpi);
+        // Handle only the basic state since this error is unlikely.
+        int state = flags & wxCONTROL_EXPANDED ? TDLGEBS_EXPANDEDNORMAL
+                                               : TDLGEBS_NORMAL;
+        theme.DrawBackground(hdc, rect, TDLG_EXPANDOBUTTON, state);
+        return;
+    }
+
+    // These colours are chosen to correspond to the appearance of this button
+    // in Windows 10 dark mode. This button appears differently in Windows 11.
+    COLORREF normal = 0xa0a0a0;
+    COLORREF edge = (flags & wxCONTROL_CURRENT) ? 0xffffff : normal;
+    COLORREF fill = (flags & wxCONTROL_PRESSED) ? 0x404040 : 0x101010;
+
+    wxMSWImpl::wxBkModeChanger bkMode(hdc, wxBRUSHSTYLE_TRANSPARENT);
+
+    // This sets the text colour to the fill colour used first, but we change
+    // it again below: this object only serves to restore the original colour.
+    wxMSWImpl::wxTextColoursChanger textCol(hdc, fill, CLR_INVALID);
+
+    const UINT center = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
+
+    // Draw filled circle and perimeter ring.
+    auto w = rect.right - rect.left;
+    auto h = rect.bottom - rect.top;
+    lf.lfHeight = -std::min(w, h);
+    {
+        AutoHFONT hFont(lf);
+        SelectInHDC selFont(hdc, hFont);
+
+        // Draw 'FullCircleMask' using the fill colour set above.
+        ::DrawText(hdc, L"\uE91F", 1, const_cast<RECT*>(&rect), center);
+
+        // Draw 'CircleRing'
+        ::SetTextColor(hdc, edge);
+        ::DrawText(hdc, L"\uEA3A", 1, const_cast<RECT*>(&rect), center);
+    }
+
+    // Draw chevron, smaller.
+    lf.lfHeight /= 2;
+    {
+        AutoHFONT hFont(lf);
+        SelectInHDC selFont(hdc, hFont);
+
+        // Draw 'ChevronUpSmall' or 'ChevronDownSmall'
+        ::SetTextColor(hdc, normal);
+        wchar_t c = flags & wxCONTROL_EXPANDED ? L'\uE96D' : L'\uE96E';
+        ::DrawText(hdc, &c, 1, const_cast<RECT*>(&rect), center);
+    }
+}
+
 } // namespace wxMSWDarkMode
 
 // Return true if the window should have a gripper in the scroll bar corner.
@@ -2024,6 +2082,11 @@ void CalendarPaint(HWND WXUNUSED(hwnd), WXWNDPROC WXUNUSED(wndProc),
 {
 }
 #endif // wxUSE_CALENDARCTRL
+
+void DrawCollapseButton(HWND WXUNUSED(hwnd), HDC WXUNUSED(hdc),
+    const RECT& WXUNUSED(rect), int WXUNUSED(flags))
+{
+}
 
 } // namespace wxMSWDarkMode
 
