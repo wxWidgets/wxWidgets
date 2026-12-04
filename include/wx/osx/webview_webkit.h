@@ -83,8 +83,10 @@ public:
     virtual wxVector<wxSharedPtr<wxWebViewHistoryItem> > GetBackwardHistory() override;
     virtual wxVector<wxSharedPtr<wxWebViewHistoryItem> > GetForwardHistory() override;
     virtual void LoadHistoryItem(wxSharedPtr<wxWebViewHistoryItem> item) override;
+#if wxUSE_DATETIME
     virtual bool ClearBrowsingData(int types = wxWEBVIEW_BROWSING_DATA_ALL,
                                    wxDateTime since = {}) override;
+#endif // wxUSE_DATETIME
     virtual void Paste() override;
 
     //Undo / redo functionality

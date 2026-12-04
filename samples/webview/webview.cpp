@@ -204,7 +204,9 @@ public:
     void OnAddUserScript(wxCommandEvent& evt);
     void OnSetCustomUserAgent(wxCommandEvent& evt);
     void OnSetProxy(wxCommandEvent& evt);
+#if wxUSE_DATETIME
     void OnClearBrowsingData(wxCommandEvent& evt);
+#endif // wxUSE_DATETIME
     void OnClearSelection(wxCommandEvent& evt);
     void OnDeleteSelection(wxCommandEvent& evt);
     void OnSelectAll(wxCommandEvent& evt);
@@ -618,6 +620,7 @@ WebFrame::WebFrame(const wxString& url, int flags, wxWebViewWindowFeatures* wind
             event.Skip();
         });
 
+#if wxUSE_DATETIME
         m_browser->Bind(wxEVT_WEBVIEW_BROWSING_DATA_CLEARED, [](wxWebViewEvent& event) {
             if (event.IsError())
                 wxLogError("Failed to clear browsing data");
@@ -625,6 +628,7 @@ WebFrame::WebFrame(const wxString& url, int flags, wxWebViewWindowFeatures* wind
                 wxLogMessage("Browsing data cleared");
             event.Skip();
         });
+#endif // wxUSE_DATETIME
 
 #ifndef __WXMAC__
         //We register the wxfs:// protocol for testing purposes
@@ -693,6 +697,7 @@ WebFrame::WebFrame(const wxString& url, int flags, wxWebViewWindowFeatures* wind
 
     m_tools_menu->AppendSubMenu(m_tools_history_menu, "History");
 
+#if wxUSE_DATETIME
     // Browsing data menu
     wxMenu* browsingDataMenu = new wxMenu();
     browsingDataMenu->Append(ID_CLEAR_BROWSING_DATA_ALL, _("All"));
@@ -703,6 +708,7 @@ WebFrame::WebFrame(const wxString& url, int flags, wxWebViewWindowFeatures* wind
     browsingDataMenu->AppendSeparator();
     browsingDataMenu->Append(ID_CLEAR_BROWSING_DATA_LAST_HOUR, _("All in last hour"));
     m_tools_menu->AppendSubMenu(browsingDataMenu, _("Clear Browsing Data"));
+#endif // wxUSE_DATETIME
 
     //Create an editing menu
     wxMenu* editmenu = new wxMenu();
@@ -880,7 +886,9 @@ WebFrame::WebFrame(const wxString& url, int flags, wxWebViewWindowFeatures* wind
     Bind(wxEVT_MENU, &WebFrame::OnAddUserScript, this, addUserScript->GetId());
     Bind(wxEVT_MENU, &WebFrame::OnSetCustomUserAgent, this, setCustomUserAgent->GetId());
     Bind(wxEVT_MENU, &WebFrame::OnSetProxy, this, setProxy->GetId());
+#if wxUSE_DATETIME
     Bind(wxEVT_MENU, &WebFrame::OnClearBrowsingData, this, ID_CLEAR_BROWSING_DATA_ALL, ID_CLEAR_BROWSING_DATA_LAST_HOUR);
+#endif // wxUSE_DATETIME
     Bind(wxEVT_MENU, &WebFrame::OnClearSelection, this, m_selection_clear->GetId());
     Bind(wxEVT_MENU, &WebFrame::OnDeleteSelection, this, m_selection_delete->GetId());
     Bind(wxEVT_MENU, &WebFrame::OnSelectAll, this, selectall->GetId());
@@ -1631,6 +1639,7 @@ void WebFrame::OnSetProxy(wxCommandEvent& WXUNUSED(evt))
         wxLogError("Could not set proxy");
 }
 
+#if wxUSE_DATETIME
 void WebFrame::OnClearBrowsingData(wxCommandEvent &evt)
 {
     int dataTypes;
@@ -1664,6 +1673,7 @@ void WebFrame::OnClearBrowsingData(wxCommandEvent &evt)
     if (!m_browser->ClearBrowsingData(dataTypes, since))
         wxLogError("Clearing this browsing data type is not supported by this backend");
 }
+#endif // wxUSE_DATETIME
 
 void WebFrame::OnClearSelection(wxCommandEvent& WXUNUSED(evt))
 {

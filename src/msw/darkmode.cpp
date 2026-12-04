@@ -1388,6 +1388,7 @@ void DrawSpinButton(HWND hwnd, WXWNDPROC wndProc)
     ::EndPaint(hwnd, &ps);
 }
 
+#if wxUSE_CALENDARCTRL
 void CalendarSetColour(HWND hwnd)
 {
     auto bg = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW).GetPixel();
@@ -1593,6 +1594,7 @@ void CalendarPaint(HWND hwnd, WXWNDPROC wndProc,
     ::EndBufferedPaint(hbp, true);
     ::EndPaint(hwnd, &ps);
 }
+#endif // wxUSE_CALENDARCTRL
 
 } // namespace wxMSWDarkMode
 
@@ -2007,6 +2009,7 @@ void DrawSpinButton(HWND WXUNUSED(hwnd), WXWNDPROC WXUNUSED(wndProc))
 {
 }
 
+#if wxUSE_CALENDARCTRL
 void CalendarSetColour(HWND WXUNUSED(hwnd))
 {
 }
@@ -2020,6 +2023,7 @@ void CalendarPaint(HWND WXUNUSED(hwnd), WXWNDPROC WXUNUSED(wndProc),
                    wxDateTime WXUNUSED(mousePos), unsigned WXUNUSED(dayState))
 {
 }
+#endif // wxUSE_CALENDARCTRL
 
 } // namespace wxMSWDarkMode
 

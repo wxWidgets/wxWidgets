@@ -292,9 +292,11 @@ public:
     virtual bool SetUserAgent(const wxString& userAgent) { wxUnusedVar(userAgent); return false; }
     virtual wxString GetUserAgent() const;
     virtual bool SetProxy(const wxString& proxy) { wxUnusedVar(proxy); return false; }
+#if wxUSE_DATETIME
     virtual bool ClearBrowsingData(int types = wxWEBVIEW_BROWSING_DATA_ALL,
                                    wxDateTime since = {})
     { wxUnusedVar(types); wxUnusedVar(since); return false; }
+#endif // wxUSE_DATETIME
 
     // Script
     virtual bool RunScript(const wxString& javascript, wxString* output = nullptr) const;
