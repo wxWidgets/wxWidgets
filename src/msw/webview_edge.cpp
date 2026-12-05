@@ -618,6 +618,16 @@ void wxWebViewEdgeImpl::UpdateBounds()
         m_webViewController->put_Bounds(r);
 }
 
+template <typename EventArgs>
+static wxWebViewNavigationActionFlags GetNavigationAction(EventArgs* args)
+{
+    BOOL isUserInitiated;
+    if (FAILED(args->get_IsUserInitiated(&isUserInitiated)))
+        return wxWEBVIEW_NAV_ACTION_NONE;
+
+    return isUserInitiated ? wxWEBVIEW_NAV_ACTION_USER : wxWEBVIEW_NAV_ACTION_OTHER;
+}
+
 HRESULT wxWebViewEdgeImpl::OnNavigationStarting(ICoreWebView2* WXUNUSED(sender), ICoreWebView2NavigationStartingEventArgs* args)
 {
     return HandleNavigationStarting(args, true);
@@ -652,7 +662,8 @@ HRESULT wxWebViewEdgeImpl::HandleNavigationStarting(ICoreWebView2NavigationStart
         }
     }
 
-    wxWebViewEvent event(wxEVT_WEBVIEW_NAVIGATING, m_ctrl->GetId(), evtURL, wxString());
+    wxWebViewEvent event(wxEVT_WEBVIEW_NAVIGATING, m_ctrl->GetId(), evtURL,
+                         wxString(), GetNavigationAction(args));
     event.SetEventObject(m_ctrl);
     if (mainFrame)
         event.SetInt(1);
@@ -774,11 +785,8 @@ HRESULT wxWebViewEdgeImpl::OnNewWindowRequested(ICoreWebView2* WXUNUSED(sender),
     wxString evtURL;
     if (SUCCEEDED(args->get_Uri(&uri)))
         evtURL = wxString(uri);
-    wxWebViewNavigationActionFlags navFlags = wxWEBVIEW_NAV_ACTION_OTHER;
 
-    BOOL isUserInitiated;
-    if (SUCCEEDED(args->get_IsUserInitiated(&isUserInitiated)) && isUserInitiated)
-        navFlags = wxWEBVIEW_NAV_ACTION_USER;
+    const wxWebViewNavigationActionFlags navFlags = GetNavigationAction(args);
 
     wxWebViewEvent newWindowEvent(wxEVT_WEBVIEW_NEWWINDOW, m_ctrl->GetId(), evtURL, wxString(), navFlags, "");
     m_ctrl->HandleWindowEvent(newWindowEvent);

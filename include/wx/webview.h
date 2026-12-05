@@ -454,7 +454,7 @@ public:
 private:
     wxString m_url;
     wxString m_target;
-    wxWebViewNavigationActionFlags m_actionFlags;
+    wxWebViewNavigationActionFlags m_actionFlags = wxWEBVIEW_NAV_ACTION_NONE;
     wxString m_messageHandler;
 
     wxDECLARE_DYNAMIC_CLASS_NO_ASSIGN_DEF_COPY(wxWebViewEvent);
