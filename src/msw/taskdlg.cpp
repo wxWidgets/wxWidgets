@@ -132,7 +132,6 @@ struct TDPageState
     // Logical dialog state
     bool isExpanded = false;
     bool isChecked = false;
-    bool defExpanded = false;
     bool defChecked = false;
 
     const TASKDIALOGCONFIG* pCfg = nullptr;
@@ -273,17 +272,6 @@ HICON TDLoadStockIcon(const TASKDIALOGCONFIG* cfg, bool isMain)
     if ( !cfg )
         return nullptr;
 
-    if ( isMain )
-    {
-        if ( cfg->dwFlags & TDF_USE_HICON_MAIN )
-            return cfg->hMainIcon;
-    }
-    else
-    {
-        if ( cfg->dwFlags & TDF_USE_HICON_FOOTER )
-            return cfg->hFooterIcon;
-    }
-
     SHSTOCKICONID id;
 
     const LPCWSTR res = isMain ? cfg->pszMainIcon : cfg->pszFooterIcon;
@@ -377,7 +365,6 @@ void TDBuildLayout(HWND hwnd, std::vector<TDLayoutElement>& out)
                  id == L"FootnoteText" ||
                  id == L"ExpandoButton" ||
                  id == L"VerificationCheckBox" ||
-                 id.find(L"RadioButton_") == 0 ||
                  id.find(L"CommandLink_") == 0 ||
                  id.find(L"CommandButton_") == 0 )
             {
@@ -882,68 +869,6 @@ TDCtrlContainerSubclassProc(HWND hwnd,
     return ::DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
-LRESULT CALLBACK
-TDRadioButtonSubclassProc(HWND hwnd,
-                          UINT msg,
-                          WPARAM wParam,
-                          LPARAM lParam,
-                          UINT_PTR uId,
-                          DWORD_PTR WXUNUSED(dwRef))
-{
-    switch ( msg )
-    {
-        case WM_PAINT:
-            {
-                PAINTSTRUCT ps;
-                HDC hdc = ::BeginPaint(hwnd, &ps);
-
-                const int dpi = wxGetWindowDPI(hwnd).x;
-                auto hStyle = wxUxThemeHandle::NewAtStdDPI(L"TaskDialogStyle");
-                auto hBtn = wxUxThemeHandle::NewAtDPI(nullptr, L"Button", dpi);
-
-                const RECT rcClient = wxGetClientRect(hwnd);
-                HDC hdcBuf = 0;
-                HPAINTBUFFER hbp = ::BeginBufferedPaint(hdc, &rcClient, BPBF_TOPDOWNDIB, nullptr, &hdcBuf);
-
-                ::DefSubclassProc(hwnd, WM_PRINTCLIENT, reinterpret_cast<WPARAM>(hdcBuf), PRF_CLIENT);
-
-                const size_t textSize = 512;
-                wchar_t text[textSize] = {};
-                GetWindowTextW(hwnd, text, static_cast<int>(textSize));
-
-                auto gs = hBtn.GetTrueSize(BP_RADIOBUTTON, RBS_UNCHECKEDNORMAL);
-                RECT rcText = { gs.x + 2, 0, rcClient.right, rcClient.bottom };
-
-                WinStructWordSize<DTTOPTS> opts;
-                opts.dwFlags = DTT_COMPOSITED | DTT_TEXTCOLOR;
-                opts.crText = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT).GetPixel();
-
-                LOGFONT lf = {};
-                if ( hStyle.GetFont(lf, hdcBuf, TDLG_RADIOBUTTONPANE) )
-                {
-                    AutoHFONT hFont(lf);
-                    SelectInHDC sel(hdcBuf, hFont);
-
-                    ::DrawThemeTextEx(hStyle, hdcBuf, TDLG_RADIOBUTTONPANE, 0,
-                                      text, -1,
-                                      DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS,
-                                      &rcText, &opts);
-                }
-
-                if ( hbp )
-                    ::EndBufferedPaint(hbp, TRUE);
-                ::EndPaint(hwnd, &ps);
-            }
-            return 0;
-
-        case WM_DESTROY:
-            ::RemoveWindowSubclass(hwnd, TDRadioButtonSubclassProc, uId);
-            break;
-    }
-
-    return ::DefSubclassProc(hwnd, msg, wParam, lParam);
-}
-
 // ============================================================================
 // Attachment helpers
 // ============================================================================
@@ -1006,16 +931,6 @@ SetWindowSubclassIfNeeded(HWND hwnd,
     }
 }
 
-// This is a simple overload when we don't need to pass any reference data to
-// the subclass procedure.
-void
-SetWindowSubclassIfNeeded(HWND hwnd,
-                           SUBCLASSPROC proc,
-                           UINT_PTR uId)
-{
-    return SetWindowSubclassIfNeeded(hwnd, proc, uId, []() { return 0; });
-}
-
 // Remove the subclass if it was installed.
 //
 // Return false if it wasn't.
@@ -1052,8 +967,6 @@ void TDApplyToChildren(IUIAutomationElement* pEl)
     if ( !uiAuto )
         return;
 
-    const bool native = TDHasNativeDarkTheme();
-
     wxCOMPtr<IUIAutomationTreeWalker> pWalker;
     uiAuto->get_ContentViewWalker(&pWalker);
     if ( !pWalker )
@@ -1068,9 +981,7 @@ void TDApplyToChildren(IUIAutomationElement* pEl)
         pChild->get_CurrentControlType(&ct);
 
         if ( ct == UIA_ButtonControlTypeId ||
-             ct == UIA_RadioButtonControlTypeId ||
              ct == UIA_ProgressBarControlTypeId ||
-             ct == UIA_HyperlinkControlTypeId ||
              ct == UIA_ScrollBarControlTypeId ||
              ct == UIA_PaneControlTypeId)
         {
@@ -1094,21 +1005,6 @@ void TDApplyToChildren(IUIAutomationElement* pEl)
                         ::SendMessage(hBtn, PBM_SETBKCOLOR, 0, 0x131313);
                         ::SendMessage(hBtn, PBM_SETBARCOLOR, 0, 0x5fcb6c);
                     }
-                }
-                else if ( ct == UIA_RadioButtonControlTypeId ||
-                            id.find(L"RadioButton_") == 0 ||
-                                ct == UIA_HyperlinkControlTypeId )
-                {
-                    if ( native )
-                    {
-                        wxMSWDarkMode::SetTheme(hBtn, L"DarkMode_DarkTheme");
-                    }
-                    else
-                    {
-                        SetWindowSubclassIfNeeded(hBtn, TDRadioButtonSubclassProc, kTDCtrlSubclassId);
-                    }
-
-                    TDSubclassContainer(hwndParent, native ? TDDarkCol::kSecondary : TDDarkCol::kPrimary);
                 }
                 else if ( id.find(L"CommandLink_") == 0 || id.find(L"CommandButton_") == 0 )
                 {
@@ -1153,7 +1049,7 @@ BOOL CALLBACK TDEnumAttachProc(HWND hwndChild, LPARAM lparam)
     if ( !cls )
         return TRUE;
 
-    // SysLink controls (footnote / content hyperlinks)
+    // SysLink controls (footnote)
     if ( wcscmp(cls, L"CCSysLink") == 0 )
     {
         if ( const HWND hLink = GetHWNDFromElement(pEl) )
@@ -1199,10 +1095,9 @@ BOOL CALLBACK TDEnumAttachProc(HWND hwndChild, LPARAM lparam)
     TDEnumData* const d = reinterpret_cast<TDEnumData*>(lparam);
     TDPageState& s = TDPageState::Get(hDUI);
     s.pCfg = d->pCfg;
-    s.defExpanded = d->pCfg && (d->pCfg->dwFlags & TDF_EXPANDED_BY_DEFAULT);
     s.defChecked = d->pCfg && (d->pCfg->dwFlags & TDF_VERIFICATION_FLAG_CHECKED);
     s.isExpanded = ::GetPropW(d->hwndTD, L"IsExpanded");
-    s.isChecked = s.defChecked || ::GetPropW(d->hwndTD, L"IsChecked");
+    s.isChecked = s.defChecked;
     TDUpdateLayout(hDUI, s);
 
     SetWindowSubclassIfNeeded
@@ -1236,8 +1131,6 @@ BOOL CALLBACK TDEnumDetachProc(HWND hChild, LPARAM)
         TDPageState::Destroy(hChild);
 
     RemoveWindowSubclassIfNeeded(hChild, TDCtrlContainerSubclassProc, kTDCtrlSubclassId);
-
-    RemoveWindowSubclassIfNeeded(hChild, TDRadioButtonSubclassProc, kTDCtrlSubclassId);
 
     ::SetWindowTheme(hChild, nullptr, nullptr);
 
