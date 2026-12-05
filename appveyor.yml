@@ -89,18 +89,50 @@ before_test:
     if not exist "%go_exe%" appveyor DownloadFile https://go.dev/dl/%go_exe%
     msiexec /i %go_exe% INSTALLDIR="%GOROOT%" /q
     go version
-    appveyor-retry go install github.com/mccutchen/go-httpbin/v2/cmd/go-httpbin@v2.20.0
     set PATH=%PATH%;%GOPATH%\bin
 - ps: |
-    Start-Job -Name wx_httpbin { go-httpbin -host 127.0.0.1 -port 8081 2>&1 > c:\projects\wxwidgets\httpbin.log }
-    Start-Sleep -Seconds 5
-    curl.exe --silent --show-error http://127.0.0.1:8081/ip > $null
-    if ($lastExitCode -eq "0") {
-        $env:WX_TEST_WEBREQUEST_URL="http://127.0.0.1:8081"
+    # "go install" sometimes hangs, apparently while downloading, so run it
+    # with a timeout and just skip wxWebRequest tests if it doesn't finish.
+    $httpbin_installed = $false
+    for ($attempt = 1; $attempt -le 3 -and -not $httpbin_installed; $attempt++) {
+        $job = Start-Job {
+            cmd /c "go install github.com/mccutchen/go-httpbin/v2/cmd/go-httpbin@v2.20.0 2>&1"
+            $LASTEXITCODE
+        }
+        if (Wait-Job $job -Timeout 180) {
+            $output = @(Receive-Job $job)
+            $output | Select-Object -SkipLast 1
+            if ($output[-1] -eq 0) {
+                $httpbin_installed = $true
+            }
+            else {
+                Write-Warning "go install failed (attempt $attempt) with exit code $($output[-1])."
+            }
+        }
+        else {
+            Write-Warning "go install didn't finish in 3 minutes (attempt $attempt), aborting it."
+            Receive-Job $job
+            Stop-Job $job
+            Get-Process go -ErrorAction Ignore | Stop-Process -Force
+        }
+        Remove-Job $job -Force
+    }
+
+    if ($httpbin_installed) {
+        Start-Job -Name wx_httpbin { go-httpbin -host 127.0.0.1 -port 8081 2>&1 > c:\projects\wxwidgets\httpbin.log }
+        Start-Sleep -Seconds 5
+        curl.exe --silent --show-error http://127.0.0.1:8081/ip > $null
+        if ($lastExitCode -eq "0") {
+            $env:WX_TEST_WEBREQUEST_URL="http://127.0.0.1:8081"
+        }
+        else {
+            Write-Error "Disabling wxWebRequest tests as launching httpbin failed, log follows:"
+            Get-Content c:\projects\wxwidgets\httpbin.log
+            $env:WX_TEST_WEBREQUEST_URL="0"
+        }
     }
     else {
-        Write-Error "Disabling wxWebRequest tests as launching httpbin failed, log follows:"
-        Get-Content c:\projects\wxwidgets\httpbin.log
+        Write-Warning "Disabling wxWebRequest tests as installing httpbin failed."
         $env:WX_TEST_WEBREQUEST_URL="0"
     }
 
@@ -108,4 +140,4 @@ test_script: c:\projects\wxwidgets\build\tools\appveyor-test.bat
 
 after_test:
 - ps: |
-    Stop-Job -Name wx_httpbin
+    Get-Job -Name wx_httpbin -ErrorAction Ignore | Stop-Job

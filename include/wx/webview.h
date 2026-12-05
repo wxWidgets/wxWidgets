@@ -292,9 +292,11 @@ public:
     virtual bool SetUserAgent(const wxString& userAgent) { wxUnusedVar(userAgent); return false; }
     virtual wxString GetUserAgent() const;
     virtual bool SetProxy(const wxString& proxy) { wxUnusedVar(proxy); return false; }
+#if wxUSE_DATETIME
     virtual bool ClearBrowsingData(int types = wxWEBVIEW_BROWSING_DATA_ALL,
                                    wxDateTime since = {})
     { wxUnusedVar(types); wxUnusedVar(since); return false; }
+#endif // wxUSE_DATETIME
 
     // Script
     virtual bool RunScript(const wxString& javascript, wxString* output = nullptr) const;
@@ -456,7 +458,7 @@ public:
 private:
     wxString m_url;
     wxString m_target;
-    wxWebViewNavigationActionFlags m_actionFlags;
+    wxWebViewNavigationActionFlags m_actionFlags = wxWEBVIEW_NAV_ACTION_NONE;
     wxString m_messageHandler;
 
     wxDECLARE_DYNAMIC_CLASS_NO_ASSIGN_DEF_COPY(wxWebViewEvent);

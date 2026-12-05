@@ -26,10 +26,10 @@
     #include "wx/app.h"
     #include "wx/log.h"
     #include "wx/module.h"
-    #include "wx/msgout.h"
 #endif
 
 #include "wx/apptrait.h"
+#include "wx/msgout.h"
 #include "wx/scopeguard.h"
 
 #include "wx/msw/private.h"

@@ -627,6 +627,7 @@ bool wxWebViewWebKit::SetUserAgent(const wxString& userAgent)
         return false;
 }
 
+#if wxUSE_DATETIME
 bool wxWebViewWebKit::ClearBrowsingData(int types, wxDateTime since)
 {
     if ( WX_IS_MACOS_AVAILABLE(10, 11) )
@@ -682,6 +683,7 @@ bool wxWebViewWebKit::ClearBrowsingData(int types, wxDateTime since)
     else
         return false;
 }
+#endif // wxUSE_DATETIME
 
 void wxWebViewWebKit::SetZoomType(wxWebViewZoomType zoomType)
 {

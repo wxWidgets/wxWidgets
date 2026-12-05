@@ -86,9 +86,14 @@ public:
 
     // initializes EGLConfig
     //
+    // ctxAttrs are the attributes of the context which will be used with
+    // this config, if known, and are used to determine the client API the
+    // config must support; if null, any config is accepted
+    //
     // returns nullptr if EGLConfig couldn't be initialized, otherwise caller
     // is responsible for freeing the pointer
-    static EGLConfig InitConfig(const wxGLAttributes& dispAttrs);
+    static EGLConfig InitConfig(const wxGLAttributes& dispAttrs,
+                                const wxGLContextAttrs* ctxAttrs = nullptr);
 
     // Only called when using Wayland to indicate that we should be redrawn.
     void OnWLFrameCallback();
