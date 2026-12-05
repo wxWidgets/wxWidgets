@@ -213,7 +213,7 @@ void CheckBoxWidgetsPage::CreateContent()
     wxSizer *sizerRight = new wxBoxSizer(wxHORIZONTAL);
     m_checkbox = new wxCheckBox(this, CheckboxPage_Checkbox, "&Check me!");
     sizerRight->AddStretchSpacer();
-    sizerRight->Add(m_checkbox, wxSizerFlags(1).Centre());
+    sizerRight->Add(m_checkbox, wxSizerFlags(0).Centre());
     sizerRight->AddStretchSpacer();
     sizerRight->SetMinSize(FromDIP(150), 0);
     m_sizerCheckbox = sizerRight; // save it to modify it later
@@ -277,7 +277,7 @@ void CheckBoxWidgetsPage::CreateCheckbox()
     NotifyWidgetRecreation(m_checkbox);
 
     m_sizerCheckbox->AddStretchSpacer();
-    m_sizerCheckbox->Add(m_checkbox, wxSizerFlags(1).Centre());
+    m_sizerCheckbox->Add(m_checkbox, wxSizerFlags(0).Centre());
     m_sizerCheckbox->AddStretchSpacer();
     m_sizerCheckbox->Layout();
 }
