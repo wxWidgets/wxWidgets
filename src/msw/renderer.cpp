@@ -986,6 +986,14 @@ wxRendererXP::DrawCollapseButton(wxWindow *win,
                                  int flags)
 {
     RECT r = ConvertToRECT(dc, rect);
+
+    if ( wxGetWinVersion() == wxWinVersion_10 && wxMSWDarkMode::IsActive() )
+    {
+        wxMSWDarkMode::DrawCollapseButton(win->GetHWND(),
+            GetHdcOf(dc.GetTempHDC()), r, flags);
+        return;
+    }
+
     if ( DoDrawCollapseButton(win, GetHdcOf(dc.GetTempHDC()), r, flags) )
         return;
     m_rendererNative.DrawCollapseButton(win, dc, rect, flags);

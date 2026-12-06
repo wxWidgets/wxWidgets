@@ -14,6 +14,29 @@
 #include "wx/qt/private/winevent.h"
 
 #include <QtWidgets/QSpinBox>
+#include <QtWidgets/QStyle>
+#include <QtWidgets/QStyleOptionSpinBox>
+
+namespace
+{
+
+// Width of just the up/down buttons (plus the trailing frame) in the
+// current style, i.e. without any space for the text field.
+int wxQtGetSpinButtonsWidth(QSpinBox* spin)
+{
+    QStyleOptionSpinBox opt;
+    opt.initFrom(spin);
+    opt.rect = QRect(0, 0, 1000, spin->sizeHint().height());
+    opt.buttonSymbols = QAbstractSpinBox::UpDownArrows;
+    opt.subControls = QStyle::SC_All;
+    opt.frame = spin->hasFrame();
+
+    const QRect up = spin->style()->subControlRect(QStyle::CC_SpinBox, &opt,
+                                                   QStyle::SC_SpinBoxUp, spin);
+    return opt.rect.width() - up.left();
+}
+
+} // anonymous namespace
 
 class wxQtSpinButton : public wxQtEventSignalHandler< QSpinBox, wxSpinButton  >
 {
@@ -83,10 +106,10 @@ bool wxSpinButton::Create(wxWindow *parent,
 
     GetQSpinBox()->setRange(wxSpinButtonBase::GetMin(), wxSpinButtonBase::GetMax());
 
-    // Modify the size so that the text field is not visible.
-    // TODO: Find out the width of the buttons i.e. take the style into account (QStyleOptionSpinBox).
+    // Make the control exactly as wide as its buttons so that the text
+    // field is not visible at all.
     wxSize newSize( size );
-    newSize.SetWidth( 18 );
+    newSize.SetWidth( wxQtGetSpinButtonsWidth(GetQSpinBox()) );
 
     return wxSpinButtonBase::Create( parent, id, pos, newSize, style, wxDefaultValidator, name );
 }
