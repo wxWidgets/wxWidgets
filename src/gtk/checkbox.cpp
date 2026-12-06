@@ -12,6 +12,7 @@
 #if wxUSE_CHECKBOX
 
 #include "wx/checkbox.h"
+#include "wx/app.h"
 
 #include "wx/gtk/private/wrapgtk.h"
 #include "wx/gtk/private/eventsdisabler.h"
@@ -99,37 +100,24 @@ bool wxCheckBox::Create(wxWindow *parent,
         return false;
     }
 
-    if ( style & wxALIGN_RIGHT )
-    {
-        // VZ: as I don't know a way to create a right aligned checkbox with
-        //     GTK we will create a checkbox without label and a label at the
-        //     left of it
-        m_widgetCheckbox = gtk_check_button_new();
-
-        m_widgetLabel = gtk_label_new("");
-#ifdef __WXGTK4__
-        g_object_set(m_widgetLabel, "xalign", 0.0f, nullptr);
-#else
-        wxGCC_WARNING_SUPPRESS(deprecated-declarations)
-        gtk_misc_set_alignment(GTK_MISC(m_widgetLabel), 0.0, 0.5);
-        wxGCC_WARNING_RESTORE()
-#endif
-
-        m_widget = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-        gtk_box_pack_start(GTK_BOX(m_widget), m_widgetLabel, FALSE, FALSE, 3);
-        gtk_box_pack_start(GTK_BOX(m_widget), m_widgetCheckbox, FALSE, FALSE, 3);
-
-        gtk_widget_show( m_widgetLabel );
-        gtk_widget_show( m_widgetCheckbox );
-    }
-    else
-    {
-        m_widgetCheckbox = gtk_check_button_new_with_label("");
-        m_widgetLabel = gtk_bin_get_child(GTK_BIN(m_widgetCheckbox));
-        m_widget = m_widgetCheckbox;
-    }
+    // Right-aligned checkbox is created exactly like the normal one and the
+    // check mark is moved to the right of the label by flipping the layout
+    // direction of the GTK widget, see SetLayoutDirection() below. This keeps
+    // the label inside the button, so that clicking it toggles the checkbox
+    // and it gets the focus rectangle, mnemonic handling, etc, as expected.
+    m_widgetCheckbox = gtk_check_button_new_with_label("");
+    m_widgetLabel = gtk_bin_get_child(GTK_BIN(m_widgetCheckbox));
+    m_widget = m_widgetCheckbox;
     g_object_ref(m_widget);
     SetLabel( label );
+
+    // Don't let GTK stretch the button beyond its natural size, otherwise the
+    // clickable area (and the control as GTK sees it) extends far past the label.
+    // START/END are relative to the widget's own text direction, which is
+    // flipped for wxALIGN_RIGHT, so END is what keeps that one at the same edge.
+    gtk_widget_set_halign(m_widgetLabel,
+                          (style & wxALIGN_RIGHT) ? GTK_ALIGN_END
+                                                  : GTK_ALIGN_START);
 
     if ( style & wxNO_BORDER )
     {
@@ -145,6 +133,53 @@ bool wxCheckBox::Create(wxWindow *parent,
 
     return true;
 }
+
+void wxCheckBox::SetLayoutDirection(wxLayoutDirection dir)
+{
+    if ( !HasFlag(wxALIGN_RIGHT) )
+    {
+        base_type::SetLayoutDirection(dir);
+        return;
+    }
+
+    // GTK puts the check mark on the right in the RTL mode, which is exactly
+    // what we want for wxALIGN_RIGHT in the (default) LTR layout. In an RTL
+    // layout the check mark is already on the right by default, so we need to
+    // do the opposite to put it on the left, which is what wxALIGN_RIGHT
+    // means: "text on the left of the checkbox" is a mirror image of it.
+    if ( dir == wxLayout_Default )
+    {
+        // Resolve the direction in the same way as the base class does.
+        const wxWindow* const parent = GetParent();
+        dir = parent ? parent->GetLayoutDirection()
+                     : wxTheApp->GetLayoutDirection();
+
+        if ( dir == wxLayout_Default )
+            return;
+    }
+
+    base_type::SetLayoutDirection(dir == wxLayout_RightToLeft
+                                    ? wxLayout_LeftToRight
+                                    : wxLayout_RightToLeft);
+}
+
+wxLayoutDirection wxCheckBox::GetLayoutDirection() const
+{
+    const wxLayoutDirection dir = base_type::GetLayoutDirection();
+
+    // Undo the flipping done in SetLayoutDirection() so that the layout
+    // direction seen by the application is the logical one.
+    if ( HasFlag(wxALIGN_RIGHT) )
+    {
+        if ( dir == wxLayout_RightToLeft )
+            return wxLayout_LeftToRight;
+        if ( dir == wxLayout_LeftToRight )
+            return wxLayout_RightToLeft;
+    }
+
+    return dir;
+}
+
 
 void wxCheckBox::GTKRemoveBorder()
 {
