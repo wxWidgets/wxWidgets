@@ -68,10 +68,46 @@ bool wxCheckBox::Create(wxWindow *parent, wxWindowID id, const wxString& label,
         GetQCheckBox()->setTristate( false );
     else if ( style & wxCHK_3STATE )
         GetQCheckBox()->setTristate( true );
-    if ( style & wxALIGN_RIGHT )
-        GetQCheckBox()->setLayoutDirection( Qt::RightToLeft );
+
+    // Note that wxALIGN_RIGHT is handled by SetLayoutDirection(), which is
+    // called from wxWindowQt::Create() (and would override anything we set
+    // here), see below.
 
     return wxCheckBoxBase::Create( parent, id, pos, size, style, validator, name );
+}
+
+// Qt puts the check indicator on the right side of the label when the widget
+// uses the right-to-left layout direction, so we implement wxALIGN_RIGHT by
+// flipping the direction of the Qt widget with respect to the logical wx
+// layout direction (inherited from the parent by default).
+//
+// We can't simply use Qt::RightToLeft for the widget as wxWindowQt would then
+// consider that the window itself uses RTL layout and mirror its position,
+// the coordinates of its events etc, which is not what we want here.
+void wxCheckBox::SetLayoutDirection(wxLayoutDirection dir)
+{
+    wxCheckBoxBase::SetLayoutDirection(dir);
+
+    if ( HasFlag(wxALIGN_RIGHT) )
+    {
+        QCheckBox* const qtCheckBox = GetQCheckBox();
+        qtCheckBox->setLayoutDirection(
+            qtCheckBox->layoutDirection() == Qt::RightToLeft
+                ? Qt::LeftToRight
+                : Qt::RightToLeft );
+    }
+}
+
+wxLayoutDirection wxCheckBox::GetLayoutDirection() const
+{
+    const wxLayoutDirection dir = wxCheckBoxBase::GetLayoutDirection();
+
+    if ( !HasFlag(wxALIGN_RIGHT) )
+        return dir;
+
+    // Undo the flip done in SetLayoutDirection() to return the logical value.
+    return dir == wxLayout_RightToLeft ? wxLayout_LeftToRight
+                                       : wxLayout_RightToLeft;
 }
 
 QCheckBox* wxCheckBox::GetQCheckBox() const
