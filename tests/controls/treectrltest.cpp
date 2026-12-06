@@ -27,6 +27,7 @@
 #include "wx/panel.h"
 #include "wx/settings.h"
 #include "wx/treectrl.h"
+#include "wx/generic/treectlg.h"
 #include "wx/uiaction.h"
 #include "asserthelper.h"
 #include "testableframe.h"
@@ -130,6 +131,92 @@ TEST_CASE_METHOD(TreeCtrlTestCase, "wxTreeCtrl::SelectItemSingle", "[treectrl]")
     m_tree->UnselectItem(m_child2);
     CHECK_FALSE( m_tree->IsSelected(m_child1) );
     CHECK_FALSE( m_tree->IsSelected(m_child2) );
+}
+
+TEST_CASE("wxTreeCtrl::UnselectSingle", "[treectrl]")
+{
+    const bool generic = GENERATE(false, true);
+    const bool unselectAll = GENERATE(false, true);
+    const bool veto = GENERATE(false, true);
+    CAPTURE(generic, unselectAll, veto);
+
+    std::unique_ptr<wxTreeCtrlBase> tree;
+    if ( generic )
+    {
+        tree = make_unique<wxGenericTreeCtrl>(wxTheApp->GetTopWindow());
+    }
+    else
+    {
+        tree = make_unique<wxTreeCtrl>(wxTheApp->GetTopWindow());
+    }
+
+    const wxTreeItemId root = tree->AddRoot("root");
+    const wxTreeItemId child = tree->AppendItem(root, "child");
+    tree->Expand(root);
+
+    if ( generic )
+    {
+        // Selecting another item must not emit separate unselect events.
+        EventCounter changing(tree.get(), wxEVT_TREE_SEL_CHANGING);
+        EventCounter changed(tree.get(), wxEVT_TREE_SEL_CHANGED);
+        tree->SelectItem(child);
+        CHECK(changing.GetCount() == 1);
+        CHECK(changed.GetCount() == 1);
+    }
+    else
+        tree->SelectItem(child);
+
+    // Flush deferred selection notifications before observing unselection.
+    wxYield();
+
+    REQUIRE(tree->IsSelected(child));
+
+    int changing = 0;
+    int changed = 0;
+    auto handler = [&](wxTreeEvent &event)
+    {
+        CHECK_FALSE(event.GetItem().IsOk());
+        CHECK(event.GetOldItem() == child);
+        if ( event.GetEventType() == wxEVT_TREE_SEL_CHANGING )
+        {
+            ++changing;
+            CHECK(tree->IsSelected(child));
+            if ( veto )
+                event.Veto();
+        }
+        else
+        {
+            ++changed;
+            CHECK_FALSE(tree->IsSelected(child));
+        }
+    };
+    tree->Bind(wxEVT_TREE_SEL_CHANGING, handler);
+    tree->Bind(wxEVT_TREE_SEL_CHANGED, handler);
+
+    auto unselect = [&]()
+    {
+        if ( unselectAll )
+            tree->UnselectAll();
+        else
+            tree->Unselect();
+        wxYield();
+    };
+
+    unselect();
+    CHECK(tree->IsSelected(child) == veto);
+    CHECK(changing == 1);
+    CHECK(changed == (veto ? 0 : 1));
+
+    if ( !veto )
+    {
+        CHECK_FALSE(tree->GetSelection().IsOk());
+        unselect();
+        CHECK(changing == 1);
+        CHECK(changed == 1);
+    }
+
+    tree->Unbind(wxEVT_TREE_SEL_CHANGING, handler);
+    tree->Unbind(wxEVT_TREE_SEL_CHANGED, handler);
 }
 
 TEST_CASE_METHOD(TreeCtrlTestCase, "wxTreeCtrl::SelectItemMulti", "[treectrl]")
