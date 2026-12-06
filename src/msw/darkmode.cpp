@@ -1246,12 +1246,10 @@ void DrawCheckBox(HDC hdc, const RECT& rect, int flags)
         COLORREF colour = (flags & wxCONTROL_DISABLED) ? 0x9e9e9e : 0;
 
         // Draw the glyph character.
-        auto oldMode = ::SetBkMode(hdc, TRANSPARENT);
-        auto oldCol = ::SetTextColor(hdc, colour);
+        wxMSWImpl::wxBkModeChanger bkMode(hdc, wxBRUSHSTYLE_TRANSPARENT);
+        wxMSWImpl::wxTextColoursChanger textCol(hdc, colour, CLR_INVALID);
         ::DrawTextW(hdc, &glyph, 1, const_cast<RECT*>(&rect),
             DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        ::SetBkMode(hdc, oldMode);
-        ::SetTextColor(hdc, oldCol);
     }
 }
 
@@ -1281,8 +1279,12 @@ void DrawRadioButton(HDC hdc, const RECT& rect, int flags)
     SelectInHDC selFont(hdc, hFont);
 
     // Draw a filled circle glyph, then either a bullet or ring glyph.
-    auto oldMode = ::SetBkMode(hdc, TRANSPARENT);
-    auto oldCol = ::SetTextColor(hdc, fill);
+    wxMSWImpl::wxBkModeChanger bkMode(hdc, wxBRUSHSTYLE_TRANSPARENT);
+
+    // This sets the text colour to the fill colour used first, but we change
+    // it again below: this object only serves to restore the original colour.
+    wxMSWImpl::wxTextColoursChanger textCol(hdc, fill, CLR_INVALID);
+
     // Draw FullCircleMask.
     const UINT center = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
     ::DrawTextW(hdc, L"\uE91F", 1, const_cast<RECT*>(&rect), center);
@@ -1298,8 +1300,6 @@ void DrawRadioButton(HDC hdc, const RECT& rect, int flags)
         ::SetTextColor(hdc, edge);
         ::DrawTextW(hdc, L"\uEA3A", 1, const_cast<RECT*>(&rect), center);
     }
-    ::SetBkMode(hdc, oldMode);
-    ::SetTextColor(hdc, oldCol);
 }
 
 // Call a default window procedure. This is similar to
