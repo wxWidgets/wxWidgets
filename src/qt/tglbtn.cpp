@@ -100,6 +100,10 @@ bool wxToggleButton::Create(wxWindow *parent,
 void wxToggleButton::SetValue(bool state)
 {
     GetQPushButton()->setChecked( state );
+
+    // Programmatic changes don't generate press/release signals, so update
+    // the bitmap (which depends on the checked state) explicitly.
+    QtUpdateState();
 }
 
 bool wxToggleButton::GetValue() const
