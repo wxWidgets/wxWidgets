@@ -4062,43 +4062,12 @@ if test "$wx_cv_func_vsnprintf" = "yes"; then
     fi
 fi
 
+dnl We still define HAVE_UNIX98_PRINTF for compatibility but we do it
+dnl unconditionally: don't bother actually testing for it, as it's supported
+dnl on all Unix systems still in use.
 if test "$wx_cv_func_snprintf" = "yes"; then
     if test "$wxUSE_PRINTF_POS_PARAMS" = "yes"; then
-
-        dnl check if snprintf() has support for positional arguments
-        dnl NB: if snprintf() has positional support we can safely suppose that also
-        dnl     other *printf() functions support them as they all belong to the same
-        dnl     family and they all fallback to the same implementation
-        AC_CACHE_CHECK([if snprintf supports positional arguments], wx_cv_func_snprintf_pos_params,
-            [
-                AC_RUN_IFELSE([AC_LANG_SOURCE([[
-                    [
-                        #include <stdio.h>
-
-                        int main (void)
-                        {
-                            char buffer[128];
-                            snprintf (buffer, 128, "%2$d %3$d %1$d", 1, 2, 3);
-                            if (strcmp ("2 3 1", buffer) == 0)
-                                exit (0);
-                            exit (1);
-                        }
-                    ]]])],
-                    wx_cv_func_snprintf_pos_params=no,
-                    wx_cv_func_snprintf_pos_params=yes,
-                    dnl be pessimistic when cross-compiling
-                    [
-                        AC_MSG_WARN([Assuming Unix98 printf() is not available,
-define HAVE_UNIX98_PRINTF as 1 in setup.h if it is available.])
-                        wx_cv_func_snprintf_pos_params=no
-                    ]
-                )
-            ]
-        )
-
-        if test "$wx_cv_func_snprintf_pos_params" = "yes"; then
-            AC_DEFINE(HAVE_UNIX98_PRINTF)
-        fi
+        AC_DEFINE(HAVE_UNIX98_PRINTF)
     fi
 fi
 
