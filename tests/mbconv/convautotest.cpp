@@ -119,6 +119,25 @@ TEST_CASE("ConvAuto::UTF16BE", "[convauto]")
     TestFirstChar("\xfe\xff\0Y", wxT('Y'), 4, ConvState(wxBOM_UTF16BE, wxFONTENCODING_UTF16BE));
 }
 
+TEST_CASE("ConvAuto::ShortAfterBOM", "[convauto]")
+{
+    // The bytes following the BOM are only there for the check below: they
+    // are outside of the single byte passed to the second conversion and so
+    // must not be looked at by it.
+    const char data[] = { '\xfe', '\xff', '\0', 'Z', '\0', '\0' };
+
+    wxConvAuto conv;
+
+    // Input consisting of just the BOM can't be converted yet, but the
+    // encoding is already detected and remembered by the converter.
+    CHECK( conv.ToWChar(nullptr, 0, data, 2) == wxCONV_FAILED );
+    CHECK( conv.GetBOM() == wxBOM_UTF16BE );
+
+    // Converting fewer bytes than the BOM takes must fail too.
+    wchar_t wbuf[8];
+    CHECK( conv.ToWChar(wbuf, WXSIZEOF(wbuf), data, 1) == wxCONV_FAILED );
+}
+
 #ifdef wxMUST_USE_U_ESCAPE
 constexpr wchar_t CYRILLIC_LETTER_P = L'\u041f';
 #else
