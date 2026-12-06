@@ -49,6 +49,7 @@ enum
 {
     TogglePage_Reset = wxID_HIGHEST,
     TogglePage_ChangeLabel,
+    TogglePage_ToggleValue,
     TogglePage_Picker
 };
 
@@ -97,6 +98,7 @@ protected:
     // event handlers
     void OnButtonReset(wxCommandEvent& event);
     void OnButtonChangeLabel(wxCommandEvent& event);
+    void OnButtonToggleValue(wxCommandEvent& event);
 
     void OnToggled(wxCommandEvent& event);
 
@@ -160,6 +162,7 @@ private:
 wxBEGIN_EVENT_TABLE(ToggleWidgetsPage, WidgetsPage)
     EVT_BUTTON(TogglePage_Reset, ToggleWidgetsPage::OnButtonReset)
     EVT_BUTTON(TogglePage_ChangeLabel, ToggleWidgetsPage::OnButtonChangeLabel)
+    EVT_BUTTON(TogglePage_ToggleValue, ToggleWidgetsPage::OnButtonToggleValue)
 
     EVT_CHECKBOX(wxID_ANY, ToggleWidgetsPage::OnCheckOrRadioBox)
     EVT_RADIOBOX(wxID_ANY, ToggleWidgetsPage::OnCheckOrRadioBox)
@@ -310,6 +313,11 @@ void ToggleWidgetsPage::CreateContent()
     m_textLabel->SetValue("&Toggle me!");
 
     sizerMiddle->Add(sizerRow, wxSizerFlags().Expand().Border());
+
+    wxButton* const btnToggleValue = new wxButton(sizerMiddle->GetStaticBox(),
+                                                  TogglePage_ToggleValue,
+                                                  "Toggle value programmatically");
+    sizerMiddle->Add(btnToggleValue, wxSizerFlags().Expand().Border());
 
     // right pane
     m_sizerToggle = new wxBoxSizer(wxHORIZONTAL);
@@ -548,6 +556,15 @@ void ToggleWidgetsPage::OnButtonChangeLabel(wxCommandEvent& WXUNUSED(event))
     if ( m_chkBitmapOnly->IsChecked() )
         CreateToggle();
 #endif // wxHAS_BITMAPTOGGLEBUTTON
+}
+
+void ToggleWidgetsPage::OnButtonToggleValue(wxCommandEvent& WXUNUSED(event))
+{
+    // SetValue() doesn't generate wxEVT_TOGGLEBUTTON, so log the change here
+    const bool value = !m_toggle->GetValue();
+    m_toggle->SetValue(value);
+
+    wxLogMessage("Button value set programmatically to %s", value ? "on" : "off");
 }
 
 void ToggleWidgetsPage::OnToggled(wxCommandEvent& event)
