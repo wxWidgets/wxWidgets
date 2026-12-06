@@ -41,6 +41,7 @@
 #include "wx/msw/ole/oleutils.h"
 #include "wx/msw/private/comptr.h"
 #include "wx/msw/private/darkmode.h"
+#include "wx/renderer.h"
 
 #include <uiautomation.h>
 #include <windowsx.h>
@@ -553,22 +554,35 @@ void TDPaintGlyphs(HDC hdc, TDPageState& s, HWND hwnd)
 
         if ( el.automationId == L"ExpandoButton" && s.hTD )
         {
-            const int width =
-                s.hTD.GetTrueSize(TDLG_EXPANDOBUTTON, TDLGEBS_NORMAL, hdc).x;
+            ::FillRect(hdc, &el.rect, s.brSecondary);
 
             RECT rc = el.rect;
-            rc.right = el.rect.left + width + 3;
+            auto size = s.hTD.GetTrueSize(TDLG_EXPANDOBUTTON, TDLGEBS_NORMAL, hdc);
+            rc.right = el.rect.left + size.x;
+            rc.bottom = el.rect.top + size.y;
 
-            int state;
-            if ( press )
-                state = s.isExpanded ? TDLGEBS_EXPANDEDPRESSED : TDLGEBS_PRESSED;
-            else if ( hot )
-                state = s.isExpanded ? TDLGEBS_EXPANDEDHOVER : TDLGEBS_HOVER;
+            if ( wxGetWinVersion() == wxWinVersion_10 )
+            {
+                int flags = 0;
+                if ( s.isExpanded )
+                    flags = wxCONTROL_SPECIAL;
+                if ( press )
+                    flags |= wxCONTROL_PRESSED;
+                else if ( hot )
+                    flags |= wxCONTROL_CURRENT;
+                wxMSWDarkMode::DrawCollapseButton(hwnd, hdc, rc, flags);
+            }
             else
-                state = s.isExpanded ? TDLGEBS_EXPANDEDNORMAL : TDLGEBS_NORMAL;
-
-            ::FillRect(hdc, &rc, s.brSecondary);
-            s.hTD.DrawBackground(hdc, rc, TDLG_EXPANDOBUTTON, state, &el.rect);
+            {
+                int state;
+                if ( press )
+                    state = s.isExpanded ? TDLGEBS_EXPANDEDPRESSED : TDLGEBS_PRESSED;
+                else if ( hot )
+                    state = s.isExpanded ? TDLGEBS_EXPANDEDHOVER : TDLGEBS_HOVER;
+                else
+                    state = s.isExpanded ? TDLGEBS_EXPANDEDNORMAL : TDLGEBS_NORMAL;
+                s.hTD.DrawBackground(hdc, rc, TDLG_EXPANDOBUTTON, state, &el.rect);
+            }
         }
         else if ( el.automationId == L"VerificationCheckBox" && s.hButton )
         {
