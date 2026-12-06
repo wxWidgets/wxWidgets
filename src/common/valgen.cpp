@@ -205,7 +205,7 @@ bool wxGenericValidator::TransferToWindow()
             return true;
         }
     } else
-#if (defined(__WXMAC__) || defined(__WXMSW__) || defined(__WXGTK__)) && !defined(__WXUNIVERSAL__)
+#ifdef wxHAS_BITMAPTOGGLEBUTTON
     if (wxDynamicCast(m_validatorWindow, wxBitmapToggleButton))
     {
         wxBitmapToggleButton * pControl = (wxBitmapToggleButton *) m_validatorWindow;
@@ -554,7 +554,7 @@ bool wxGenericValidator::TransferFromWindow()
             return true;
         }
     } else
-#if (defined(__WXMAC__) || defined(__WXMSW__) || defined(__WXGTK__)) && !defined(__WXUNIVERSAL__)
+#ifdef wxHAS_BITMAPTOGGLEBUTTON
     if (wxDynamicCast(m_validatorWindow, wxBitmapToggleButton))
     {
         wxBitmapToggleButton *pControl = (wxBitmapToggleButton *) m_validatorWindow;
