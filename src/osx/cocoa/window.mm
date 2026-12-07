@@ -651,6 +651,13 @@ wxSetupCoordinates(NSView* view, wxCoord &x, wxCoord &y, NSEvent* nsEvent)
     x = locationInViewWX.x;
     y = locationInViewWX.y;
 
+    // In a right-to-left window, x is measured from the right, as its drawing
+    // is mirrored (within the view, see wxWindowDCImpl).
+    wxWidgetImpl* const impl = wxWidgetImpl::FindFromWXWidget(view);
+    wxWindowMac* const win = impl ? impl->GetWXPeer() : nullptr;
+    if ( win && win->GetLayoutDirection() == wxLayout_RightToLeft )
+        x = (wxCoord)NSWidth([view bounds]) - x;
+
 }
 
 void wxWidgetCocoaImpl::SetupCoordinates(wxCoord &x, wxCoord &y, NSEvent* nsEvent)

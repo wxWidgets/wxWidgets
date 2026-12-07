@@ -753,6 +753,10 @@ void wxWindowMac::DoScreenToClient(int *x, int *y) const
     tlw->GetNonOwnedPeer()->ScreenToWindow( x, y);
     MacRootWindowToWindow( x , y ) ;
 
+    // in a right-to-left window, x is measured from the right
+    if (x)
+       *x = MacMirrorX( *x );
+
     wxPoint origin = GetClientAreaOrigin() ;
     if (x)
        *x -= origin.x ;
@@ -770,6 +774,10 @@ void wxWindowMac::DoClientToScreen(int *x, int *y) const
        *x += origin.x ;
     if (y)
        *y += origin.y ;
+
+    // in a right-to-left window, x is measured from the right
+    if (x)
+       *x = MacMirrorX( *x );
 
     MacWindowToRootWindow( x , y ) ;
     tlw->GetNonOwnedPeer()->WindowToScreen( x , y );
@@ -1412,6 +1420,17 @@ void wxWindowMac::Refresh(bool WXUNUSED(eraseBack), const wxRect *rect)
 
     if ( IsFrozen() )
         return;
+
+    if ( rect && m_layoutDirection == wxLayout_RightToLeft )
+    {
+        // the rectangle is mirrored as the drawing is (within the view)
+        int viewWidth = 0, viewHeight = 0;
+        GetPeer()->GetSize(viewWidth, viewHeight);
+        wxRect mirrored(*rect);
+        mirrored.x = viewWidth - rect->x - rect->width;
+        GetPeer()->SetNeedsDisplay( &mirrored ) ;
+        return;
+    }
 
     GetPeer()->SetNeedsDisplay( rect ) ;
 }
@@ -2091,7 +2110,25 @@ bool wxWindowMac::MacDoRedraw( long time )
 #endif
 
     wxRegion formerUpdateRgn = m_updateRegion;
-    wxRegion clientUpdateRgn = formerUpdateRgn;
+
+    // In a right-to-left window, the native update region is mirrored to the
+    // coordinates the program sees, as its drawing is mirrored back.
+    wxRegion updateRgn;
+    if ( m_layoutDirection == wxLayout_RightToLeft )
+    {
+        for ( wxRegionIterator it(formerUpdateRgn); it; ++it )
+        {
+            wxRect r = it.GetRect();
+            r.x = MacMirrorX(r.x, r.width);
+            updateRgn.Union(r);
+        }
+    }
+    else
+    {
+        updateRgn = formerUpdateRgn;
+    }
+
+    wxRegion clientUpdateRgn = updateRgn;
 
     const wxRect clientRect = GetClientRect();
 
@@ -2111,7 +2148,7 @@ bool wxWindowMac::MacDoRedraw( long time )
                 // area of a scrolled window (scroll sample)
                 wxWindowDC dc(this);
                 if ( IsTopLevel() )
-                    dc.SetDeviceClippingRegion(formerUpdateRgn);
+                    dc.SetDeviceClippingRegion(updateRgn);
                 else
                     dc.SetDeviceClippingRegion(clientUpdateRgn);
 
@@ -2204,7 +2241,10 @@ void wxWindowMac::MacPaintChildrenBorders()
         child->GetPosition( &x, &y );
         child->GetSize( &w, &h );
 
-        if ( m_updateRegion.Contains(clientOrigin.x+x-10, clientOrigin.y+y-10, w+20, h+20) )
+        // the update region is native, so mirrored in a right-to-left window
+        const int xNative = MacMirrorX(clientOrigin.x + x, w);
+
+        if ( m_updateRegion.Contains(xNative-10, clientOrigin.y+y-10, w+20, h+20) )
         {
             // paint custom borders
             wxNcPaintEvent eventNc( child );
@@ -2588,6 +2628,19 @@ void wxWindowMac::SetLayoutDirection(wxLayoutDirection dir)
     }
 
     Refresh();
+}
+
+int wxWindowMac::MacMirrorX(int x, int width) const
+{
+    if ( m_layoutDirection != wxLayout_RightToLeft || !GetPeer() )
+        return x;
+
+    // The children and the drawing are mirrored within the native view,
+    // which is inside the border (see wxWidgetCocoaImpl::Move() and
+    // wxWindowDCImpl), so in window coordinates the mirror is offset by it.
+    int viewWidth = 0, viewHeight = 0;
+    GetPeer()->GetSize(viewWidth, viewHeight);
+    return viewWidth + 2*MacGetBorderSize().left - x - width;
 }
 
 wxCoord wxWindowMac::AdjustForLayoutDirection(wxCoord x,
