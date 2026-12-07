@@ -642,19 +642,15 @@ int wxFileDialog::ShowModal()
 
     wxMacAutoreleasePool autoreleasepool;
 
-    int returnCode = -1;
-
     // NSOpenPanel is a subclass of NSSavePanel so this is safe
     NSSavePanel* panel = (NSSavePanel*) CommonShow();
 
     OSXBeginModalDialog();
 
-    returnCode = [panel runModal];
-
+    int returnCode = [panel runModal];
     ModalFinishedCallback(panel, returnCode);
 
     OSXEndModalDialog();
-
 
     return GetReturnCode();
 }
@@ -724,10 +720,10 @@ void wxFileDialog::ModalFinishedCallback(void* panel, int returnCode)
     if ( m_isNativeWindowWrapper )
         UnsubclassWin();
 
-    if (GetModality() == wxWindowMode::WindowModal)
-        SendWindowModalDialogEvent ( wxEVT_WINDOW_MODAL_DIALOG_CLOSED  );
-
     [sPanel setAccessoryView:nil];
+
+    if (GetModality() == wxWindowMode::WindowModal)
+        OSXFinishModalSheet(sPanel);
 }
 
 #endif // wxUSE_FILEDLG
