@@ -34,8 +34,10 @@ jobs:
     runs-on: ubuntu-24.04
     name: Update Online Documentation
     env:
-      # Directory to upload the documentation to, if non-empty.
-      DOCS_DIR: ${{ github.event_name == 'workflow_dispatch' && inputs.dir || (github.event_name == 'push' && github.ref == 'refs/heads/master' && 'latest' || '') }}
+      # Directory to upload the documentation to, if non-empty: when pushing,
+      # this is "latest" for master and the branch name (e.g. "3.4") for the
+      # stable branches.
+      DOCS_DIR: ${{ github.event_name == 'workflow_dispatch' && inputs.dir || (github.event_name == 'push' && (github.ref == 'refs/heads/master' && 'latest' || github.ref_name) || '') }}
 
     steps:
       - name: Check upload directory
