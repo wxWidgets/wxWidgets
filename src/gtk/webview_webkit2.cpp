@@ -454,7 +454,9 @@ wxgtk_webview_webkit_download_started(WebKitWebContext*, WebKitDownload* downloa
     if (webkit_download_get_web_view(download) != webKitCtrl->GetNativeBackend())
         return;
 
-    webkit_download_cancel(download);
+    const char* uri = webkit_uri_request_get_uri(webkit_download_get_request(download));
+    if (!wxWebViewShouldDownload(*webKitCtrl, wxString::FromUTF8(uri)))
+        webkit_download_cancel(download);
 }
 
 static gboolean

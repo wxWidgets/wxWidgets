@@ -873,6 +873,9 @@ public:
     <a href="https://docs.microsoft.com/en-us/microsoft-edge/hosting/webview2">Edge WebView2</a>.
     It is available for Windows 7 (newer versions require Windows 10+) and newer.
 
+    The @c wxEVT_WEBVIEW_DOWNLOAD_REQUESTED event requires WebView2 Runtime
+    92.0.902.49 (from 2021) or later. Older runtimes handle downloads on their own.
+
     This backend does not support custom schemes. When using handlers, see
     wxWebViewHandler::SetVirtualHost() for more details on how to access
     handler provided URLs.
@@ -1027,6 +1030,13 @@ public:
        The integer associated with this event will be a wxWebNavigationError item.
        The string associated with this event may contain a backend-specific more
        precise error message/code.
+    @event{EVT_WEBVIEW_DOWNLOAD_REQUESTED(id, func)}
+       Process a @c wxEVT_WEBVIEW_DOWNLOAD_REQUESTED event when a file download
+       is requested. Use wxWebViewEvent::GetURL() to get the download URL.
+       Downloads are vetoed by default. Call wxNotifyEvent::Allow() to let
+       the backend handle the download.
+       Only implemented in the Edge, IE and WebKit2GTK backends.
+       Available only in wxWidgets 3.4.0 or later.
     @event{EVT_WEBVIEW_NEWWINDOW(id, func)}
        Process a @c wxEVT_WEBVIEW_NEWWINDOW event, generated when a new
        window is created. You must handle this event if you want anything to
@@ -2137,6 +2147,10 @@ public:
        The integer associated with this event will be a #wxWebViewNavigationError item.
        The string associated with this event may contain a backend-specific more
        precise error message/code.
+    @event{EVT_WEBVIEW_DOWNLOAD_REQUESTED(id, func)}
+       Process a @c wxEVT_WEBVIEW_DOWNLOAD_REQUESTED event, see wxWebView for its
+       description.
+       Only available in wxWidgets 3.4.0 or later.
     @event{EVT_WEBVIEW_NEWWINDOW(id, func)}
        Process a @c wxEVT_WEBVIEW_NEWWINDOW event, generated when a new
        window is created. You must handle this event if you want anything to
@@ -2196,7 +2210,7 @@ public:
     const wxString& GetTarget() const;
 
     /**
-        Get the URL being visited
+        Get the URL being visited or downloaded.
     */
     const wxString& GetURL() const;
 
@@ -2257,6 +2271,7 @@ wxEventType wxEVT_WEBVIEW_NAVIGATING;
 wxEventType wxEVT_WEBVIEW_NAVIGATED;
 wxEventType wxEVT_WEBVIEW_LOADED;
 wxEventType wxEVT_WEBVIEW_ERROR;
+wxEventType wxEVT_WEBVIEW_DOWNLOAD_REQUESTED;
 wxEventType wxEVT_WEBVIEW_NEWWINDOW;
 wxEventType wxEVT_WEBVIEW_NEWWINDOW_FEATURES;
 wxEventType wxEVT_WEBVIEW_TITLE_CHANGED;

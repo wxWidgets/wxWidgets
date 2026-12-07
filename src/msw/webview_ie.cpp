@@ -1864,7 +1864,7 @@ namespace
 class DownloadManager : public IServiceProvider, public IDownloadManager
 {
 public:
-    explicit DownloadManager(wxWebView* browser) {}
+    explicit DownloadManager(wxWebView* browser) : m_browser(browser) {}
     virtual ~DownloadManager() = default;
 
     STDMETHODIMP QueryInterface(REFIID iid, void** ppv) override
@@ -1907,15 +1907,28 @@ public:
         return E_NOINTERFACE;
     }
 
-    STDMETHODIMP Download(IMoniker*, IBindCtx*, DWORD, LONG,
-                          BINDINFO*, LPCOLESTR, LPCOLESTR, UINT) override
+    STDMETHODIMP Download(IMoniker* moniker, IBindCtx* bindCtx, DWORD, LONG,
+                          BINDINFO*, LPCOLESTR, LPCOLESTR redirect, UINT) override
     {
-        // S_OK tells IE that we took care of the download ourselves, effectively blocking it.
-        return S_OK;
+        if (!m_browser || m_browser->IsBeingDeleted())
+            return S_OK;
+
+        wxString url(redirect);
+        if (url.empty() && moniker)
+        {
+            wxCoTaskMemPtr<wchar_t> name;
+            if (SUCCEEDED(moniker->GetDisplayName(bindCtx, nullptr, &name)))
+                url = wxString(name);
+        }
+
+        // S_OK tells IE that we took care of the download ourselves,
+        // effectively blocking it. E_NOTIMPL leaves the download to IE.
+        return wxWebViewShouldDownload(*m_browser, url) ? E_NOTIMPL : S_OK;
     }
 
 private:
     LONG m_refCount = 0;
+    wxWeakRef<wxWebView> m_browser;
 };
 
 } // anonymous namespace

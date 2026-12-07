@@ -784,7 +784,15 @@ HRESULT wxWebViewEdgeImpl::OnNavigationCompleted(ICoreWebView2* WXUNUSED(sender)
 HRESULT wxWebViewEdgeImpl::OnDownloadStarting(ICoreWebView2* WXUNUSED(sender), ICoreWebView2DownloadStartingEventArgs* args)
 {
     wxWEBVIEW_EDGE_EVENT_HANDLER_METHOD
-    return args->put_Cancel(TRUE);
+    wxCOMPtr<ICoreWebView2DownloadOperation> download;
+    wxCoTaskMemPtr<wchar_t> uri;
+    if (SUCCEEDED(args->get_DownloadOperation(&download)))
+        download->get_Uri(&uri);
+
+    if (!wxWebViewShouldDownload(*m_ctrl, wxString(uri)))
+        return args->put_Cancel(TRUE);
+
+    return S_OK;
 }
 
 HRESULT wxWebViewEdgeImpl::OnNewWindowRequested(ICoreWebView2* WXUNUSED(sender), ICoreWebView2NewWindowRequestedEventArgs* args)
