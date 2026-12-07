@@ -155,6 +155,10 @@ bool wxNonOwnedWindow::Create(wxWindow *parent,
 
     DoSetWindowVariant( m_windowVariant ) ;
 
+    // As under GTK, a top-level window takes the direction of its parent, if
+    // any, or else the application's.
+    SetLayoutDirection(wxLayout_Default);
+
     wxWindowCreateEvent event(this);
     HandleWindowEvent(event);
 

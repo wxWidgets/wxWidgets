@@ -2065,7 +2065,7 @@ wxCocoaDataViewControl::wxCocoaDataViewControl(wxWindow* peer,
     : wxWidgetCocoaImpl
       (
         peer,
-        [[NSScrollView alloc] initWithFrame:wxOSXGetFrameForControl(peer,pos,size)],
+        [[wxNSScrollView alloc] initWithFrame:wxOSXGetFrameForControl(peer,pos,size)],
         wxWidgetImpl::Widget_UserKeyEvents
       ),
       m_DataSource(nullptr),
