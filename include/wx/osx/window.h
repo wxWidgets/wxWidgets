@@ -223,6 +223,15 @@ public:
     virtual void        MacTopLevelWindowChangedPosition() ;
 
     virtual void        MacChildAdded() ;
+
+    // Right-to-left layout: as under MSW and GTK, a window's own coordinates
+    // stay left-to-right for the program, and the positions of its children
+    // are mirrored natively when it is laid out from right to left.
+    virtual wxLayoutDirection GetLayoutDirection() const override;
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override;
+    virtual wxCoord AdjustForLayoutDirection(wxCoord x,
+                                             wxCoord width,
+                                             wxCoord widthTotal) const override;
     virtual void        MacVisibilityChanged() ;
     virtual void        MacEnabledStateChanged() ;
     virtual void        MacHiliteChanged() ;
@@ -384,6 +393,9 @@ protected:
     // must be dynamic as eg a panel normally is not clipping precisely, but if
     // it becomes the target window of a scrolled window it has to...
     bool                m_clipChildren ;
+
+    // never wxLayout_Default: it is resolved when set
+    wxLayoutDirection   m_layoutDirection;
 
     virtual bool        MacIsChildOfClientArea( const wxWindow* child ) const ;
 

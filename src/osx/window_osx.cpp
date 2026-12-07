@@ -213,6 +213,7 @@ void wxWindowMac::Init()
     m_hScrollBarAlwaysShown = false;
     m_vScrollBarAlwaysShown = false;
     m_growBox = nullptr ;
+    m_layoutDirection = wxLayout_LeftToRight;
 
     m_clipChildren = false ;
     m_cachedClippedRectValid = false ;
@@ -438,6 +439,16 @@ void wxWindowMac::MacChildAdded()
 void wxWindowMac::MacPostControlCreate(const wxPoint& pos,
                                        const wxSize& WXUNUSED(size))
 {
+    // The native widget was made at its left-to-right place: in a
+    // right-to-left parent, move it to its mirrored place first, so that
+    // GetPosition() below gives back the position it was made at.
+    if ( !IsTopLevel() && GetParent() &&
+            GetParent()->GetLayoutDirection() == wxLayout_RightToLeft )
+        GetPeer()->MirrorPositionInParent();
+
+    // As under GTK, a window takes the direction of its parent.
+    SetLayoutDirection(wxLayout_Default);
+
     // Some controls may have a nonzero layout inset,
     // so we may need to adjust control position.
     if ( pos.IsFullySpecified() && GetPosition() != pos )
@@ -2527,13 +2538,87 @@ wxInt32 wxWindowMac::MacControlHit(WXEVENTHANDLERREF WXUNUSED(handler) , WXEVENT
 #endif
 }
 
+// ----------------------------------------------------------------------------
+// right-to-left layout
+// ----------------------------------------------------------------------------
+
+wxLayoutDirection wxWindowMac::GetLayoutDirection() const
+{
+    return m_layoutDirection;
+}
+
+void wxWindowMac::SetLayoutDirection(wxLayoutDirection dir)
+{
+    if ( dir == wxLayout_Default )
+    {
+        const wxWindow* const parent = GetParent();
+        if ( parent )
+        {
+            // inherit layout from parent
+            dir = parent->GetLayoutDirection();
+        }
+        else // no parent, use global default layout
+        {
+            dir = wxTheApp ? wxTheApp->GetLayoutDirection() : wxLayout_Default;
+        }
+    }
+
+    if ( dir == wxLayout_Default )
+        return;
+
+    const bool changed = dir != m_layoutDirection;
+    m_layoutDirection = dir;
+
+    // the native widget can find the new direction with GetLayoutDirection()
+    if ( GetPeer() )
+        GetPeer()->SetLayoutDirection(dir);
+
+    if ( !changed )
+        return;
+
+    // The children stay where the program put them, so they now move to the
+    // other side. (Top-level children, i.e. dialogs, are on the screen.)
+    for ( wxWindowList::compatibility_iterator node = GetChildren().GetFirst();
+          node;
+          node = node->GetNext() )
+    {
+        wxWindowMac* const child = node->GetData();
+        if ( !child->IsTopLevel() && child->GetPeer() )
+            child->GetPeer()->MirrorPositionInParent();
+    }
+
+    Refresh();
+}
+
+wxCoord wxWindowMac::AdjustForLayoutDirection(wxCoord x,
+                                              wxCoord WXUNUSED(width),
+                                              wxCoord WXUNUSED(widthTotal)) const
+{
+    // The positions of the children of a right-to-left window are mirrored
+    // natively, so don't redo it ourselves (as under MSW and GTK).
+    return x;
+}
+
 bool wxWindowMac::Reparent(wxWindowBase *newParentBase)
 {
     wxWindowMac *newParent = (wxWindowMac *)newParentBase;
+
+    // If either parent is laid out from right to left, the position is kept
+    // as the program sees it, and so is placed again in the new parent.
+    const wxWindowMac* const oldParent = GetParent();
+    const bool oldRTL = oldParent && oldParent->GetLayoutDirection() == wxLayout_RightToLeft;
+    int x = 0, y = 0, width = 0, height = 0;
+    GetPeer()->GetPosition(x, y);
+    GetPeer()->GetSize(width, height);
+
     if ( !wxWindowBase::Reparent(newParent) )
         return false;
 
     GetPeer()->Embed( GetParent()->GetPeer() );
+
+    const bool newRTL = GetParent() && GetParent()->GetLayoutDirection() == wxLayout_RightToLeft;
+    if ( !IsTopLevel() && (oldRTL || newRTL) )
+        GetPeer()->Move(x, y, width, height);
 
     GetParent()->MacChildAdded();
     return true;

@@ -318,6 +318,15 @@ public :
     virtual void        GetPosition( int &x, int &y ) const = 0;
     virtual void        GetSize( int &width, int &height ) const = 0;
     virtual void        SetControlSize( wxWindowVariant variant ) = 0;
+
+    // Right-to-left layout. The native widget's own direction:
+    virtual void        SetLayoutDirection( wxLayoutDirection WXUNUSED(dir) ) { }
+    // Mirror the widget's position within its native parent: this moves it
+    // from its left-to-right place to its right-to-left one, or back, as the
+    // operation is its own inverse. Used when the parent's direction changes,
+    // and for a widget made at its left-to-right place in a right-to-left
+    // parent. (Move() and GetPosition() do the mirroring themselves.)
+    virtual void        MirrorPositionInParent() { }
     virtual double      GetContentScaleFactor() const
     {
         return 1.0;

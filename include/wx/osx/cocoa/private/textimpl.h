@@ -37,6 +37,13 @@ public :
         // Don't do anything here, text controls don't have any label and
         // setting it would overwrite the string value set when creating it.
     }
+
+    // The text is aligned from the other side in right-to-left, as under MSW.
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override
+    {
+        wxWidgetCocoaImpl::SetLayoutDirection(dir);
+        SetJustification();
+    }
 };
 
 // implementation exposed, so that search control can pull it
