@@ -17,6 +17,7 @@
  * This will produce a big PCH file.
  */
 
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 

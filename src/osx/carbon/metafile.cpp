@@ -11,6 +11,7 @@
 // is to put it on the clipboard.
 
 
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 #if wxUSE_METAFILE

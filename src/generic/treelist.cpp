@@ -15,7 +15,7 @@
 // Headers
 // ----------------------------------------------------------------------------
 
-// for compilers that support precompilation, includes "wx.h".
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 

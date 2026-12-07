@@ -12,6 +12,7 @@
 // headers
 // ----------------------------------------------------------------------------
 
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 #ifndef wxUSE_CONFIG_NATIVE

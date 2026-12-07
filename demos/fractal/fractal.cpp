@@ -25,6 +25,7 @@ doesn't seem to be an equivalent of under wxWidgets, and my quick
 hack doesn't fix.
 */
 
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 

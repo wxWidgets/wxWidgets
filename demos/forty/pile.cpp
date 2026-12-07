@@ -13,7 +13,7 @@
 //| The base class for holding piles of playing cards.          |
 //+-------------------------------------------------------------+
 
-// For compilers that support precompilation, includes "wx/wx.h".
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 #ifndef WX_PRECOMP

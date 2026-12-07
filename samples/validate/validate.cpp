@@ -13,7 +13,7 @@
 // from a text control. All validators transfer data, but not
 // all test validity, so don't be confused by the name.
 
-// For compilers that support precompilation, includes "wx/wx.h".
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 #ifndef WX_PRECOMP
