@@ -187,6 +187,7 @@ void wxMessageDialog::ShowWindowModal()
         {
             this->ModalFinishedCallback(alert, returnCode);
         }];
+        [alert release];
     }
 }
 
