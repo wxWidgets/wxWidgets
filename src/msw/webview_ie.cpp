@@ -20,13 +20,16 @@
 #include "wx/dynlib.h"
 #include "wx/scopeguard.h"
 #include "wx/tokenzr.h"
+#include "wx/weakref.h"
 
 #include "wx/msw/missing.h"
 #include "wx/msw/private.h"
+#include "wx/msw/private/cotaskmemptr.h"
 #include "wx/private/jsscriptwrapper.h"
 #include "wx/private/webview.h"
 
 #include <initguid.h>
+#include <downloadmgr.h>
 #include <exdispid.h>
 #include <mshtml.h>
 
@@ -1855,11 +1858,74 @@ STDMETHODIMP ClassFactory::LockServer(BOOL fLock)
     return S_OK;
 }
 
-wxIEContainer::wxIEContainer(wxWindow *parent, REFIID iid, IUnknown *pUnk,
-                             DocHostUIHandler* uiHandler) :
-    wxActiveXContainer(parent,iid,pUnk)
+namespace
 {
-    m_uiHandler = uiHandler;
+
+class DownloadManager : public IServiceProvider, public IDownloadManager
+{
+public:
+    explicit DownloadManager(wxWebView* browser) {}
+    virtual ~DownloadManager() = default;
+
+    STDMETHODIMP QueryInterface(REFIID iid, void** ppv) override
+    {
+        if (!ppv)
+            return E_POINTER;
+
+        if (iid == IID_IUnknown || iid == IID_IServiceProvider)
+            *ppv = static_cast<IServiceProvider*>(this);
+        else if (iid == IID_IDownloadManager)
+            *ppv = static_cast<IDownloadManager*>(this);
+        else
+        {
+            *ppv = nullptr;
+            return E_NOINTERFACE;
+        }
+
+        AddRef();
+        return S_OK;
+    }
+
+    STDMETHODIMP_(ULONG) AddRef() override { return InterlockedIncrement(&m_refCount); }
+    STDMETHODIMP_(ULONG) Release() override
+    {
+        const ULONG count = InterlockedDecrement(&m_refCount);
+        if (!count)
+            delete this;
+        return count;
+    }
+
+    STDMETHODIMP QueryService(REFGUID service, REFIID iid, void** ppv) override
+    {
+        if (!ppv)
+            return E_POINTER;
+
+        if (service == IID_IDownloadManager)
+            return QueryInterface(iid, ppv);
+
+        *ppv = nullptr;
+        return E_NOINTERFACE;
+    }
+
+    STDMETHODIMP Download(IMoniker*, IBindCtx*, DWORD, LONG,
+                          BINDINFO*, LPCOLESTR, LPCOLESTR, UINT) override
+    {
+        // S_OK tells IE that we took care of the download ourselves, effectively blocking it.
+        return S_OK;
+    }
+
+private:
+    LONG m_refCount = 0;
+};
+
+} // anonymous namespace
+
+wxIEContainer::wxIEContainer(wxWebView *parent, REFIID iid, IUnknown *pUnk,
+                             DocHostUIHandler* uiHandler) :
+    wxActiveXContainer(parent,iid,pUnk),
+    m_uiHandler(uiHandler),
+    m_downloadService(new DownloadManager(parent))
+{
 }
 
 wxIEContainer::~wxIEContainer()
@@ -1873,6 +1939,12 @@ bool wxIEContainer::QueryClientSiteInterface(REFIID iid, void **_interface,
     {
         *_interface = (IUnknown *) (wxIDocHostUIHandler *) m_uiHandler;
         desc = "IDocHostUIHandler";
+        return true;
+    }
+    if (iid == IID_IServiceProvider)
+    {
+        *_interface = m_downloadService.get();
+        desc = "IServiceProvider";
         return true;
     }
     return false;

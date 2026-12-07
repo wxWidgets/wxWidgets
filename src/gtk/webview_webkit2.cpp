@@ -446,6 +446,17 @@ static void wxgtk_webview_webkit_ready_to_show (WebKitWebView *web_view,
     delete params;
 }
 
+static void
+wxgtk_webview_webkit_download_started(WebKitWebContext*, WebKitDownload* download,
+                                     wxWebViewWebKit* webKitCtrl)
+{
+    // two wxWebView instances can share the same WebKit context:
+    if (webkit_download_get_web_view(download) != webKitCtrl->GetNativeBackend())
+        return;
+
+    webkit_download_cancel(download);
+}
+
 static gboolean
 wxgtk_webview_webkit_decide_policy(WebKitWebView *web_view,
                                    WebKitPolicyDecision *decision,
@@ -979,6 +990,8 @@ bool wxWebViewWebKit::Create(wxWindow *parent,
     g_signal_connect(m_web_view, "decide-policy",
                      G_CALLBACK(wxgtk_webview_webkit_decide_policy),
                      this);
+    g_signal_connect(webkit_web_view_get_context(m_web_view), "download-started",
+                     G_CALLBACK(wxgtk_webview_webkit_download_started), this);
 
     g_signal_connect(m_web_view, "load-failed",
                      G_CALLBACK(wxgtk_webview_webkit_load_failed), this);
@@ -1027,7 +1040,11 @@ bool wxWebViewWebKit::Create(wxWindow *parent,
 wxWebViewWebKit::~wxWebViewWebKit()
 {
     if (m_web_view)
+    {
         GTKDisconnect(m_web_view);
+        GTKDisconnect(webkit_web_view_get_context(m_web_view));
+    }
+
     if (m_dbusServer)
     {
         g_dbus_server_stop(m_dbusServer);

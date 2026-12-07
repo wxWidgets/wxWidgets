@@ -498,6 +498,9 @@ wxWebViewEdgeImpl::~wxWebViewEdgeImpl()
     if (config)
         config->RemoveWaitingForEnvironment(this);
 
+    if (m_webView4)
+        m_webView4->remove_DownloadStarting(m_downloadStartingToken);
+
     if (m_webView)
     {
         m_webView->remove_NavigationCompleted(m_navigationCompletedToken);
@@ -778,6 +781,12 @@ HRESULT wxWebViewEdgeImpl::OnNavigationCompleted(ICoreWebView2* WXUNUSED(sender)
     return S_OK;
 }
 
+HRESULT wxWebViewEdgeImpl::OnDownloadStarting(ICoreWebView2* WXUNUSED(sender), ICoreWebView2DownloadStartingEventArgs* args)
+{
+    wxWEBVIEW_EDGE_EVENT_HANDLER_METHOD
+    return args->put_Cancel(TRUE);
+}
+
 HRESULT wxWebViewEdgeImpl::OnNewWindowRequested(ICoreWebView2* WXUNUSED(sender), ICoreWebView2NewWindowRequestedEventArgs* args)
 {
     wxWEBVIEW_EDGE_EVENT_HANDLER_METHOD
@@ -972,6 +981,19 @@ HRESULT wxWebViewEdgeImpl::OnWebViewCreated(HRESULT result, ICoreWebView2Control
         m_webViewController->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
 
     // Connect and handle the various WebView events
+    if (SUCCEEDED(m_webView->QueryInterface(IID_PPV_ARGS(&m_webView4))))
+    {
+        hr = m_webView4->add_DownloadStarting(
+            Callback<ICoreWebView2DownloadStartingEventHandler>(
+                this, &wxWebViewEdgeImpl::OnDownloadStarting).Get(),
+            &m_downloadStartingToken);
+        if (FAILED(hr))
+        {
+            wxLogApiError("add_DownloadStarting", hr);
+            m_webView4.reset();
+        }
+    }
+
     m_webView->add_NavigationStarting(
         Callback<ICoreWebView2NavigationStartingEventHandler>(
             this, &wxWebViewEdgeImpl::OnNavigationStarting).Get(),

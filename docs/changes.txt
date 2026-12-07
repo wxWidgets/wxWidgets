@@ -203,6 +203,9 @@ Changes in behaviour not resulting in compilation errors
   report view, consistently with GetItemRect() and with wxMSW. If your code
   used to compensate for the header height, this is not necessary any longer.
 
+- wxWebView blocks file downloads starting with wxWidgets 3.4.0. Previously,
+  some backends saved the file or prompted the user to save it.
+
 
 Changes in behaviour which may result in build errors
 -----------------------------------------------------
