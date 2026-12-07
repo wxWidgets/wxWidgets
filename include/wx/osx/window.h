@@ -232,6 +232,12 @@ public:
     virtual wxCoord AdjustForLayoutDirection(wxCoord x,
                                              wxCoord width,
                                              wxCoord widthTotal) const override;
+
+    // In a right-to-left window, mirror the given x, in this window's own
+    // coordinates, of something of the given width (0 for a point), as its
+    // children and its drawing are; otherwise return it unchanged. This turns
+    // the x the program sees into the native one, and back.
+    int                 MacMirrorX(int x, int width = 0) const;
     virtual void        MacVisibilityChanged() ;
     virtual void        MacEnabledStateChanged() ;
     virtual void        MacHiliteChanged() ;

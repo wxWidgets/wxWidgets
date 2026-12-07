@@ -31,7 +31,40 @@ public:
     virtual wxBitmap DoGetAsBitmap(const wxRect *subrect) const override;
     virtual void DestroyClippingRegion() override;
 
+    // Right-to-left layout: as under MSW and GTK, the drawing in a
+    // right-to-left window is mirrored, so that x is measured from its right
+    // edge, but bitmaps, icons, text and check marks are not mirrored
+    // themselves.
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override;
+    virtual wxLayoutDirection GetLayoutDirection() const override;
+    virtual void SetGraphicsContext( wxGraphicsContext* ctx ) override;
+
+    virtual void DoDrawBitmap(const wxBitmap &bmp, wxCoord x, wxCoord y,
+                              bool useMask = false) override;
+    virtual void DoDrawIcon(const wxIcon& icon, wxCoord x, wxCoord y) override;
+    virtual void DoDrawText(const wxString& text, wxCoord x, wxCoord y) override;
+    virtual void DoDrawRotatedText(const wxString& text, wxCoord x, wxCoord y,
+                                   double angle) override;
+    virtual void DoDrawCheckMark(wxCoord x, wxCoord y,
+                                 wxCoord width, wxCoord height) override;
+    virtual bool DoStretchBlit(wxCoord xdest, wxCoord ydest,
+                               wxCoord dstWidth, wxCoord dstHeight,
+                               wxDC *source,
+                               wxCoord xsrc, wxCoord ysrc,
+                               wxCoord srcWidth, wxCoord srcHeight,
+                               wxRasterOperationMode rop = wxCOPY,
+                               bool useMask = false,
+                               wxCoord xsrcMask = wxDefaultCoord,
+                               wxCoord ysrcMask = wxDefaultCoord) override;
+
 protected:
+    // true if the drawing is mirrored (see SetLayoutDirection())
+    bool IsRTL() const { return m_layoutDir == wxLayout_RightToLeft; }
+
+    // The width about which the drawing is mirrored, in the coordinates of
+    // the graphics context as it was when the DC was made.
+    double m_mirrorWidth = 0;
+    wxLayoutDirection m_layoutDir = wxLayout_LeftToRight;
 #if WXWIN_COMPATIBILITY_3_2
     wxDEPRECATED_MSG("Don't use OSXGetOrigin()")
     virtual wxPoint OSXGetOrigin() const override;

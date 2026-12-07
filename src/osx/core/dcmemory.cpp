@@ -78,6 +78,10 @@ void wxMemoryDCImpl::DoSelect( const wxBitmap& bitmap )
         m_selected.SetSelectedInto(GetOwner());
         m_width = bitmap.GetLogicalWidth();
         m_height = bitmap.GetLogicalHeight();
+
+        // a right-to-left memory DC (e.g. the buffer of a wxBufferedPaintDC
+        // for a right-to-left window) is mirrored within the bitmap
+        m_mirrorWidth = m_width;
         m_contentScaleFactor = bitmap.GetScaleFactor();
         CGColorSpaceRef genericColorSpace  = wxMacGetGenericRGBColorSpace();
         CGContextRef bmCtx = (CGContextRef) m_selected.GetHBITMAP();
