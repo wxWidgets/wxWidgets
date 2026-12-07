@@ -560,6 +560,59 @@ TEST_CASE("GUI::ClientToScreen", "[guifuncs]")
     CHECK( c2sCoords == c2sCoordsExpected );
 }
 
+#if defined(__WXMSW__) || defined(__WXGTK__) || defined(__WXOSX__)
+
+TEST_CASE("GUI::LayoutDirection", "[guifuncs][rtl]")
+{
+    wxWindow* const tlw = wxTheApp->GetTopWindow();
+    REQUIRE( tlw );
+
+    auto const parent = make_unique<wxPanel>(tlw, wxID_ANY, wxPoint(0, 0),
+                                             wxSize(200, 100));
+    parent->SetLayoutDirection(wxLayout_RightToLeft);
+    REQUIRE( parent->GetLayoutDirection() == wxLayout_RightToLeft );
+
+    // A child takes the direction of its parent.
+    wxWindow* const
+        child = new wxWindow(parent.get(), wxID_ANY, wxPoint(10, 20), wxSize(30, 10));
+    CHECK( child->GetLayoutDirection() == wxLayout_RightToLeft );
+
+    // We need this to realize the windows created above under wxGTK.
+    YieldForAWhile();
+
+    // The program still sees the position it gave...
+    CHECK( child->GetPosition() == wxPoint(10, 20) );
+
+    // ... but the child is placed from the right edge of its parent: its own
+    // client origin, which is its right edge, is 10 pixels left of that of
+    // its parent, which is the right edge of the parent.
+    CHECK( child->ClientToScreen(wxPoint(0, 0)) ==
+            parent->ClientToScreen(wxPoint(0, 0)) + wxPoint(-10, 20) );
+
+    // And it keeps its distance from the right edge when the parent is resized.
+    parent->SetSize(300, 100);
+    YieldForAWhile();
+
+    CHECK( child->GetPosition() == wxPoint(10, 20) );
+    CHECK( child->ClientToScreen(wxPoint(0, 0)) ==
+            parent->ClientToScreen(wxPoint(0, 0)) + wxPoint(-10, 20) );
+
+#if defined(__WXGTK__) || defined(__WXOSX__)
+    // Making the windows left-to-right again puts the child back on the left
+    // (only checked where changing the direction of a window moves its
+    // existing children).
+    parent->SetLayoutDirection(wxLayout_LeftToRight);
+    child->SetLayoutDirection(wxLayout_LeftToRight);
+    YieldForAWhile();
+
+    CHECK( child->GetPosition() == wxPoint(10, 20) );
+    CHECK( child->ClientToScreen(wxPoint(0, 0)) ==
+            parent->ClientToScreen(wxPoint(0, 0)) + wxPoint(10, 20) );
+#endif // __WXGTK__ || __WXOSX__
+}
+
+#endif // __WXMSW__ || __WXGTK__ || __WXOSX__
+
 namespace
 {
 

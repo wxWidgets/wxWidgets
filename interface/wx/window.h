@@ -3665,8 +3665,11 @@ public:
     /**
         Sets the layout direction for this window.
 
-        This function is only supported under MSW and GTK platforms, but not
-        under Mac currently.
+        This function is supported under MSW, GTK and Mac. In a right-to-left
+        window, the positions of the children, the drawing done with a wxDC
+        and the mouse and client coordinates are all mirrored, so that x is
+        measured from the right edge of the window, but the program keeps
+        using the same coordinates as in left-to-right layout.
     */
     virtual void SetLayoutDirection(wxLayoutDirection dir);
 

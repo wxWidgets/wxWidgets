@@ -32,6 +32,14 @@ Changes in behaviour not resulting in compilation errors
   values from the CSS standard. Use wxColourDatabase::UseScheme() to revert to
   using the traditional values if your application appearance depends on them.
 
+- wxWindow::SetLayoutDirection() is now implemented in wxOSX, so windows are
+  laid out from right to left there too, as under MSW and GTK. Note that, as
+  under those platforms, top-level windows now take their layout direction
+  from wxApp::GetLayoutDirection(), so an application using a locale written
+  from right to left, e.g. Arabic or Hebrew, now gets right-to-left windows
+  under macOS too. Call SetLayoutDirection(wxLayout_LeftToRight) explicitly
+  to prevent this if needed.
+
 - Accelerators now consistently take priority over the handling of the
   corresponding keys in the window having the focus in all ports, while before
   the focused window handled them first in wxGTK and only there. Handle the new
