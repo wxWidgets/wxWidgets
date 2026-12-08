@@ -187,10 +187,11 @@ void wxMessageDialog::ShowWindowModal()
         {
             this->ModalFinishedCallback(alert, returnCode);
         }];
+        [alert release];
     }
 }
 
-void wxMessageDialog::ModalFinishedCallback(void* WXUNUSED(panel), int resultCode)
+void wxMessageDialog::ModalFinishedCallback(void* panel, int resultCode)
 {
     int resultbutton = wxID_CANCEL;
     if ( resultCode < NSAlertFirstButtonReturn )
@@ -205,7 +206,7 @@ void wxMessageDialog::ModalFinishedCallback(void* WXUNUSED(panel), int resultCod
     SetReturnCode(resultbutton);
 
     if (GetModality() == wxWindowMode::WindowModal)
-        SendWindowModalDialogEvent ( wxEVT_WINDOW_MODAL_DIALOG_CLOSED  );
+        OSXFinishModalSheet([static_cast<NSAlert*>(panel) window]);
 }
 
 void* wxMessageDialog::ConstructNSAlert()

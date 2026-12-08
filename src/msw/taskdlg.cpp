@@ -574,14 +574,6 @@ void TDPaintGlyphs(HDC hdc, TDPageState& s, HWND hwnd)
             const wxSize size =
                 s.hButton.GetDrawSize(BP_CHECKBOX, CBS_UNCHECKEDNORMAL, hdc);
 
-            int state;
-            if ( press )
-                state = s.isChecked ? CBS_CHECKEDPRESSED : CBS_UNCHECKEDPRESSED;
-            else if ( hot )
-                state = s.isChecked ? CBS_CHECKEDHOT : CBS_UNCHECKEDHOT;
-            else
-                state = s.isChecked ? CBS_CHECKEDNORMAL : CBS_UNCHECKEDNORMAL;
-
             // Erase the entire area because we are not sure exactly where the
             // system-drawn checkbox might be. The text is drawn later.
             ::FillRect(hdc, &el.rect, s.brSecondary);
@@ -593,7 +585,13 @@ void TDPaintGlyphs(HDC hdc, TDPageState& s, HWND hwnd)
             rc.top += ::MulDiv(5, dpi.y, 96);
             rc.right = rc.left + size.x;
             rc.bottom = rc.top + size.y;
-            s.hButton.DrawBackground(hdc, rc, BP_CHECKBOX, state);
+
+            int flags = 0;
+            if ( s.isChecked )
+                flags = wxCONTROL_CHECKED;
+            else if ( hot )
+                flags |= wxCONTROL_CURRENT;
+            wxMSWDarkMode::DrawCheckBox(hdc, rc, flags);
         }
     }
 }

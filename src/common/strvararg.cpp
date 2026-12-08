@@ -231,6 +231,16 @@ public:
                         size = Size_Default;
                 }
 
+                // The format string may be invalid and end in the middle
+                // of a conversion specification, don't continue past its
+                // terminating NUL in this case.
+                if ( !*format )
+                {
+                    if ( size != Size_Default )
+                        CopyFmtChar(*(format - 1));
+                    break;
+                }
+
                 CharType outConv = *format;
                 SizeModifier outSize = size;
 

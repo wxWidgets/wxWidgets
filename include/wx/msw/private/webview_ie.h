@@ -161,11 +161,12 @@ private:
 class wxIEContainer : public wxActiveXContainer
 {
 public:
-    wxIEContainer(wxWindow *parent, REFIID iid, IUnknown *pUnk, DocHostUIHandler* uiHandler = nullptr);
+    wxIEContainer(wxWebView *parent, REFIID iid, IUnknown *pUnk, DocHostUIHandler* uiHandler = nullptr);
     virtual ~wxIEContainer();
     virtual bool QueryClientSiteInterface(REFIID iid, void **_interface, const char *&desc) override;
 private:
     DocHostUIHandler* m_uiHandler;
+    wxCOMPtr<IServiceProvider> m_downloadService;
 };
 
 class DocHostUIHandler : public wxIDocHostUIHandler

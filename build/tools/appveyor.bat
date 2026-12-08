@@ -76,6 +76,10 @@ if "%SHARED%"=="" set SHARED=ON
 if "%CONFIGURATION%"=="" set CONFIGURATION=Release
 echo.%GENERATOR% | findstr /C:"Visual Studio">nul && (
     set CMAKE_LOGGER=%MSBUILD_LOGGER%
+    if "%CMAKE_NATIVE_FLAGS%"=="" set CMAKE_NATIVE_FLAGS=/m:2
+    rem CMake-generated projects do not use /MP, unlike our own ones, so
+    rem enable it via the environment variable read by the compiler.
+    set CL=/MP %CL%
 )
 
 if "%SKIPTESTS%"=="1" (
@@ -109,7 +113,7 @@ if NOT "%SKIPINSTALL%"=="1" (
     echo.
     echo --- Installing
     echo.
-    cmake --build . --config %CONFIGURATION% --target install -- %CMAKE_LOGGER%
+    cmake --build . --config %CONFIGURATION% --target install -- %CMAKE_NATIVE_FLAGS% %CMAKE_LOGGER%
     if ERRORLEVEL 1 goto error
     popd
 

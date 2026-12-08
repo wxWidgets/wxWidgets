@@ -625,19 +625,42 @@ namespace
 void UpdateSizeHintsForAttachedUnknownControl(wxWindow *container,
                                               wxWindow *control)
 {
-    if ( auto* const window = wxGetTopLevelParent(container) )
-    {
-        wxSizer * const sizer = window->GetSizer();
-        if ( sizer )
-        {
-            sizer->SetSizeHints(window);
-            // SetSizeHints() can resize the TLW without immediately laying out
-            // its children, as happens in wxQt, so force the attached control
-            // to take the expanded placeholder size now.
-            window->Layout();
-            control->SetSize(wxRect(container->GetClientSize()));
-        }
-    }
+    wxWindow * const window = wxGetTopLevelParent(container);
+    if ( !window )
+        return;
+
+    wxSizer * const sizer = window->GetSizer();
+    if ( !sizer )
+        return;
+
+    // Client size needed to show everything, including the new control.
+    const wxSize fitting = sizer->ComputeFittingClientSize(window);
+
+    // Raise the existing min size if it's too small for the new contents, but
+    // never lower it and don't set it if the window didn't have it: this is
+    // the application's decision, not ours.
+    const wxSize minOld = window->GetMinClientSize();
+    wxSize minNew = minOld;
+    if ( minNew.x != wxDefaultCoord && minNew.x < fitting.x )
+        minNew.x = fitting.x;
+    if ( minNew.y != wxDefaultCoord && minNew.y < fitting.y )
+        minNew.y = fitting.y;
+    if ( minNew != minOld )
+        window->SetMinClientSize(minNew);
+
+    // Grow the window if it's too small to show the new control, but never
+    // shrink it, as it may have been explicitly sized by the application.
+    const wxSize sizeOld = window->GetClientSize();
+    wxSize sizeNew = sizeOld;
+    sizeNew.IncTo(fitting);
+    if ( sizeNew != sizeOld )
+        window->SetClientSize(sizeNew);
+
+    // SetClientSize() can resize the TLW without immediately laying out
+    // its children, as happens in wxQt, so force the attached control
+    // to take the expanded placeholder size now.
+    window->Layout();
+    control->SetSize(wxRect(container->GetClientSize()));
 }
 
 } // anonymous namespace

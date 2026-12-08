@@ -497,6 +497,19 @@ static void wxgtk_webview_webkit_ready_to_show (WebKitWebView *web_view,
     delete params;
 }
 
+static void
+wxgtk_webview_webkit_download_started(WebKitWebContext*, WebKitDownload* download,
+                                     wxWebViewWebKit* webKitCtrl)
+{
+    // two wxWebView instances can share the same WebKit context:
+    if (webkit_download_get_web_view(download) != webKitCtrl->GetNativeBackend())
+        return;
+
+    const char* uri = webkit_uri_request_get_uri(webkit_download_get_request(download));
+    if (!wxWebViewShouldDownload(*webKitCtrl, wxString::FromUTF8(uri)))
+        webkit_download_cancel(download);
+}
+
 static gboolean
 wxgtk_webview_webkit_decide_policy(WebKitWebView *web_view,
                                    WebKitPolicyDecision *decision,
@@ -1030,6 +1043,8 @@ bool wxWebViewWebKit::Create(wxWindow *parent,
     g_signal_connect(m_web_view, "decide-policy",
                      G_CALLBACK(wxgtk_webview_webkit_decide_policy),
                      this);
+    g_signal_connect(webkit_web_view_get_context(m_web_view), "download-started",
+                     G_CALLBACK(wxgtk_webview_webkit_download_started), this);
 
     g_signal_connect(m_web_view, "load-failed",
                      G_CALLBACK(wxgtk_webview_webkit_load_failed), this);
@@ -1090,6 +1105,7 @@ wxWebViewWebKit::~wxWebViewWebKit()
     if (m_web_view)
     {
         GTKDisconnect(m_web_view);
+        GTKDisconnect(webkit_web_view_get_context(m_web_view));
 
         // The user content manager may outlive this object, so ensure that
         // our script message handlers are not called after its destruction.

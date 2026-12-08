@@ -163,7 +163,7 @@ void wxDirDialog::ModalFinishedCallback(void* panel, int returnCode)
     SetReturnCode(result);
 
     if (GetModality() == wxWindowMode::WindowModal)
-        SendWindowModalDialogEvent ( wxEVT_WINDOW_MODAL_DIALOG_CLOSED  );
+        OSXFinishModalSheet(static_cast<NSOpenPanel*>(panel));
 }
 
 void wxDirDialog::SetTitle(const wxString &title)

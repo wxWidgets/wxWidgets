@@ -287,6 +287,14 @@ static void decomprle(const byte *sptr, byte *dptr, long slen, long dlen)
         }
         else slen = 0;
     }
+
+    else {
+        // 0x80 is the no-op marker of the ByteRun1 scheme: it produces no
+        // output, but it does take up one byte of the source. Account for it
+        // or slen never decreases, the loop never ends and sptr keeps walking
+        // past the end of the source buffer.
+        slen--;
+    }
     }
 }
 
