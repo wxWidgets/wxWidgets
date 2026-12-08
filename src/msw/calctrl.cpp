@@ -526,6 +526,11 @@ void wxCalendarCtrl::MSWSetDarkOrLightMode()
     // and this call sets all colours. In light mode, visual themes are
     // enabled and this call affects MCSC_BACKGROUND only.
     wxMSWDarkMode::CalendarSetColour(m_hWnd);
+
+    // With visual themes disabled, the control is a bit narrower and taller.
+    InvalidateBestSize();
+    // Update any sizer.
+    SendSizeEventToParent();
 }
 
 bool wxCalendarCtrl::MSWHandleMessage(WXLRESULT* result, WXUINT message,
