@@ -44,6 +44,15 @@ void wxDialog::EndWindowModal()
     [GetWXWindow() orderOut:GetWXWindow()];
 }
 
+void wxDialog::OSXFinishModalSheet(WXWindow sheet)
+{
+    // AppKit may leave the sheet visible until its completion handler returns.
+    // Our close handler can show another dialog on the same parent immediately.
+    [sheet orderOut:nil];
+    m_modality = wxWindowMode::Normal;
+    SendWindowModalDialogEvent(wxEVT_WINDOW_MODAL_DIALOG_CLOSED);
+}
+
 bool wxDialog::OSXGetWorksWhenModal()
 {
     bool worksWhenModal = false;
