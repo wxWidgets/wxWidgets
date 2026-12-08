@@ -52,6 +52,8 @@ public:
 #endif
     virtual bool Realize() override;
 
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override;
+
     virtual wxSize GetToolSize() const override;
 
     virtual void SetRows(int nRows) override;

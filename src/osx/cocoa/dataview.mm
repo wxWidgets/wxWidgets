@@ -403,14 +403,38 @@ NSInteger CompareItems(id item1, id item2, void* context)
     return result;
 }
 
-NSTextAlignment ConvertToNativeHorizontalTextAlignment(int alignment)
+// In right-to-left layout, left and right alignment are swapped, as under MSW
+// and GTK: pass rtl=true to get the native alignment for such layout.
+NSTextAlignment ConvertToNativeHorizontalTextAlignment(int alignment, bool rtl = false)
 {
     if (alignment & wxALIGN_CENTER_HORIZONTAL)
         return NSCenterTextAlignment;
-    else if (alignment & wxALIGN_RIGHT)
-        return NSRightTextAlignment;
-    else
-        return NSLeftTextAlignment;
+
+    const bool right = (alignment & wxALIGN_RIGHT) != 0;
+    return right != rtl ? NSRightTextAlignment : NSLeftTextAlignment;
+}
+
+// Return true if the column belongs to a right-to-left control.
+bool IsColumnRTL(const wxDataViewColumn* column)
+{
+    const wxDataViewCtrl* const ctrl = column ? column->GetOwner() : nullptr;
+    return ctrl && ctrl->GetLayoutDirection() == wxLayout_RightToLeft;
+}
+
+// Update the alignment of the column header and cells for the current layout
+// direction of the control.
+void ApplyLayoutDirectionToColumn(wxDataViewColumn* column)
+{
+    NSTableColumn* const nativeColumn = column->GetNativeData()->GetNativeColumnPtr();
+    if ( nativeColumn )
+    {
+        [[nativeColumn headerCell] setAlignment:
+            ConvertToNativeHorizontalTextAlignment(column->GetAlignment(), IsColumnRTL(column))];
+    }
+
+    wxDataViewRenderer* const renderer = column->GetRenderer();
+    if ( renderer && !renderer->IsCustomRenderer() )
+        renderer->OSXUpdateAlignment();
 }
 
 NSTableColumn* CreateNativeColumn(const wxDataViewColumn *column)
@@ -450,7 +474,7 @@ NSTableColumn* CreateNativeColumn(const wxDataViewColumn *column)
 
     // setting the header:
     [[nativeColumn headerCell] setAlignment:
-        ConvertToNativeHorizontalTextAlignment(column->GetAlignment())];
+        ConvertToNativeHorizontalTextAlignment(column->GetAlignment(), IsColumnRTL(column))];
     [[nativeColumn headerCell] setStringValue:
         wxCFStringRef(column->GetTitle()).AsNSString()];
     renderData->ApplyLineBreakMode([nativeColumn headerCell]);
@@ -1395,6 +1419,14 @@ outlineView:(NSOutlineView*)outlineView
             *textFrame  = NSZeroRect;
             wxFAIL_MSG("Unhandled alignment type.");
     }
+
+    // In right-to-left layout the image is on the right of the text, so
+    // mirror both parts within the cell.
+    if ([self userInterfaceLayoutDirection] == NSUserInterfaceLayoutDirectionRightToLeft)
+    {
+        imageFrame->origin.x = NSMinX(cellFrame) + NSMaxX(cellFrame) - NSMaxX(*imageFrame);
+        textFrame->origin.x  = NSMinX(cellFrame) + NSMaxX(cellFrame) - NSMaxX(*textFrame);
+    }
 }
 
 -(void) drawWithFrame:(NSRect)cellFrame inView:(NSView*)controlView
@@ -1459,7 +1491,10 @@ outlineView:(NSOutlineView*)outlineView
     {
         // for unknown reasons the alignment of the text cell is ignored;
         // therefore change the size so that alignment does not influence the
-        // visualization anymore
+        // visualization anymore (keeping the text next to the image, which
+        // is on its right in right-to-left layout)
+        if ([self userInterfaceLayoutDirection] == NSUserInterfaceLayoutDirectionRightToLeft)
+            textFrame.origin.x += textFrame.size.width - [self cellTextSize].width;
         textFrame.size.width = [self cellTextSize].width;
     }
     [super drawWithFrame:textFrame inView:controlView];
@@ -1509,7 +1544,10 @@ outlineView:(NSOutlineView*)outlineView
     {
         // for unknown reasons the alignment of the text cell is ignored;
         // therefore change the size so that alignment does not influence the
-        // visualization anymore
+        // visualization anymore (keeping the text next to the image, which
+        // is on its right in right-to-left layout)
+        if ([self userInterfaceLayoutDirection] == NSUserInterfaceLayoutDirectionRightToLeft)
+            textFrame.origin.x += textFrame.size.width - [self cellTextSize].width;
         textFrame.size.width = [self cellTextSize].width;
     }
 
@@ -1860,6 +1898,10 @@ outlineView:(NSOutlineView*)outlineView
 //
 -(void) outlineViewColumnDidMove:(NSNotification*)notification
 {
+    // the columns are not moved by the user then
+    if ( implementation->IsReorderingNativeColumns() )
+        return;
+
     int const newColumnPosition = [[[notification userInfo] objectForKey:@"NSNewColumn"] intValue];
 
     NSTableColumn*
@@ -2212,6 +2254,35 @@ int wxCocoaDataViewControl::GetColumnPosition(const wxDataViewColumn *columnPtr)
     return [m_OutlineView columnWithIdentifier:[wxDVCNSTableColumn identifierForColumnPointer:columnPtr]];
 }
 
+void wxCocoaDataViewControl::SetLayoutDirection(wxLayoutDirection dir)
+{
+    wxWidgetCocoaImpl::SetLayoutDirection(dir);
+
+    [[m_OutlineView headerView] setUserInterfaceLayoutDirection:
+        dir == wxLayout_RightToLeft ? NSUserInterfaceLayoutDirectionRightToLeft
+                                    : NSUserInterfaceLayoutDirectionLeftToRight];
+
+    wxDataViewCtrl* const ctrl = GetDataViewCtrl();
+    for ( unsigned int n = 0; n < ctrl->GetColumnCount(); ++n )
+        ApplyLayoutDirectionToColumn(ctrl->GetColumnPtr(n));
+
+    // The table view lays out its columns from right to left itself, but it
+    // caches their positions, which it only computes again when the columns
+    // change, so move a column back and forth to make it do it.
+    const NSInteger count = [m_OutlineView numberOfColumns];
+    if ( count > 1 )
+    {
+        m_reorderingNativeColumns = true;
+        [m_OutlineView moveColumn:count - 1 toColumn:0];
+        [m_OutlineView moveColumn:0 toColumn:count - 1];
+        m_reorderingNativeColumns = false;
+    }
+
+    [m_OutlineView tile];
+    [m_OutlineView setNeedsDisplay:YES];
+    [[m_OutlineView headerView] setNeedsDisplay:YES];
+}
+
 bool wxCocoaDataViewControl::InsertColumn(unsigned int pos, wxDataViewColumn* columnPtr)
 {
     // create column and set the native data of the dataview column:
@@ -2230,6 +2301,9 @@ bool wxCocoaDataViewControl::InsertColumn(unsigned int pos, wxDataViewColumn* co
 
     // set columns width now that it can be computed even for autosized columns:
     columnPtr->SetWidth(columnPtr->GetWidthVariable());
+
+    // the column now belongs to the control, so it can use its direction:
+    ApplyLayoutDirectionToColumn(columnPtr);
 
     // done:
     return true;
@@ -2876,7 +2950,25 @@ void wxDataViewRenderer::OSXUpdateAlignment()
 {
     int align = GetEffectiveAlignment();
     NSCell *cell = GetNativeData()->GetColumnCell();
-    [cell setAlignment:ConvertToNativeHorizontalTextAlignment(align)];
+
+    // Let the cells laying out their parts themselves know the direction.
+    const bool rtl = IsColumnRTL(GetOwner());
+    [cell setUserInterfaceLayoutDirection:rtl ? NSUserInterfaceLayoutDirectionRightToLeft
+                                              : NSUserInterfaceLayoutDirectionLeftToRight];
+
+    // In right-to-left layout, the check box of a check box with a label must
+    // be on its right (wxImageTextCell mirrors its image and text itself, so
+    // its alignment must not be swapped, unlike for all the other cells).
+    if ( [cell isKindOfClass:[NSButtonCell class]] )
+    {
+        NSButtonCell* const buttonCell = (NSButtonCell*)cell;
+        const NSCellImagePosition pos = [buttonCell imagePosition];
+        if ( pos == NSImageLeft || pos == NSImageRight )
+            [buttonCell setImagePosition:rtl ? NSImageRight : NSImageLeft];
+    }
+
+    const bool swap = rtl && ![cell isKindOfClass:[wxImageTextCell class]];
+    [cell setAlignment:ConvertToNativeHorizontalTextAlignment(align, swap)];
     if ([cell respondsToSelector:@selector(setWXAlignment:)])
         [(wxTextFieldCell*)cell setWXAlignment:align];
 }
@@ -3851,7 +3943,7 @@ bool wxDataViewColumn::IsSortKey() const
 void wxDataViewColumn::SetAlignment(wxAlignment align)
 {
     m_alignment = align;
-    [[m_NativeDataPtr->GetNativeColumnPtr() headerCell] setAlignment:ConvertToNativeHorizontalTextAlignment(align)];
+    [[m_NativeDataPtr->GetNativeColumnPtr() headerCell] setAlignment:ConvertToNativeHorizontalTextAlignment(align, IsColumnRTL(this))];
     if (m_renderer && !m_renderer->IsCustomRenderer() &&
         (m_renderer->GetAlignment() == wxDVR_DEFAULT_ALIGNMENT))
         m_renderer->OSXUpdateAlignment();

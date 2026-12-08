@@ -95,6 +95,32 @@ extern void wxOSX_controlAction(NSView* self, SEL _cmd, id sender);
 
 @end
 
+namespace
+{
+
+// The circle of a radio button is on the right in right-to-left layout, with
+// its label next to it.
+class wxRadioButtonCocoaImpl : public wxWidgetCocoaImpl
+{
+public:
+    wxRadioButtonCocoaImpl(wxWindowMac* peer, WXWidget w)
+        : wxWidgetCocoaImpl(peer, w)
+    {
+    }
+
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override
+    {
+        wxWidgetCocoaImpl::SetLayoutDirection(dir);
+
+        NSButton* const v = (NSButton*)GetWXWidget();
+        const bool rtl = dir == wxLayout_RightToLeft;
+        [v setImagePosition: rtl ? NSImageRight : NSImageLeft];
+        [v setAlignment: rtl ? NSRightTextAlignment : NSLeftTextAlignment];
+    }
+};
+
+} // anonymous namespace
+
 wxWidgetImplType* wxWidgetImpl::CreateRadioButton( wxWindowMac* wxpeer,
                                     wxWindowMac* WXUNUSED(parent),
                                     wxWindowID WXUNUSED(id),
@@ -116,7 +142,7 @@ wxWidgetImplType* wxWidgetImpl::CreateRadioButton( wxWindowMac* wxpeer,
     if ( ++alternateAction > maxAlternateActions )
         alternateAction = 1;
 
-    wxWidgetCocoaImpl* c = new wxWidgetCocoaImpl( wxpeer, v );
+    wxWidgetCocoaImpl* c = new wxRadioButtonCocoaImpl( wxpeer, v );
     return c;
 }
 

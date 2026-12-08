@@ -63,6 +63,33 @@ namespace
             wxWidgetCocoaImpl::SetLabel(title);
         }
 
+        // The box only positions its title, according to its layout
+        // direction, when the title is set, so set it again.
+        virtual void SetLayoutDirection(wxLayoutDirection dir) override
+        {
+            wxWidgetCocoaImpl::SetLayoutDirection(dir);
+
+            NSBox* const box = GetNSBox();
+            const bool rtl = dir == wxLayout_RightToLeft;
+            id titleCell = [box titleCell];
+            [titleCell setUserInterfaceLayoutDirection:
+                rtl ? NSUserInterfaceLayoutDirectionRightToLeft
+                    : NSUserInterfaceLayoutDirectionLeftToRight];
+            [titleCell setAlignment:rtl ? NSRightTextAlignment : NSLeftTextAlignment];
+
+            const NSTitlePosition pos = [box titlePosition];
+            if ( pos != NSNoTitle )
+            {
+                NSString* const title = [[[box title] copy] autorelease];
+                [box setTitlePosition:NSNoTitle];
+                [box setTitle:@""];
+                [box setTitle:title];
+                [box setTitlePosition:pos];
+            }
+
+            [box setNeedsDisplay:YES];
+        }
+
     private:
         NSBox *GetNSBox() const
         {
