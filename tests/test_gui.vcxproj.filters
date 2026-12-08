@@ -224,6 +224,9 @@
     <ClCompile Include="window\setsize.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="window\rtl_all_widgets.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="misc\settings.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

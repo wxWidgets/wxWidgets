@@ -1044,6 +1044,7 @@
     <ClCompile Include="validators\valnum.cpp" />
     <ClCompile Include="window\clientsize.cpp" />
     <ClCompile Include="window\setsize.cpp" />
+    <ClCompile Include="window\rtl_all_widgets.cpp" />
     <ClCompile Include="xml\xrctest.cpp" />
   </ItemGroup>
   <ItemGroup>
