@@ -3634,16 +3634,88 @@ void wxWidgetCocoaImpl::MirrorPositionInParent()
     wxOSXSetAnchoredRight(m_osxView, wxOSXIsInRTLParent(GetWXPeer()));
 }
 
+namespace
+{
+
+void wxOSXSetInternalViewsDirection(NSView* view, NSUserInterfaceLayoutDirection nsdir)
+{
+    for ( NSView* sub in [view subviews] )
+    {
+        if ( wxWidgetImpl::FindFromWXWidget(sub) )
+            continue;
+
+        [sub setUserInterfaceLayoutDirection:nsdir];
+        wxOSXSetInternalViewsDirection(sub, nsdir);
+    }
+}
+
+} // anonymous namespace
+
 void wxWidgetCocoaImpl::SetLayoutDirection(wxLayoutDirection dir)
 {
     const NSUserInterfaceLayoutDirection nsdir =
         dir == wxLayout_RightToLeft ? NSUserInterfaceLayoutDirectionRightToLeft
                                     : NSUserInterfaceLayoutDirectionLeftToRight;
 
+    // The image of a button with both an image and a label is on its other
+    // side in the other direction, see SetBitmapPosition(). Pop up buttons are
+    // buttons too, but their image position is not set by wx.
+    if ( [m_osxView isKindOfClass:[NSButton class]] &&
+            ![m_osxView isKindOfClass:[NSPopUpButton class]] &&
+                [m_osxView userInterfaceLayoutDirection] != nsdir )
+    {
+        NSButton* const button = (NSButton*)m_osxView;
+        switch ( [button imagePosition] )
+        {
+            case NSImageLeft:
+                [button setImagePosition:NSImageRight];
+                break;
+
+            case NSImageRight:
+                [button setImagePosition:NSImageLeft];
+                break;
+
+            default:
+                break;
+        }
+    }
+
     // This makes the native controls lay out their own parts from right to
     // left (e.g. the box of a check box, the knob of a slider), and puts the
     // vertical scroller of a scroll view on the left.
     [m_osxView setUserInterfaceLayoutDirection:nsdir];
+
+    // Some controls draw (some of) their parts using their cell, e.g. the
+    // stepper of a date picker, so it needs the direction too.
+    if ( [m_osxView respondsToSelector:@selector(cell)] )
+    {
+        id cell = [(id)m_osxView cell];
+        if ( [cell respondsToSelector:@selector(setUserInterfaceLayoutDirection:)] )
+            [cell setUserInterfaceLayoutDirection:nsdir];
+    }
+
+    // And so do the internal views of the native controls made of several
+    // views (e.g. the tabs of a tab view), but not the views of the wx windows
+    // inside it, as their direction is set by their own SetLayoutDirection().
+    wxOSXSetInternalViewsDirection(m_osxView, nsdir);
+
+    // The natural alignment of the title of a pop up button (e.g. wxChoice)
+    // depends on the language of its text and not on the layout direction, so
+    // right-align it explicitly in RTL, and show the items of its menu on the
+    // same side.
+    if ( [m_osxView isKindOfClass:[NSPopUpButton class]] )
+    {
+        NSPopUpButton* const popup = (NSPopUpButton*)m_osxView;
+        [popup setAlignment:dir == wxLayout_RightToLeft ? NSRightTextAlignment
+                                                        : NSNaturalTextAlignment];
+
+        NSMenu* const menu = [popup menu];
+        if ( [menu respondsToSelector:@selector(setUserInterfaceLayoutDirection:)] )
+            [menu setUserInterfaceLayoutDirection:nsdir];
+    }
+
+    [m_osxView setNeedsLayout:YES];
+    [m_osxView setNeedsDisplay:YES];
 
     // A control made of a scroll view (e.g. a list or a multi-line text) has
     // its real control inside, which needs the direction too, as do the
@@ -4204,6 +4276,16 @@ void wxWidgetCocoaImpl::SetBitmapPosition( wxDirection dir )
 {
     if ( [m_osxView respondsToSelector:@selector(setImagePosition:)] )
     {
+        // As under MSW and GTK, the bitmap is on the other side in
+        // right-to-left layout.
+        if ( m_wxPeer->GetLayoutDirection() == wxLayout_RightToLeft )
+        {
+            if ( dir == wxLEFT )
+                dir = wxRIGHT;
+            else if ( dir == wxRIGHT )
+                dir = wxLEFT;
+        }
+
         NSCellImagePosition pos;
         switch ( dir )
         {

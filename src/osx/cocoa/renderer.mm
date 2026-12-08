@@ -813,7 +813,14 @@ void wxRendererMac::DrawMacHeaderCell(wxWindow *win,
 
         ApplyMacControlFlags(win, cell, flags);
 
-        if ( params )
+        // A right-to-left DC mirrors everything drawn into it, including the
+        // native cell, whose label would then be mirror-written. So draw only
+        // the cell background and sort indicator natively in this case, which
+        // are fine mirrored, and the label ourselves below, which puts it on
+        // the right side for the default alignment, as expected.
+        const bool rtl = dc.GetLayoutDirection() == wxLayout_RightToLeft;
+
+        if ( params && !rtl )
         {
             cell.title = wxCFStringRef(params->m_labelText).AsNSString();
             switch( params->m_labelAlignment )
@@ -871,6 +878,18 @@ void wxRendererMac::DrawMacHeaderCell(wxWindow *win,
         NSGraphicsContext.currentContext = formerContext;
 
         CGContextRestoreGState(cgContext);
+
+        if ( rtl && params )
+        {
+            // Leave room for the sort indicator drawn at the (logical) right
+            // end of the cell, which is its left end on screen.
+            wxRect labelRect(rect);
+            if ( sortArrow == wxHDR_SORT_ICON_UP || sortArrow == wxHDR_SORT_ICON_DOWN )
+                labelRect.width -= win->FromDIP(16);
+
+            DrawHeaderButtonContents(win, dc, labelRect, flags & ~wxCONTROL_PRESSED,
+                                     wxHDR_SORT_ICON_NONE, params);
+        }
     }
 }
 #endif
