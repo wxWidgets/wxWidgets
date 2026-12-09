@@ -55,6 +55,23 @@ This consists of two steps:
      argument is wxArtID, the other is XPM file name (w/o extension), e.g.
      ART(wxART_MY_BITMAP, my_bmp)
 
+When SVG support is available, the same art is provided by
+wxDefaultSVGArtProvider in the same file, which uses SVG versions of the XPMs
+stored as C arrays in headers in $(wx)/art/svg (or $(wx)/art/svg/$(toolkit)),
+so you also need to:
+
+  - draw my_bmp.svg, using a square canvas (e.g. 16x16) and keeping the look
+    of the XPM
+  - convert it to a C array called my_bmp_svg_data in $(wx)/art/svg/my_bmp.h
+    with misc/scripts/bin2c.py, e.g.
+    `python misc/scripts/bin2c.py my_bmp.svg > art/svg/my_bmp.h` (with Unix
+    line endings); only the header is stored in the repository
+  - add #include line for the header, e.g.
+    #include "../../art/svg/my_bmp.h"
+  - add ART(...) line to wxDefaultSVGArtProvider::CreateBitmapBundle(). The
+     arguments are wxArtID, the header file name (w/o extension) and the size
+     of the SVG canvas, e.g. ART(wxART_MY_BITMAP, my_bmp, 16)
+
 That's all. The bitmap is now available to wxArtProvider users.
 
 Note: there's no difference between icons and bitmaps, always treat them as
