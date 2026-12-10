@@ -3866,6 +3866,7 @@ bool wxTextCtrl::GetStyle(long position, wxTextAttr& style)
     {
         tabStops.Add( wxRound((double) (pf.rgxTabs[i] & 0xFFFF) * twips2mm * 10.0) );
     }
+    style.SetTabs(tabStops);
 
     if ( changeSel )
     {
