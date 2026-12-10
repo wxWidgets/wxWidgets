@@ -36,6 +36,8 @@
 
 #include "asserthelper.h"
 
+#include <memory>
+
 // ----------------------------------------------------------------------------
 // helper for XXXTextExtent() methods
 // ----------------------------------------------------------------------------
@@ -264,6 +266,31 @@ TEST_CASE("wxGC::GetTextExtent", "[dc][text-extent]")
     CHECK(width > 0.0);
     CHECK(height > 0.0);
 }
+
+#ifdef __WXGTK__
+TEST_CASE("wxGC::LongPartialTextExtents", "[dc][text-extent][partial]")
+{
+    auto* const renderer = wxGraphicsRenderer::GetCairoRenderer();
+    REQUIRE( renderer );
+    std::unique_ptr<wxGraphicsContext> context(renderer->CreateMeasuringContext());
+    REQUIRE( context );
+    const wxFont font(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE));
+    REQUIRE( font.IsOk() );
+    context->SetFont(font, *wxBLACK);
+
+    const wxString text('x', 4096);
+    wxArrayDouble widths;
+    context->GetPartialTextExtents(text, widths);
+    REQUIRE( widths.size() == text.length() );
+
+    for ( size_t length : {size_t(1), size_t(2048), text.length()} )
+    {
+        double width = 0.0;
+        context->GetTextExtent(text.Left(length), &width, nullptr);
+        CHECK( widths[length - 1] == width );
+    }
+}
+#endif // __WXGTK__
 
 #endif // TEST_GC
 
