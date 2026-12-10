@@ -191,19 +191,10 @@ void wxTextWrapper::Wrap(wxWindow *win, const wxString& text, int widthMax)
                 if ( posSpace == 0 )
                 {
                     // No spaces, so can't wrap, output until the end of the word.
-                    posSpace = posEnd;
-                    for ( ;; )
-                    {
-                        if ( ++posSpace == line.length() )
-                        {
-                            // No more spaces at all, output the rest of the line.
-                            DoOutputLine(line);
-                            return;
-                        }
-
-                        if ( IsBreakableWhiteSpace(line[posSpace]) )
-                            break;
-                    }
+                    posSpace = posEnd + 1;
+                    while ( posSpace < line.length() &&
+                            !IsBreakableWhiteSpace(line[posSpace]) )
+                        ++posSpace;
 
                     break;
                 }
@@ -212,8 +203,9 @@ void wxTextWrapper::Wrap(wxWindow *win, const wxString& text, int widthMax)
                     break;
             }
 
-            // Output the part that fits.
             DoOutputLine(line.substr(0, posSpace));
+            if ( posSpace == line.length() )
+                break;
 
             // And redo the layout with the rest.
             line = line.substr(posSpace + 1);
