@@ -261,8 +261,6 @@ void wxStaticTextBase::Wrap(int width)
     if (width == m_currentWrap)
         return;
 
-    m_currentWrap = width;
-
     // Allow for repeated calls to Wrap() with different values by storing the
     // original label, before wrapping it. We also need to preserve the value
     // of the unwrapped label if it's already set because the calls to
@@ -283,6 +281,7 @@ void wxStaticTextBase::Wrap(int width)
     InvalidateBestSize();
 
     m_unwrappedLabel = unwrappedLabel;
+    m_currentWrap = width;
 }
 
 wxSize
@@ -365,6 +364,7 @@ bool wxStaticTextBase::UpdateLabelOrig(const wxString& label)
     // We need to clear the existing unwrapped label as it doesn't correspond
     // to the new value of the actual label any longer.
     m_unwrappedLabel.clear();
+    m_currentWrap = 0;
 
     return true;
 }
