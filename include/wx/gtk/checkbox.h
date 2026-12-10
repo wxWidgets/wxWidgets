@@ -40,6 +40,10 @@ public:
 
     virtual void SetLabel( const wxString& label ) override;
 
+    // wxALIGN_RIGHT is implemented by flipping the GTK layout direction
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override;
+    virtual wxLayoutDirection GetLayoutDirection() const override;
+
     static wxVisualAttributes
     GetClassDefaultAttributes(wxWindowVariant variant = wxWINDOW_VARIANT_NORMAL);
 
