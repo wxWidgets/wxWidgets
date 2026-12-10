@@ -266,7 +266,7 @@ private:
 
 class Frame : public wxFrame {
 public:
-    Frame(bool rtl, bool small)
+    Frame(bool rtl, bool smallVariant)
       : wxFrame(nullptr, wxID_ANY, "RTL: all widgets", wxDefaultPosition, wxSize(1500, 950))
     {
         if ( rtl )
@@ -304,7 +304,7 @@ public:
         top->Add(m_tabs, 1, wxEXPAND);
         m_panel->SetSizer(top);
 
-        if ( small )
+        if ( smallVariant )
         {
             SetVariantRecursively(this, wxWINDOW_VARIANT_SMALL);
 
@@ -945,9 +945,9 @@ private:
 namespace
 {
 
-void RunAllWidgets(bool rtl, bool small)
+void RunAllWidgets(bool rtl, bool smallVariant)
 {
-    Frame *const frame = new Frame(rtl, small);
+    Frame *const frame = new Frame(rtl, smallVariant);
     frame->Show();
 
     wxGUIEventLoop loop;
