@@ -45,8 +45,8 @@ for path in args:
 
         # Create the C header
         text = "/* %s */\n" \
-               "static const unsigned char %s_%s_data[] = {\n" % (
-                    comment, m.group(1), m.group(2))
+               "static const unsigned char %s_%s%s_data[] = {\n" % (
+                    comment, m.group(1), m.group(2), "_z" if compress else "")
 
         i = 0
         for byte in bytes:

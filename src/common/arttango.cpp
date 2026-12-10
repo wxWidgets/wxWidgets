@@ -121,7 +121,7 @@ wxTangoArtProvider::CreateBitmapBundle(const wxArtID& id,
     // (this is especially important if we decide to add more image sizes
     // later).
     #define BITMAP_DATA(name) \
-        name ## _svg_data, sizeof(name ## _svg_data)
+        name ## _svg_z_data, sizeof(name ## _svg_z_data)
 
     static const struct BitmapEntry
     {
