@@ -20,6 +20,7 @@
 #include "listbasetest.h"
 #include "testableframe.h"
 #include "asserthelper.h"
+#include "waitfor.h"
 #include "wx/uiaction.h"
 #include "wx/imaglist.h"
 #include "wx/artprov.h"
@@ -687,6 +688,11 @@ void ListBaseTestCase::HitTestItemRect()
     // pointer, it just uses the position passed to MouseMove() for generating
     // the mouse events, so we can't use the actual mouse position there.
 #ifndef __WXQT__
+    // Elsewhere the pointer is moved asynchronously (at least under MSW), so
+    // wait until it actually gets to its new position.
+    WaitFor("mouse pointer to move",
+            [&]() { return wxGetMousePosition() == posMouse; });
+
     posMouse = wxGetMousePosition();
 #endif
 

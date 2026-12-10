@@ -264,36 +264,21 @@ void wxFileDialog::ShowWindowModal()
 {
     wxNonOwnedWindow* parentWindow = nullptr;
 
-    m_modality = wxWindowMode::WindowModal;
-
     if (GetParent())
         parentWindow = dynamic_cast<wxNonOwnedWindow*>(wxGetTopLevelParent(GetParent()));
 
     wxCHECK_RET(parentWindow, "Window modal display requires parent.");
 
+    m_modality = wxWindowMode::WindowModal;
     NSSavePanel* panel = (NSSavePanel*) CommonShow();
 
-    if ( HasFlag(wxFD_SAVE) )
+    NSWindow* nativeParent = parentWindow->GetWXWindow();
+
+    [panel beginSheetModalForWindow:nativeParent completionHandler:
+     ^(NSModalResponse returnCode)
     {
-        NSWindow* nativeParent = parentWindow->GetWXWindow();
-
-        [panel beginSheetModalForWindow:nativeParent completionHandler:
-         ^(NSModalResponse returnCode)
-        {
-            this->ModalFinishedCallback(panel, returnCode);
-        }];
-    }
-    else
-    {
-        NSWindow* nativeParent = parentWindow->GetWXWindow();
-
-        [panel beginSheetModalForWindow:nativeParent completionHandler:
-         ^(NSModalResponse returnCode)
-        {
-            this->ModalFinishedCallback(panel, returnCode);
-        }];
-    }
-
+        this->ModalFinishedCallback(panel, returnCode);
+    }];
 }
 
 wxWindow* wxFileDialog::GetAccessoryHost()
@@ -657,28 +642,15 @@ int wxFileDialog::ShowModal()
 
     wxMacAutoreleasePool autoreleasepool;
 
-    int returnCode = -1;
-
     // NSOpenPanel is a subclass of NSSavePanel so this is safe
     NSSavePanel* panel = (NSSavePanel*) CommonShow();
 
     OSXBeginModalDialog();
 
-    if ( HasFlag(wxFD_SAVE) )
-    {
-        returnCode = [panel runModal];
-
-        ModalFinishedCallback(panel, returnCode);
-    }
-    else
-    {
-        returnCode = [panel runModal];
-
-        ModalFinishedCallback(panel, returnCode);
-    }
+    int returnCode = [panel runModal];
+    ModalFinishedCallback(panel, returnCode);
 
     OSXEndModalDialog();
-
 
     return GetReturnCode();
 }
@@ -748,10 +720,10 @@ void wxFileDialog::ModalFinishedCallback(void* panel, int returnCode)
     if ( m_isNativeWindowWrapper )
         UnsubclassWin();
 
-    if (GetModality() == wxWindowMode::WindowModal)
-        SendWindowModalDialogEvent ( wxEVT_WINDOW_MODAL_DIALOG_CLOSED  );
-
     [sPanel setAccessoryView:nil];
+
+    if (GetModality() == wxWindowMode::WindowModal)
+        OSXFinishModalSheet(sPanel);
 }
 
 #endif // wxUSE_FILEDLG

@@ -10,6 +10,20 @@
 #ifndef _WX_PRIVATE_WEBVIEW_H_
 #define _WX_PRIVATE_WEBVIEW_H_
 
+#include "wx/webview.h"
+
+inline bool wxWebViewShouldDownload(wxWebView& view, const wxString& url)
+{
+    wxWebViewEvent event(wxEVT_WEBVIEW_DOWNLOAD_REQUESTED, view.GetId(), url, wxString());
+    event.SetEventObject(&view);
+
+    // downloads are forbidden by default:
+    event.Veto();
+
+    view.HandleWindowEvent(event);
+    return event.IsAllowed();
+}
+
 class WXDLLIMPEXP_WEBVIEW wxWebViewConfigurationImpl
 {
 public:

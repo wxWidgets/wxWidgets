@@ -218,7 +218,7 @@ void wxConvAuto::InitFromBOM(wxBOM bomType)
 
 void wxConvAuto::SkipBOM(const char **src, size_t *len) const
 {
-    int ofs;
+    size_t ofs;
     switch ( m_bomType )
     {
         case wxBOM_Unknown:
@@ -247,6 +247,13 @@ void wxConvAuto::SkipBOM(const char **src, size_t *len) const
             wxFAIL_MSG( "unknown BOM type" );
             return;
     }
+
+    // We may be called again with less data than we had when the BOM was
+    // detected, as the BOM is only really consumed once a conversion
+    // succeeds, and the input may not contain all of the BOM bytes any more
+    // in this case, so don't let the remaining length wrap around here.
+    if ( *len != (size_t)-1 && *len < ofs )
+        ofs = *len;
 
     *src += ofs;
     if ( *len != (size_t)-1 )

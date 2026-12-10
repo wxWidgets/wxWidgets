@@ -248,17 +248,71 @@ TEST_CASE("XRC::UnknownControlSizeHints", "[xrc]")
     wxDialog dlg;
     REQUIRE( wxXmlResource::Get()->LoadDialog(&dlg, nullptr, "unknown_dialog") );
 
-    const wxSize sizeBefore = dlg.GetClientSize();
     XrcSizeHintPanel * const panel = new XrcSizeHintPanel(&dlg);
     const wxSize panelMin = panel->GetMinSize();
 
-    REQUIRE( panelMin.x > sizeBefore.x );
-    REQUIRE( wxXmlResource::Get()->AttachUnknownControl("unknown_panel",
-                                                        panel,
-                                                        &dlg) );
+    const auto attach = [&]()
+    {
+        REQUIRE( wxXmlResource::Get()->AttachUnknownControl("unknown_panel",
+                                                            panel,
+                                                            &dlg) );
+    };
 
-    CHECK( dlg.GetClientSize().x >= panelMin.x );
-    CHECK( panel->GetSize().x >= panelMin.x );
+    SECTION("Grow")
+    {
+        const wxSize sizeBefore = dlg.GetClientSize();
+        REQUIRE( panelMin.x > sizeBefore.x );
+
+        attach();
+
+        CHECK( dlg.GetClientSize().x >= panelMin.x );
+        CHECK( dlg.GetMinClientSize().x >= panelMin.x );
+        CHECK( panel->GetSize().x >= panelMin.x );
+    }
+
+    SECTION("NoShrink")
+    {
+        // The dialog explicitly made bigger than needed must not be shrunk.
+        const wxSize sizeBig = 2*panelMin + wxSize(100, 100);
+        dlg.SetClientSize(sizeBig);
+        const wxSize sizeBefore = dlg.GetClientSize();
+        REQUIRE( sizeBefore.x > panelMin.x );
+
+        attach();
+
+        CHECK( dlg.GetClientSize() == sizeBefore );
+        CHECK( dlg.GetMinClientSize().x >= panelMin.x );
+    }
+
+    SECTION("NoMinSize")
+    {
+        // If the dialog doesn't have any min size, it shouldn't get one.
+        dlg.SetMinSize(wxDefaultSize);
+
+        attach();
+
+        CHECK( dlg.GetMinSize() == wxDefaultSize );
+        CHECK( dlg.GetClientSize().x >= panelMin.x );
+    }
+
+    SECTION("KeepLargerMinSize")
+    {
+        // The min size explicitly set by the application and bigger than
+        // needed for the control must be preserved, as well as the size.
+        const wxSize minBig = 2*panelMin + wxSize(100, 100);
+        dlg.SetMinClientSize(minBig);
+        dlg.SetClientSize(minBig + wxSize(100, 100));
+        const wxSize minBefore = dlg.GetMinSize();
+        const wxSize sizeBefore = dlg.GetClientSize();
+
+        attach();
+
+        CHECK( dlg.GetMinSize() == minBefore );
+        CHECK( dlg.GetClientSize() == sizeBefore );
+    }
+
+    // The min size of the control itself must not be affected in any case.
+    CHECK( panel->GetMinSize() == panelMin );
 }
 
 TEST_CASE("XRC::PathWithFragment", "[xrc][uri]")
