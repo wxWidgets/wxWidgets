@@ -3848,8 +3848,8 @@ bool wxTextCtrl::GetStyle(long position, wxTextAttr& style)
     // do format the selection
     (void) ::SendMessage(GetHwnd(), EM_GETPARAFORMAT, 0, (LPARAM) &pf) ;
 
-    style.SetLeftIndent( (int) ((double) pf.dxStartIndent * twips2mm * 10.0), (int) ((double) pf.dxOffset * twips2mm * 10.0) );
-    style.SetRightIndent( (int) ((double) pf.dxRightIndent * twips2mm * 10.0) );
+    style.SetLeftIndent( wxRound((double) pf.dxStartIndent * twips2mm * 10.0), wxRound((double) pf.dxOffset * twips2mm * 10.0) );
+    style.SetRightIndent( wxRound((double) pf.dxRightIndent * twips2mm * 10.0) );
 
     if (pf.wAlignment == PFA_CENTER)
         style.SetAlignment(wxTEXT_ALIGNMENT_CENTRE);
@@ -3864,8 +3864,9 @@ bool wxTextCtrl::GetStyle(long position, wxTextAttr& style)
     size_t i;
     for (i = 0; i < (size_t) pf.cTabCount; i++)
     {
-        tabStops.Add( (int) ((double) (pf.rgxTabs[i] & 0xFFFF) * twips2mm * 10.0) );
+        tabStops.Add( wxRound((double) (pf.rgxTabs[i] & 0xFFFF) * twips2mm * 10.0) );
     }
+    style.SetTabs(tabStops);
 
     if ( changeSel )
     {
