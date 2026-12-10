@@ -58,6 +58,8 @@ public:
                                wxCoord ysrcMask = wxDefaultCoord) override;
 
 protected:
+    virtual void DoSetDeviceClippingRegion(const wxRegion& region) override;
+
     // true if the drawing is mirrored (see SetLayoutDirection())
     bool IsRTL() const { return m_layoutDir == wxLayout_RightToLeft; }
 

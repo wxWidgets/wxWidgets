@@ -205,6 +205,29 @@ wxLayoutDirection wxWindowDCImpl::GetLayoutDirection() const
     return m_layoutDir;
 }
 
+void wxWindowDCImpl::DoSetDeviceClippingRegion(const wxRegion& region)
+{
+    if ( !IsRTL() || !region.IsOk() || region.IsEmpty() )
+    {
+        wxGCDCImpl::DoSetDeviceClippingRegion(region);
+        return;
+    }
+
+    // As under MSW, the device coordinates of a right-to-left DC are mirrored
+    // too, so x is measured from its right edge. wxGCDCImpl sets the region
+    // without any of the context's transformations, the mirroring included,
+    // so mirror the region itself.
+    wxRegion mirrored;
+    for ( wxRegionIterator it(region); it; ++it )
+    {
+        const wxRect r = it.GetRect();
+        mirrored.Union(wxRound(m_mirrorWidth) - r.GetRight() - 1, r.y,
+                       r.width, r.height);
+    }
+
+    wxGCDCImpl::DoSetDeviceClippingRegion(mirrored);
+}
+
 void wxWindowDCImpl::SetGraphicsContext( wxGraphicsContext* ctx )
 {
     // A new context starts unmirrored: mirror it as the old one was.
