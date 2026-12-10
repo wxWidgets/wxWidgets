@@ -2904,6 +2904,8 @@ void wxWidgetCocoaImpl::drawRect(void* rect, WXWidget slf, void *WXUNUSED(_cmd))
             {
                 wxMacCGContextStateSaver saveState(context);
                 wxWindowDC dc(wxpeer);
+                // clearRgn is in the native, unmirrored, coordinates
+                dc.SetLayoutDirection(wxLayout_LeftToRight);
                 dc.SetBackground(wxBrush(wxTransparentColour));
                 dc.SetDeviceClippingRegion(clearRgn);
                 dc.Clear();
