@@ -112,8 +112,6 @@ bool wxCheckBox::Create(wxWindow *parent,
     SetLabel( label );
 
 #ifdef __WXGTK3__
-    // Don't let GTK stretch the button beyond its natural size, otherwise the
-    // clickable area (and the control as GTK sees it) extends far past the label.
     // START/END are relative to the widget's own text direction, which is
     // flipped for wxALIGN_RIGHT, so END is what keeps that one at the same edge.
     gtk_widget_set_halign(m_widgetLabel,
