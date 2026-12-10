@@ -3172,10 +3172,13 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
                     }
 
                     const char* const clusterText = data.data() + clusterStart;
+                    // Use the skip table directly because older GLib versions
+                    // cast away const in g_utf8_next_char().
                     if ( byte_index == clusterStart &&
                          char_index + 1 < num_attrs &&
                          attrs[char_index + 1].is_cursor_position &&
-                         g_utf8_next_char(clusterText) == data.data() + clusterEnd )
+                         g_utf8_skip[static_cast<guchar>(*clusterText)] ==
+                             clusterEnd - clusterStart )
                     {
                         const int left = clusterX + wxMin(clusterWidth, 0);
                         widths.Add(PANGO_PIXELS(left));
