@@ -1092,6 +1092,50 @@ TEST_CASE("MBConv::FromWCharTests", "[mbconv]")
     CHECK( mbuf[6] == '!');
 }
 
+TEST_CASE("MBConv::ToWCharTests", "[mbconv]")
+{
+    // This converter only implements MB2WC() and so exercises the generic
+    // wxMBConv::ToWChar() implementation, unlike the other ones tested here.
+    wxMBConvLibc conv;
+
+    wchar_t wbuf[10];
+
+    // test that the trailing NUL added by MB2WC() internally doesn't overwrite
+    // the character just after the end of the output buffer
+    wmemset(wbuf, L'!', WXSIZEOF(wbuf));
+    CHECK( conv.ToWChar(wbuf, 0, "a", 1) == wxCONV_FAILED );
+    CHECK( wbuf[0] == L'!' );
+
+    wmemset(wbuf, L'!', WXSIZEOF(wbuf));
+    CHECK( conv.ToWChar(wbuf, 1, "a", 1) == 1 );
+    CHECK( wbuf[0] == L'a' );
+    CHECK( wbuf[1] == L'!' );
+
+    wmemset(wbuf, L'!', WXSIZEOF(wbuf));
+    CHECK( conv.ToWChar(wbuf, 2, "ab", 2) == 2 );
+    CHECK( wbuf[0] == L'a' );
+    CHECK( wbuf[1] == L'b' );
+    CHECK( wbuf[2] == L'!' );
+
+    // here the NUL is part of the input and so is counted in the output
+    wmemset(wbuf, L'!', WXSIZEOF(wbuf));
+    CHECK( conv.ToWChar(wbuf, 2, "a", 2) == 2 );
+    CHECK( wbuf[0] == L'a' );
+    CHECK( wbuf[1] == L'\0' );
+    CHECK( wbuf[2] == L'!' );
+
+    // test text with embedded NUL-character and srcLen specified
+    wmemset(wbuf, L'!', WXSIZEOF(wbuf));
+    CHECK( conv.ToWChar(wbuf, 2, "a\0b", 3) == wxCONV_FAILED );
+
+    wmemset(wbuf, L'!', WXSIZEOF(wbuf));
+    CHECK( conv.ToWChar(wbuf, 3, "a\0b", 3) == 3 );
+    CHECK( wbuf[0] == L'a' );
+    CHECK( wbuf[1] == L'\0' );
+    CHECK( wbuf[2] == L'b' );
+    CHECK( wbuf[3] == L'!' );
+}
+
 TEST_CASE("MBConv::NonBMPCharTests", "[mbconv]")
 {
     // U+1F363 (UTF-16: D83C DF63, UTF-8: F0 9F 8D A3) sushi (emoji)
