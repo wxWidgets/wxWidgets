@@ -50,8 +50,15 @@ public:
         if ( ms_usingSharedBuffer )
             return DoCreateBuffer(dc, size);
 
+        // A right-to-left DC is mirrored about the width of its bitmap, so
+        // the buffer for it must be exactly as wide as the area drawn, as
+        // otherwise the drawing would end up outside the part of the buffer
+        // which is blitted to the window.
+        const bool exactWidth = dc && dc->GetLayoutDirection() == wxLayout_RightToLeft;
+
         if ( !ms_buffer ||
                 !ms_buffer->GetLogicalSize().IsAtLeast(size) ||
+                (exactWidth && ms_buffer->GetLogicalSize().x != size.x) ||
                 (dc && dc->GetContentScaleFactor() != ms_buffer->GetScaleFactor()) )
         {
             delete ms_buffer;

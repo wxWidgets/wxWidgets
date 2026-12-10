@@ -122,6 +122,8 @@ public :
     virtual void        GetPosition( int &x, int &y ) const override;
     virtual void        GetSize( int &width, int &height ) const override;
     virtual void        SetControlSize( wxWindowVariant variant ) override;
+    virtual void        SetLayoutDirection( wxLayoutDirection dir ) override;
+    virtual void        MirrorPositionInParent() override;
 
     virtual void        GetLayoutInset(int &left , int &top , int &right, int &bottom) const override;
     virtual void        InvalidateLayoutInset() const override;
@@ -456,6 +458,16 @@ public:
     @end
 
     @interface wxNSBox : NSBox
+    {
+    }
+
+    @end
+
+    // The scroll view of the native controls that have one (e.g. wxListBox,
+    // multi-line wxTextCtrl, wxDataViewCtrl): in right-to-left layout it puts
+    // its parts on the other side, e.g. the vertical scroller on the left, as
+    // NSScrollView doesn't do it on its own.
+    @interface wxNSScrollView : NSScrollView
     {
     }
 

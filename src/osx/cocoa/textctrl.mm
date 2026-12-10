@@ -352,7 +352,7 @@ NSView* wxMacEditHelper::ms_viewCurrentlyEdited = nil;
 
 @end
 
-@interface wxNSTextScrollView : NSScrollView
+@interface wxNSTextScrollView : wxNSScrollView
 {
 }
 @end
@@ -1505,21 +1505,27 @@ wxSize wxNSTextViewControl::GetBestSize() const
     return size;
 }
 
+// The native alignment of the text, from the window's style: as under MSW,
+// left and right are swapped in right-to-left, so the text (left aligned by
+// default) starts at the right.
+static NSTextAlignment wxOSXGetTextJustification(const wxWindowMac* win)
+{
+    const bool rtl = win->GetLayoutDirection() == wxLayout_RightToLeft;
+
+    if ( win->HasFlag(wxTE_RIGHT) )
+        return rtl ? NSLeftTextAlignment : NSRightTextAlignment;
+    else if ( win->HasFlag(wxTE_CENTRE) )
+        return NSCenterTextAlignment;
+    else // wxTE_LEFT == 0
+        return rtl ? NSRightTextAlignment : NSLeftTextAlignment;
+}
+
 void wxNSTextViewControl::SetJustification()
 {
     if ( !m_textView )
         return;
 
-    NSTextAlignment align;
-
-    if ( m_wxPeer->HasFlag(wxTE_RIGHT) )
-        align = NSRightTextAlignment;
-    else if ( m_wxPeer->HasFlag(wxTE_CENTRE) )
-        align = NSCenterTextAlignment;
-    else // wxTE_LEFT == 0
-        align = NSLeftTextAlignment;
-
-    [m_textView setAlignment:align];
+    [m_textView setAlignment:wxOSXGetTextJustification(m_wxPeer)];
 }
 
 // wxNSTextFieldControl
@@ -1824,16 +1830,7 @@ void wxNSTextFieldControl::SetJustification()
     if ( !m_textField )
         return;
 
-    NSTextAlignment align;
-
-    if ( m_wxPeer->HasFlag(wxTE_RIGHT) )
-        align = NSRightTextAlignment;
-    else if ( m_wxPeer->HasFlag(wxTE_CENTRE) )
-        align = NSCenterTextAlignment;
-    else // wxTE_LEFT == 0
-        align = NSLeftTextAlignment;
-
-    [m_textField setAlignment:align];
+    [m_textField setAlignment:wxOSXGetTextJustification(m_wxPeer)];
 }
 
 wxSize wxNSTextFieldControl::GetBestSize() const

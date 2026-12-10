@@ -224,7 +224,7 @@ public:
         wxTabViewController* controller = [slf delegate];
         [slf setDelegate:nil];
         if ( value > 0 )
-            [slf selectTabViewItemAtIndex:(value-1)];
+            [slf selectTabViewItemAtIndex:ConvertTabIndex(value-1)];
         [slf setDelegate:controller];
     }
 
@@ -235,47 +235,93 @@ public:
         if ( selectedItem == nil )
             return 0;
         else
-            return [slf indexOfTabViewItem:selectedItem]+1;
+            return ConvertTabIndex([slf indexOfTabViewItem:selectedItem])+1;
     }
 
     void SetupTabs( const wxNotebook& notebook) override
     {
         wxNSTabView* slf = (wxNSTabView*) m_osxView;
-        int cocoacount = [slf numberOfTabViewItems ];
         // avoid 'changed' events when setting the tab programmatically
         wxTabViewController* controller = [slf delegate];
         [slf setDelegate:nil];
 
-        // Update the existing pages in case their label or image changed.
+        // Each page keeps its tab view item: changing the view of an existing
+        // item, and notably of the selected one, doesn't update the view shown
+        // by the tab view. So find the item of each page, or make a new one,
+        // in the native order, which is the reverse one in right-to-left
+        // layout (see ConvertTabIndex()).
         const int maximum = notebook.GetPageCount();
-        for ( int i = 0; i < wxMin(maximum, cocoacount); ++i )
+        const bool rtl = GetWXPeer()->GetLayoutDirection() == wxLayout_RightToLeft;
+        NSArray* const oldItems = [slf tabViewItems];
+        NSTabViewItem* const selectedItem = [slf selectedTabViewItem];
+        NSMutableArray* const items = [NSMutableArray arrayWithCapacity:maximum];
+        for ( int n = 0; n < maximum; ++n )
         {
-            SetupTabItem(notebook, i,
-                         [(wxNSTabView*) m_osxView tabViewItemAtIndex:i]);
+            const int page = rtl ? maximum - 1 - n : n;
+            NSView* const view = notebook.GetPage(page)->GetHandle();
 
-        }
-
-        // Next also add new pages or delete the no more existing ones.
-        if ( maximum > cocoacount )
-        {
-            for ( int i = cocoacount ; i < maximum ; ++i )
+            NSTabViewItem* item = nil;
+            for ( NSTabViewItem* oldItem in oldItems )
             {
-                NSTabViewItem* item = [[WXCTabViewImageItem alloc] init];
-                SetupTabItem(notebook, i, item);
-
-                [slf addTabViewItem:item];
-                [item release];
+                if ( [oldItem view] == view )
+                {
+                    item = oldItem;
+                    break;
+                }
             }
+
+            if ( !item )
+                item = [[[WXCTabViewImageItem alloc] init] autorelease];
+
+            SetupTabItem(notebook, page, item);
+            [items addObject:item];
         }
-        else if ( maximum < cocoacount )
+
+        // Remove the items of the pages that don't exist any more...
+        for ( NSTabViewItem* oldItem in [[oldItems copy] autorelease] )
         {
-            for ( int i = cocoacount -1 ; i >= maximum ; --i )
-            {
-                NSTabViewItem* item = [(wxNSTabView*) m_osxView tabViewItemAtIndex:i];
+            if ( ![items containsObject:oldItem] )
+                [slf removeTabViewItem:oldItem];
+        }
+
+        // ... and put all the others at their place.
+        for ( int n = 0; n < maximum; ++n )
+        {
+            NSTabViewItem* const item = [items objectAtIndex:n];
+            if ( n < [slf numberOfTabViewItems] && [slf tabViewItemAtIndex:n] == item )
+                continue;
+
+            if ( [slf indexOfTabViewItem:item] != NSNotFound )
                 [slf removeTabViewItem:item];
-            }
+
+            [slf insertTabViewItem:item atIndex:n];
         }
+
+        // Inserting and removing items may change the selected one, but the
+        // selected page must stay the same, as when appending pages in
+        // left-to-right layout (wx changes the selection itself if needed).
+        if ( selectedItem && [items containsObject:selectedItem] &&
+                [slf selectedTabViewItem] != selectedItem )
+            [slf selectTabViewItem:selectedItem];
+
         [slf setDelegate:controller];
+    }
+
+    // The native tab view doesn't lay out its tabs from right to left itself,
+    // so they're put in the reverse order in it in right-to-left layout.
+    void SetLayoutDirection(wxLayoutDirection dir) override
+    {
+        wxWidgetCocoaImpl::SetLayoutDirection(dir);
+
+        wxNotebook* const notebook = wxDynamicCast(GetWXPeer(), wxNotebook);
+        if ( notebook && notebook->GetPageCount() )
+        {
+            SetupTabs(*notebook);
+
+            const int sel = notebook->GetSelection();
+            if ( sel != wxNOT_FOUND )
+                SetValue(sel + 1);
+        }
     }
 
     int TabHitTest(const wxPoint & pt, long* flags) override
@@ -292,7 +338,7 @@ public:
             if ( flags )
                 *flags = wxBK_HITTEST_NOWHERE;
         } else {
-            retval = [slf indexOfTabViewItem:hitItem];
+            retval = ConvertTabIndex([slf indexOfTabViewItem:hitItem]);
             if ( flags )
                 *flags = wxBK_HITTEST_ONLABEL;
         }
@@ -301,6 +347,18 @@ public:
     }
 
 private:
+    // Convert between the index of a page and of its native tab view item,
+    // which are in the reverse order in right-to-left layout. As this
+    // conversion is its own inverse, it is used in both directions.
+    int ConvertTabIndex(int index) const
+    {
+        if ( index < 0 ||
+                GetWXPeer()->GetLayoutDirection() != wxLayout_RightToLeft )
+            return index;
+
+        return [(wxNSTabView*) m_osxView numberOfTabViewItems] - 1 - index;
+    }
+
     void SetupTabItem(const wxNotebook& notebook, int i, NSTabViewItem* item)
     {
         wxNotebookPage* page = notebook.GetPage(i);

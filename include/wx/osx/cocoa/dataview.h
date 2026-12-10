@@ -475,6 +475,9 @@ public:
     virtual bool InsertColumn(unsigned int pos, wxDataViewColumn* columnPtr) override;
     virtual void FitColumnWidthToContent(unsigned int pos) override;
 
+    // layout direction (inherited from wxWidgetCocoaImpl)
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override;
+
     // item related methods (inherited from wxDataViewWidgetImpl)
     virtual bool Add(const wxDataViewItem& parent, const wxDataViewItem& item) override;
     virtual bool Add(const wxDataViewItem& parent,
@@ -539,6 +542,9 @@ public:
     // Cocoa-specific helpers
     id GetItemAtRow(int row) const;
 
+    // Return true while the native columns are being moved internally.
+    bool IsReorderingNativeColumns() const { return m_reorderingNativeColumns; }
+
     virtual void SetFont(const wxFont& font) override;
 
     virtual void keyEvent(WX_NSEvent event, WXWidget slf, void* _cmd) override;
@@ -560,6 +566,10 @@ private:
 
     // True while collapsing a hidden item, see Collapse().
     bool m_changingHiddenItem = false;
+
+    // True while moving the native columns internally, see
+    // SetLayoutDirection().
+    bool m_reorderingNativeColumns = false;
 };
 
 #endif // _WX_DATAVIEWCTRL_COCOOA_H_

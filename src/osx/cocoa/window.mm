@@ -651,6 +651,13 @@ wxSetupCoordinates(NSView* view, wxCoord &x, wxCoord &y, NSEvent* nsEvent)
     x = locationInViewWX.x;
     y = locationInViewWX.y;
 
+    // In a right-to-left window, x is measured from the right, as its drawing
+    // is mirrored (within the view, see wxWindowDCImpl).
+    wxWidgetImpl* const impl = wxWidgetImpl::FindFromWXWidget(view);
+    wxWindowMac* const win = impl ? impl->GetWXPeer() : nullptr;
+    if ( win && win->GetLayoutDirection() == wxLayout_RightToLeft )
+        x = (wxCoord)NSWidth([view bounds]) - x;
+
 }
 
 void wxWidgetCocoaImpl::SetupCoordinates(wxCoord &x, wxCoord &y, NSEvent* nsEvent)
@@ -2897,6 +2904,8 @@ void wxWidgetCocoaImpl::drawRect(void* rect, WXWidget slf, void *WXUNUSED(_cmd))
             {
                 wxMacCGContextStateSaver saveState(context);
                 wxWindowDC dc(wxpeer);
+                // clearRgn is in the native, unmirrored, coordinates
+                dc.SetLayoutDirection(wxLayout_LeftToRight);
                 dc.SetBackground(wxBrush(wxTransparentColour));
                 dc.SetDeviceClippingRegion(clearRgn);
                 dc.Clear();
@@ -3551,6 +3560,181 @@ void wxWidgetCocoaImpl::ScrollRect( const wxRect *WXUNUSED(rect), int WXUNUSED(d
 #endif
 }
 
+// ----------------------------------------------------------------------------
+// right-to-left layout
+// ----------------------------------------------------------------------------
+
+@implementation wxNSScrollView
+
+- (void)tile
+{
+    [super tile];
+
+    // NSScrollView lays out its parts (the clip view showing the content,
+    // the scrollers, and the header of a table) from left to right whatever
+    // its direction: in right-to-left, mirror them all within its bounds,
+    // which puts the vertical scroller on the left and the content beside it.
+    if ( [self userInterfaceLayoutDirection] == NSUserInterfaceLayoutDirectionRightToLeft )
+    {
+        const NSRect bounds = [self bounds];
+        for ( NSView* part in [self subviews] )
+        {
+            NSRect frame = [part frame];
+            frame.origin.x = NSMinX(bounds) + NSMaxX(bounds) - NSMaxX(frame);
+            [part setFrame:frame];
+        }
+    }
+}
+
+@end
+
+// The children of a right-to-left window are placed mirrored within their
+// native parent: the program's x, measured from the left, is measured from the
+// right instead. Top-level windows are never mirrored, as their position is on
+// the screen.
+static bool wxOSXIsInRTLParent(wxWindowMac* peer)
+{
+    if ( !peer || peer->IsTopLevel() )
+        return false;
+
+    const wxWindowMac* const parent = peer->GetParent();
+    return parent && parent->GetLayoutDirection() == wxLayout_RightToLeft;
+}
+
+// Mirror a frame horizontally within the bounds of its superview.
+static NSRect wxOSXMirrorFrame(NSView* superview, NSRect frame)
+{
+    const NSRect bounds = [superview bounds];
+    frame.origin.x = NSMinX(bounds) + NSMaxX(bounds) - NSMaxX(frame);
+    return frame;
+}
+
+// In a right-to-left parent, a child keeps its distance from the right edge
+// when the parent is resized, just as it otherwise keeps it from the left.
+static void wxOSXSetAnchoredRight(NSView* view, bool right)
+{
+    NSUInteger mask = [view autoresizingMask];
+    if ( right )
+        mask = (mask & ~NSViewMaxXMargin) | NSViewMinXMargin;
+    else
+        mask &= ~NSViewMinXMargin;
+    [view setAutoresizingMask:mask];
+}
+
+void wxWidgetCocoaImpl::MirrorPositionInParent()
+{
+    NSView* const superview = [m_osxView superview];
+    if ( !superview )
+        return;
+
+    NSRect frame = [m_osxView frame];
+    [superview setNeedsDisplayInRect:frame];
+    frame = wxOSXMirrorFrame(superview, frame);
+    [m_osxView setFrame:frame];
+    [superview setNeedsDisplayInRect:frame];
+
+    wxOSXSetAnchoredRight(m_osxView, wxOSXIsInRTLParent(GetWXPeer()));
+}
+
+namespace
+{
+
+void wxOSXSetInternalViewsDirection(NSView* view, NSUserInterfaceLayoutDirection nsdir)
+{
+    for ( NSView* sub in [view subviews] )
+    {
+        if ( wxWidgetImpl::FindFromWXWidget(sub) )
+            continue;
+
+        [sub setUserInterfaceLayoutDirection:nsdir];
+        wxOSXSetInternalViewsDirection(sub, nsdir);
+    }
+}
+
+} // anonymous namespace
+
+void wxWidgetCocoaImpl::SetLayoutDirection(wxLayoutDirection dir)
+{
+    const NSUserInterfaceLayoutDirection nsdir =
+        dir == wxLayout_RightToLeft ? NSUserInterfaceLayoutDirectionRightToLeft
+                                    : NSUserInterfaceLayoutDirectionLeftToRight;
+
+    // The image of a button with both an image and a label is on its other
+    // side in the other direction, see SetBitmapPosition(). Pop up buttons are
+    // buttons too, but their image position is not set by wx.
+    if ( [m_osxView isKindOfClass:[NSButton class]] &&
+            ![m_osxView isKindOfClass:[NSPopUpButton class]] &&
+                [m_osxView userInterfaceLayoutDirection] != nsdir )
+    {
+        NSButton* const button = (NSButton*)m_osxView;
+        switch ( [button imagePosition] )
+        {
+            case NSImageLeft:
+                [button setImagePosition:NSImageRight];
+                break;
+
+            case NSImageRight:
+                [button setImagePosition:NSImageLeft];
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    // This makes the native controls lay out their own parts from right to
+    // left (e.g. the box of a check box, the knob of a slider), and puts the
+    // vertical scroller of a scroll view on the left.
+    [m_osxView setUserInterfaceLayoutDirection:nsdir];
+
+    // Some controls draw (some of) their parts using their cell, e.g. the
+    // stepper of a date picker, so it needs the direction too.
+    if ( [m_osxView respondsToSelector:@selector(cell)] )
+    {
+        id cell = [(id)m_osxView cell];
+        if ( [cell respondsToSelector:@selector(setUserInterfaceLayoutDirection:)] )
+            [cell setUserInterfaceLayoutDirection:nsdir];
+    }
+
+    // And so do the internal views of the native controls made of several
+    // views (e.g. the tabs of a tab view), but not the views of the wx windows
+    // inside it, as their direction is set by their own SetLayoutDirection().
+    wxOSXSetInternalViewsDirection(m_osxView, nsdir);
+
+    // The natural alignment of the title of a pop up button (e.g. wxChoice)
+    // depends on the language of its text and not on the layout direction, so
+    // right-align it explicitly in RTL, and show the items of its menu on the
+    // same side.
+    if ( [m_osxView isKindOfClass:[NSPopUpButton class]] )
+    {
+        NSPopUpButton* const popup = (NSPopUpButton*)m_osxView;
+        [popup setAlignment:dir == wxLayout_RightToLeft ? NSRightTextAlignment
+                                                        : NSNaturalTextAlignment];
+
+        NSMenu* const menu = [popup menu];
+        if ( [menu respondsToSelector:@selector(setUserInterfaceLayoutDirection:)] )
+            [menu setUserInterfaceLayoutDirection:nsdir];
+    }
+
+    [m_osxView setNeedsLayout:YES];
+    [m_osxView setNeedsDisplay:YES];
+
+    // A control made of a scroll view (e.g. a list or a multi-line text) has
+    // its real control inside, which needs the direction too, as do the
+    // parts of the scroll view itself.
+    if ( [m_osxView isKindOfClass:[NSScrollView class]] )
+    {
+        NSScrollView* const sv = (NSScrollView*)m_osxView;
+        [[sv contentView] setUserInterfaceLayoutDirection:nsdir];
+        [[sv documentView] setUserInterfaceLayoutDirection:nsdir];
+        [[sv verticalScroller] setUserInterfaceLayoutDirection:nsdir];
+        [[sv horizontalScroller] setUserInterfaceLayoutDirection:nsdir];
+
+        // a wxNSScrollView then puts its parts on the other side
+        [sv tile];
+    }
+}
+
 void wxWidgetCocoaImpl::Move(int x, int y, int width, int height)
 {
     wxWindowMac* parent = GetWXPeer()->GetParent();
@@ -3566,15 +3750,26 @@ void wxWidgetCocoaImpl::Move(int x, int y, int width, int height)
             y -= cy;
         }
     }
-    [[m_osxView superview] setNeedsDisplayInRect:[m_osxView frame]];
-    NSRect r = wxToNSRect( [m_osxView superview], wxRect(x,y,width, height) );
+    NSView* const superview = [m_osxView superview];
+    [superview setNeedsDisplayInRect:[m_osxView frame]];
+    NSRect r = wxToNSRect( superview, wxRect(x,y,width, height) );
+    const bool rtl = superview && wxOSXIsInRTLParent(GetWXPeer());
+    if ( rtl )
+        r = wxOSXMirrorFrame(superview, r);
     [m_osxView setFrame:r];
-    [[m_osxView superview] setNeedsDisplayInRect:r];
+    [superview setNeedsDisplayInRect:r];
+
+    if ( superview )
+        wxOSXSetAnchoredRight(m_osxView, rtl);
 }
 
 void wxWidgetCocoaImpl::GetPosition( int &x, int &y ) const
 {
-    wxRect r = wxFromNSRect( [m_osxView superview], [m_osxView frame] );
+    NSView* const superview = [m_osxView superview];
+    NSRect frame = [m_osxView frame];
+    if ( superview && wxOSXIsInRTLParent(GetWXPeer()) )
+        frame = wxOSXMirrorFrame(superview, frame);
+    wxRect r = wxFromNSRect( superview, frame );
     x = r.GetLeft();
     y = r.GetTop();
 
@@ -4083,6 +4278,16 @@ void wxWidgetCocoaImpl::SetBitmapPosition( wxDirection dir )
 {
     if ( [m_osxView respondsToSelector:@selector(setImagePosition:)] )
     {
+        // As under MSW and GTK, the bitmap is on the other side in
+        // right-to-left layout.
+        if ( m_wxPeer->GetLayoutDirection() == wxLayout_RightToLeft )
+        {
+            if ( dir == wxLEFT )
+                dir = wxRIGHT;
+            else if ( dir == wxRIGHT )
+                dir = wxLEFT;
+        }
+
         NSCellImagePosition pos;
         switch ( dir )
         {

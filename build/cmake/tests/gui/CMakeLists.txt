@@ -131,6 +131,7 @@ set(TEST_GUI_SRC
     validators/valtext.cpp
     window/clientsize.cpp
     window/setsize.cpp
+    window/rtl_all_widgets.cpp
     xml/xrctest.cpp
 
     testprec.h

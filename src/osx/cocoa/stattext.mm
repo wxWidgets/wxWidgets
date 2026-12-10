@@ -111,15 +111,33 @@ public:
     }
 #endif // wxUSE_MARKUP
 
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override
+    {
+        wxWidgetCocoaImpl::SetLayoutDirection(dir);
+
+        // Apply the alignment for the new direction to the current label
+        NSCell* cell = [(wxNSStaticTextView *)GetWXWidget() cell];
+        NSMutableAttributedString *
+            attrstring = [[cell attributedStringValue] mutableCopy];
+        DoSetAttrString(attrstring);
+        [attrstring release];
+    }
+
 private:
     void DoSetAttrString(NSMutableAttributedString *attrstring)
     {
         NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle alloc] init];
         [paragraphStyle setLineBreakMode:m_lineBreak];
+
+        // As under MSW and GTK, left and right alignment are swapped in
+        // right-to-left layout, so that the default alignment is to the right.
+        const bool rtl = GetWXPeer()->GetLayoutDirection() == wxLayout_RightToLeft;
         int style = GetWXPeer()->GetWindowStyleFlag();
         if (style & wxALIGN_CENTER_HORIZONTAL)
             [paragraphStyle setAlignment: NSCenterTextAlignment];
         else if (style & wxALIGN_RIGHT)
+            [paragraphStyle setAlignment: rtl ? NSLeftTextAlignment : NSRightTextAlignment];
+        else if (rtl)
             [paragraphStyle setAlignment: NSRightTextAlignment];
 
         [attrstring addAttribute:NSParagraphStyleAttributeName
