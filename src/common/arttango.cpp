@@ -29,6 +29,7 @@
 #include "wx/artprov.h"
 
 #include "wx/mstream.h"
+#include "wx/zstream.h"
 
 // ----------------------------------------------------------------------------
 // image data
@@ -120,7 +121,7 @@ wxTangoArtProvider::CreateBitmapBundle(const wxArtID& id,
     // (this is especially important if we decide to add more image sizes
     // later).
     #define BITMAP_DATA(name) \
-        name ## _svg_data, sizeof(name ## _svg_data)
+        name ## _svg_z_data, sizeof(name ## _svg_z_data)
 
     static const struct BitmapEntry
     {
@@ -218,7 +219,11 @@ wxTangoArtProvider::CreateBitmapBundle(const wxArtID& id,
             else
                 sizeDef = wxSize(24, 24);
         }
-        return wxBitmapBundle::FromSVG(entry.data, entry.len, sizeDef);
+        // The data is compressed to reduce the size of the library, see
+        // misc/scripts/bin2c.py, so decompress it before using it.
+        wxMemoryInputStream compressed(entry.data, entry.len);
+        wxZlibInputStream svg(compressed, wxZLIB_ZLIB);
+        return wxBitmapBundle::FromSVG(svg, sizeDef);
     }
 
 #else // !wxHAS_SVG
