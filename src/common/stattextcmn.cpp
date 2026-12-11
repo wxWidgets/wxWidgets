@@ -325,7 +325,10 @@ void wxStaticTextBase::SetWindowStyleFlag(long style)
         // And unwrap the label in this case.
         if ( m_currentWrap )
         {
-            SetLabel(m_unwrappedLabel);
+            // Don't pass m_unwrappedLabel itself to SetLabel() because it is
+            // reset by it, see the similar comment in Wrap().
+            const wxString unwrappedLabel = m_unwrappedLabel;
+            SetLabel(unwrappedLabel);
             m_unwrappedLabel.clear();
             m_currentWrap = 0;
         }
