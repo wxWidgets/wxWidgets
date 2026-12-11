@@ -34,7 +34,17 @@
 #include "wx/image.h"
 #include "wx/metafile.h"
 
+#if defined(TEST_GC) && defined(__WXGTK__) && wxUSE_CAIRO
+    #include "wx/fontutil.h"
+    #include "wx/gtk/private/wrapgtk.h"
+    #include "wx/gtk/private/object.h"
+
+    #include <pango/pangocairo.h>
+#endif
+
 #include "asserthelper.h"
+
+#include <memory>
 
 // ----------------------------------------------------------------------------
 // helper for XXXTextExtent() methods
@@ -264,6 +274,48 @@ TEST_CASE("wxGC::GetTextExtent", "[dc][text-extent]")
     CHECK(width > 0.0);
     CHECK(height > 0.0);
 }
+
+#if defined(__WXGTK__) && wxUSE_CAIRO
+TEST_CASE("wxGC::PartialTextExtents", "[dc][text-extent][partial]")
+{
+    auto* const renderer = wxGraphicsRenderer::GetCairoRenderer();
+    REQUIRE( renderer );
+    std::unique_ptr<wxGraphicsContext> context(renderer->CreateMeasuringContext());
+    REQUIRE( context );
+    wxFont font(wxFontInfo(10).FaceName("Noto Sans"));
+    REQUIRE( font.IsOk() );
+    context->SetFont(font, *wxBLACK);
+
+    wxString text;
+    for ( int i = 0; i < 640; ++i )
+        text += "office ";
+
+    wxArrayDouble widths;
+    context->GetPartialTextExtents(text, widths);
+    REQUIRE( widths.size() == text.length() );
+
+    // Use the same Cairo context and font scaling as wxGTK.
+    wxGtkObject<PangoLayout> layout(pango_cairo_create_layout(
+        static_cast<cairo_t*>(context->GetNativeContext())));
+#if defined(__WXGTK3__) && !defined(__WIN32__)
+    if ( GdkScreen* const screen = gdk_screen_get_default() )
+        font = font.Scaled(float(gdk_screen_get_resolution(screen) / 96.0));
+#endif
+    pango_layout_set_font_description(layout, font.GetNativeFontInfo()->description);
+    const wxCharBuffer data = text.utf8_str();
+    const int length = static_cast<int>(data.length());
+    pango_layout_set_text(layout, data, length);
+
+    // Check the carets within the first ligature and the end of the run.
+    for ( int index : {1, 2, 3, 4, length} )
+    {
+        PangoRectangle rect;
+        pango_layout_index_to_pos(layout, index, &rect);
+        CAPTURE( index );
+        CHECK( widths[index - 1] == PANGO_PIXELS(rect.x + wxMin(rect.width, 0)) );
+    }
+}
+#endif // __WXGTK__ && wxUSE_CAIRO
 
 #endif // TEST_GC
 
