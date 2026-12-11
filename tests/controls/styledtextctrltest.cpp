@@ -18,6 +18,8 @@
 
 #ifndef WX_PRECOMP
     #include "wx/app.h"
+    #include "wx/frame.h"
+    #include "wx/menu.h"
 #endif // WX_PRECOMP
 
 #include "wx/platinfo.h"
@@ -25,6 +27,10 @@
 #include "wx/uiaction.h"
 
 #include "wx/private/textinput.h"
+
+#ifdef __WXMSW__
+    #include "wx/msw/wrapwin.h"
+#endif
 
 #ifdef __WXOSX_COCOA__
     #include <objc/message.h>
@@ -66,6 +72,92 @@ TEST_CASE("wxStyledTextCtrl::GetCurLine", "[wxStyledTextCtrl]")
     CHECK( std::string(stc->GetCurLineRaw(&pos)) == "Last" );
     CHECK( pos == 3 );
 }
+
+#ifdef __WXMSW__
+
+namespace
+{
+
+// Frame counting the keyboard menu activation requests it receives instead of
+// entering the menu loop.
+class KeyMenuCounterFrame : public wxFrame
+{
+public:
+    KeyMenuCounterFrame()
+        : wxFrame(nullptr, wxID_ANY, "wxStyledTextCtrl test")
+    {
+        wxMenu* const menu = new wxMenu;
+        menu->Append(wxID_EXIT);
+
+        wxMenuBar* const menuBar = new wxMenuBar;
+        menuBar->Append(menu, "&File");
+        SetMenuBar(menuBar);
+    }
+
+    virtual WXLRESULT
+    MSWWindowProc(WXUINT msg, WXWPARAM wParam, WXLPARAM lParam) override
+    {
+        if ( msg == WM_SYSCOMMAND && (wParam & 0xfff0) == SC_KEYMENU )
+        {
+            m_count++;
+            return 0;
+        }
+
+        return wxFrame::MSWWindowProc(msg, wParam, lParam);
+    }
+
+    int GetCount() const { return m_count; }
+
+private:
+    int m_count = 0;
+};
+
+} // anonymous namespace
+
+// Pressing and releasing Alt on its own must activate the menu bar, which
+// DefWindowProc() only does if it gets both WM_SYSKEYDOWN and WM_SYSKEYUP.
+TEST_CASE("wxStyledTextCtrl::AltActivatesMenu", "[wxStyledTextCtrl]")
+{
+    std::unique_ptr<KeyMenuCounterFrame> frame(new KeyMenuCounterFrame);
+    wxStyledTextCtrl* const stc = new wxStyledTextCtrl(frame.get(), wxID_ANY);
+    frame->Show();
+    stc->SetFocus();
+
+    const HWND hwnd = stc->GetHWND();
+
+    // The key data of the messages: a repeat count of 1, the scan code and
+    // the given flags in the high word.
+    const auto keyData = [](WORD scanCode, WORD flags)
+    {
+        return MAKELPARAM(1, scanCode | flags);
+    };
+
+    SECTION("Alt")
+    {
+        // The scan code of the left Alt key, with the context code set for
+        // both messages, as Alt is down, and the previous state and the
+        // transition flags set for the release.
+        ::SendMessage(hwnd, WM_SYSKEYDOWN, VK_MENU,
+                      keyData(0x38, KF_ALTDOWN));
+        ::SendMessage(hwnd, WM_SYSKEYUP, VK_MENU,
+                      keyData(0x38, KF_ALTDOWN | KF_REPEAT | KF_UP));
+
+        CHECK( frame->GetCount() == 1 );
+    }
+
+    SECTION("F10")
+    {
+        // F10 has always worked: check it to show that the test does detect
+        // the menu bar activation.
+        ::SendMessage(hwnd, WM_SYSKEYDOWN, VK_F10, keyData(0x44, 0));
+        ::SendMessage(hwnd, WM_SYSKEYUP, VK_F10,
+                      keyData(0x44, KF_REPEAT | KF_UP));
+
+        CHECK( frame->GetCount() == 1 );
+    }
+}
+
+#endif // __WXMSW__
 
 #if defined(__WXOSX_COCOA__) || defined(__WXMSW__) || defined(__WXGTK__)
 
