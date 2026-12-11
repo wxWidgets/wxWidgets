@@ -220,9 +220,34 @@ wxMBConv::ToWChar(wchar_t *dst, size_t dstLen,
             if ( dstWritten > dstLen )
                 return wxCONV_FAILED;
 
+            // MB2WC() always NUL-terminates its output and so writes one
+            // wchar_t more than the number of characters it converts: if we
+            // haven't accounted for this NUL in dstWritten above, letting it
+            // write directly to dst would overwrite the wchar_t just after
+            // the end of the output buffer, so use a temporary buffer in this
+            // case (as FromWChar() does too)
+            wxWCharBuffer dstBuf;
+            wchar_t *dstTmp;
+            if ( srcEnd && dstWritten == dstLen )
+            {
+                dstBuf = wxWCharBuffer(lenChunk);
+                dstTmp = dstBuf.data();
+            }
+            else
+            {
+                dstTmp = dst;
+            }
+
             // +1 is for trailing NUL
-            if ( MB2WC(dst, src, lenChunk + 1) == wxCONV_FAILED )
+            if ( MB2WC(dstTmp, src, lenChunk + 1) == wxCONV_FAILED )
                 return wxCONV_FAILED;
+
+            if ( dstTmp != dst )
+            {
+                // copy everything but the terminating NUL into the real
+                // output buffer
+                memcpy(dst, dstTmp, lenChunk*sizeof(wchar_t));
+            }
 
             dst += lenChunk;
             if ( !srcEnd )
