@@ -9,6 +9,7 @@
 
 #include "testprec.h"
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <utility>
@@ -29,6 +30,10 @@
 #ifdef __WXOSX_COCOA__
     #include <objc/message.h>
     #include <objc/runtime.h>
+#endif
+
+#ifdef __WXMSW__
+    #include "wx/msw/private.h"
 #endif
 
 #include "testwindow.h"
@@ -254,6 +259,93 @@ TEST_CASE("wxStyledTextCtrl::Bidirectional", "[wxStyledTextCtrl][rtl]")
 }
 
 #endif // __WXMSW__ && wxUSE_GRAPHICS_DIRECT2D
+
+#ifdef __WXMSW__
+
+namespace
+{
+
+// Scintilla notification codes, from Scintilla.h, which is not public.
+constexpr unsigned SCN_UPDATEUI = 2007;
+constexpr unsigned SCN_MODIFIED = 2008;
+
+// Window recording the codes of WM_NOTIFY messages sent by the given child.
+class NotifyRecorderWindow : public wxWindow
+{
+public:
+    explicit NotifyRecorderWindow(wxWindow* parent)
+        : wxWindow(parent, wxID_ANY)
+    {
+    }
+
+    void SetSource(wxWindow* source) { m_source = source; }
+
+    virtual WXLRESULT
+    MSWWindowProc(WXUINT msg, WXWPARAM wParam, WXLPARAM lParam) override
+    {
+        if ( msg == WM_NOTIFY && m_source )
+        {
+            const NMHDR* const hdr = reinterpret_cast<NMHDR*>(lParam);
+            if ( hdr->hwndFrom == GetHwndOf(m_source) )
+            {
+                CHECK( hdr->idFrom ==
+                        static_cast<UINT_PTR>(m_source->GetId()) );
+                CHECK( wParam == hdr->idFrom );
+
+                m_codes.push_back(hdr->code);
+            }
+        }
+
+        return wxWindow::MSWWindowProc(msg, wParam, lParam);
+    }
+
+    int GetCount(unsigned code) const
+    {
+        return static_cast<int>(std::count(m_codes.begin(), m_codes.end(), code));
+    }
+
+private:
+    wxWindow* m_source = nullptr;
+    std::vector<unsigned> m_codes;
+};
+
+} // anonymous namespace
+
+TEST_CASE("wxStyledTextCtrl::NotifyParent", "[wxStyledTextCtrl]")
+{
+    const std::unique_ptr<NotifyRecorderWindow>
+        parent(new NotifyRecorderWindow(wxTheApp->GetTopWindow()));
+
+    parent->SetSize(parent->FromDIP(wxSize(200, 100)));
+
+    wxStyledTextCtrl* const stc = new wxStyledTextCtrl(parent.get(), wxID_ANY,
+                                                       wxDefaultPosition,
+                                                       parent->GetClientSize());
+    parent->SetSource(stc);
+
+    int modifiedEvents = 0;
+    stc->Bind(wxEVT_STC_MODIFIED,
+              [&modifiedEvents](wxStyledTextEvent&) { modifiedEvents++; });
+
+    int updateUIEvents = 0;
+    stc->Bind(wxEVT_STC_UPDATEUI,
+              [&updateUIEvents](wxStyledTextEvent&) { updateUIEvents++; });
+
+    // Like native Scintilla, the control must notify its parent about the
+    // changes using WM_NOTIFY, while still generating the wx events once.
+    stc->AppendText("Hello");
+    CHECK( modifiedEvents > 0 );
+    CHECK( parent->GetCount(SCN_MODIFIED) == modifiedEvents );
+
+    // The same is true for the caret movements, which are notified about
+    // when the control is updated.
+    stc->GotoPos(2);
+    stc->Update();
+    CHECK( updateUIEvents > 0 );
+    CHECK( parent->GetCount(SCN_UPDATEUI) == updateUIEvents );
+}
+
+#endif // __WXMSW__
 
 #ifdef wxHAS_TEXT_INPUT_CLIENT
 
