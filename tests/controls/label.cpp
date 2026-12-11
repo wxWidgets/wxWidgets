@@ -134,14 +134,13 @@ TEST_CASE("wxControl::Label", "[wxControl][label]")
     }
 }
 
-TEST_CASE("wxStaticText::Wrap", "[wxStaticText][label][wrap]")
+namespace
 {
-    const auto st = make_unique<wxStaticText>(wxTheApp->GetTopWindow(),
-                                              wxID_ANY, "word word",
-                                              wxDefaultPosition,
-                                              wxDefaultSize,
-                                              wxST_WRAP);
 
+// Test wrapping the given control, which must have "word word" label and
+// wxST_WRAP style initially.
+void DoTestWrap(wxStaticTextBase* st)
+{
     // Use the width allowing to fit a single word, but not two of them, on
     // each line, so that every word ends up on its own line.
     const int width = 3*st->GetTextExtent("word").x / 2;
@@ -180,6 +179,32 @@ TEST_CASE("wxStaticText::Wrap", "[wxStaticText][label][wrap]")
         st->SetLabel("new label");
         st->SetWindowStyleFlag(st->GetWindowStyleFlag() & ~wxST_WRAP);
         CHECK( st->GetLabel() == "new label" );
+    }
+}
+
+} // anonymous namespace
+
+TEST_CASE("wxStaticText::Wrap", "[wxStaticText][label][wrap]")
+{
+    SECTION("wxStaticText")
+    {
+        const auto st = make_unique<wxStaticText>(wxTheApp->GetTopWindow(),
+                                                  wxID_ANY, "word word",
+                                                  wxDefaultPosition,
+                                                  wxDefaultSize,
+                                                  wxST_WRAP);
+        DoTestWrap(st.get());
+    }
+
+    SECTION("wxGenericStaticText")
+    {
+        const auto gst =
+            make_unique<wxGenericStaticText>(wxTheApp->GetTopWindow(),
+                                             wxID_ANY, "word word",
+                                             wxDefaultPosition,
+                                             wxDefaultSize,
+                                             wxST_WRAP);
+        DoTestWrap(gst.get());
     }
 }
 

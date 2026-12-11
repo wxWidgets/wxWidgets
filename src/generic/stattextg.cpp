@@ -109,6 +109,11 @@ wxSize wxGenericStaticText::DoGetBestClientSize() const
 
 void wxGenericStaticText::SetLabel(const wxString& label)
 {
+    // Don't return early if the label doesn't change, unlike in the native
+    // implementations, as we still need to reset the markup below, but do call
+    // this function to reset the wrapping state if it does.
+    UpdateLabelOrig(label);
+
     wxControl::SetLabel(label);
     WXSetVisibleLabel(GetEllipsizedLabel());
 
