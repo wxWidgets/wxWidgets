@@ -1772,8 +1772,16 @@ int  ScintillaWX::DoKeyDown(const wxKeyEvent& evt, bool* consumed)
 
     if (key)
         return rv;
-    else
-        return 1;
+
+#ifdef __WXMSW__
+    // Let DefWindowProc() get Alt pressed on its own: when Alt is released, it
+    // activates the menu bar only if it got the key down message too. Native
+    // Scintilla passes it on in the same way.
+    if (evt.GetKeyCode() == WXK_ALT)
+        return 0;
+#endif // __WXMSW__
+
+    return 1;
 }
 
 
