@@ -316,6 +316,12 @@ private:
     // ScintillaWin
     HWND MainHWND() const noexcept;
 
+    // Standard edit control messages
+    UINT CodePageOfDocument() const noexcept;
+    sptr_t GetTextLength();
+    sptr_t GetText(uptr_t wParam, sptr_t lParam);
+    sptr_t EditMessage(unsigned int iMessage, uptr_t wParam, sptr_t lParam);
+
     // DBCS
     void ImeStartComposition();
     void ImeEndComposition();

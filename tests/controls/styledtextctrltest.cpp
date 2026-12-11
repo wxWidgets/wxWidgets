@@ -11,6 +11,7 @@
 
 #include <map>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -29,6 +30,11 @@
 #ifdef __WXOSX_COCOA__
     #include <objc/message.h>
     #include <objc/runtime.h>
+#endif
+
+#ifdef __WXMSW__
+    #include "wx/msw/wrapwin.h"
+    #include <richedit.h>
 #endif
 
 #include "testwindow.h"
@@ -814,6 +820,103 @@ TEST_CASE("wxStyledTextCtrl::PositionToXY", "[wxStyledTextCtrl]")
               {0, 5} });
     }
 }
+
+#ifdef __WXMSW__
+
+// Screen readers read the windows of "Scintilla" class, which is used by
+// wxStyledTextCtrl under MSW, using the standard edit control messages, so
+// check that they are answered as native Scintilla does.
+TEST_CASE("wxStyledTextCtrl::EditMessages", "[wxStyledTextCtrl][msw]")
+{
+    const std::unique_ptr<wxStyledTextCtrl>
+        stc(new wxStyledTextCtrl(wxTheApp->GetTopWindow(), wxID_ANY));
+    const HWND hwnd = stc->GetHWND();
+
+    // The second line contains a character taking 2 bytes in UTF-8 and the
+    // third one a character outside of the BMP taking 4 bytes in UTF-8 and 2
+    // UTF-16 code units: positions are in bytes, but the text is in UTF-16.
+    const wxString text =
+        wxString::FromUTF8("abc\nd\xc3\xa9" "f\n\xf0\x9f\x98\x80z");
+    stc->SetText(text);
+    const std::wstring textW = text.ToStdWstring();
+    REQUIRE( textW.length() == 11 );
+
+    CHECK( ::SendMessage(hwnd, WM_GETTEXTLENGTH, 0, 0) == 11 );
+
+    wchar_t buf[64];
+    CHECK( ::SendMessage(hwnd, WM_GETTEXT, WXSIZEOF(buf), (LPARAM)buf) == 11 );
+    CHECK( std::wstring(buf) == textW );
+
+    // The text is truncated to fit the buffer, even in the middle of a
+    // surrogate pair.
+    CHECK( ::SendMessage(hwnd, WM_GETTEXT, 7, (LPARAM)buf) == 6 );
+    CHECK( std::wstring(buf) == textW.substr(0, 6) );
+    CHECK( ::SendMessage(hwnd, WM_GETTEXT, 10, (LPARAM)buf) == 9 );
+    CHECK( std::wstring(buf) == textW.substr(0, 9) );
+    CHECK( ::SendMessage(hwnd, WM_GETTEXT, 0, (LPARAM)buf) == 0 );
+
+    CHECK( ::SendMessage(hwnd, EM_GETLINECOUNT, 0, 0) == 3 );
+    CHECK( ::SendMessage(hwnd, EM_LINEINDEX, 0, 0) == 0 );
+    CHECK( ::SendMessage(hwnd, EM_LINEINDEX, 1, 0) == 4 );
+    CHECK( ::SendMessage(hwnd, EM_LINEINDEX, 2, 0) == 9 );
+    CHECK( ::SendMessage(hwnd, EM_LINEFROMCHAR, 7, 0) == 1 );
+    CHECK( ::SendMessage(hwnd, EM_LINEFROMCHAR, 9, 0) == 2 );
+    CHECK( ::SendMessage(hwnd, EM_EXLINEFROMCHAR, 0, 13) == 2 );
+
+    stc->SetSelection(5, 7);
+
+    DWORD start = 0,
+          end = 0;
+    CHECK( ::SendMessage(hwnd, EM_GETSEL, (WPARAM)&start, (LPARAM)&end)
+            == MAKELRESULT(5, 7) );
+    CHECK( start == 5 );
+    CHECK( end == 7 );
+
+    CHARRANGE cr = { 0, 0 };
+    ::SendMessage(hwnd, EM_EXGETSEL, 0, (LPARAM)&cr);
+    CHECK( cr.cpMin == 5 );
+    CHECK( cr.cpMax == 7 );
+
+    // The line containing the start of the selection is used by default.
+    CHECK( ::SendMessage(hwnd, EM_LINEFROMCHAR, (WPARAM)-1, 0) == 1 );
+    CHECK( ::SendMessage(hwnd, EM_LINEINDEX, (WPARAM)-1, 0) == 4 );
+
+    char textA[64];
+    ::SendMessage(hwnd, EM_GETSELTEXT, 0, (LPARAM)textA);
+    CHECK( std::string(textA) == "\xc3\xa9" );
+
+    TEXTRANGEA tr;
+    tr.chrg.cpMin = 9;
+    tr.chrg.cpMax = 14;
+    tr.lpstrText = textA;
+    CHECK( ::SendMessage(hwnd, EM_GETTEXTRANGE, 0, (LPARAM)&tr) == 5 );
+    CHECK( std::string(textA) == "\xf0\x9f\x98\x80z" );
+
+    ::SendMessage(hwnd, EM_SETSEL, 0, 3);
+    CHECK( stc->GetSelectionStart() == 0 );
+    CHECK( stc->GetSelectionEnd() == 3 );
+
+    ::SendMessage(hwnd, EM_SETSEL, 0, -1);
+    CHECK( stc->GetSelectionStart() == 0 );
+    CHECK( stc->GetSelectionEnd() == 14 );
+
+    ::SendMessage(hwnd, EM_SETSEL, (WPARAM)-1, 2);
+    CHECK( stc->GetSelectionStart() == 2 );
+    CHECK( stc->GetSelectionEnd() == 2 );
+
+    cr.cpMin = 4;
+    cr.cpMax = 8;
+    CHECK( ::SendMessage(hwnd, EM_EXSETSEL, 0, (LPARAM)&cr) == 1 );
+    CHECK( stc->GetSelectionStart() == 4 );
+    CHECK( stc->GetSelectionEnd() == 8 );
+
+    // WM_SETTEXT still sets the window title, which is used as the label.
+    stc->SetLabel("label");
+    CHECK( stc->GetLabel() == "label" );
+    CHECK( stc->GetText() == text );
+}
+
+#endif // __WXMSW__
 
 #endif // wxUSE_STC
 

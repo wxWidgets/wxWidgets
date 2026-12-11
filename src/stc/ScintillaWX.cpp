@@ -44,6 +44,8 @@
 #ifdef __WXMSW__
     #include "wx/msw/private.h" // GetHwndOf()
     #include "wx/msw/private/imm.h"
+
+    #include <richedit.h> // EM_EXGETSEL, CHARRANGE
 #endif
 #ifdef __WXGTK__
     #include <gdk/gdk.h>
@@ -799,6 +801,46 @@ void ScintillaWX::FineTickerCancel(TickReason reason) {
 
 //----------------------------------------------------------------------
 
+#ifdef __WXMSW__
+
+namespace {
+
+// Translate message IDs from WM_* and EM_* to SCI_* to partly emulate the
+// Windows edit control, as native Scintilla does.
+//
+// This is copied from SciMessageFromEM() in ScintillaWin.cxx, which is not
+// used by wxSTC, except for:
+//  - WM_SETTEXT, which wxWindow::SetLabel() uses to set the window title and
+//    whose text is UTF-16 and not the UTF-8 expected by SCI_SETTEXT.
+//  - EM_FORMATRANGE, as SCI_FORMATRANGE takes a wxDC and not a HDC in wxSTC.
+unsigned int SciMessageFromEM(unsigned int iMessage) noexcept {
+    switch (iMessage) {
+    case EM_CANPASTE: return SCI_CANPASTE;
+    case EM_CANUNDO: return SCI_CANUNDO;
+    case EM_EMPTYUNDOBUFFER: return SCI_EMPTYUNDOBUFFER;
+    case EM_FINDTEXTEX: return SCI_FINDTEXT;
+    case EM_GETFIRSTVISIBLELINE: return SCI_GETFIRSTVISIBLELINE;
+    case EM_GETLINECOUNT: return SCI_GETLINECOUNT;
+    case EM_GETSELTEXT: return SCI_GETSELTEXT;
+    case EM_GETTEXTRANGE: return SCI_GETTEXTRANGE;
+    case EM_HIDESELECTION: return SCI_HIDESELECTION;
+    case EM_LINEINDEX: return SCI_POSITIONFROMLINE;
+    case EM_LINESCROLL: return SCI_LINESCROLL;
+    case EM_REPLACESEL: return SCI_REPLACESEL;
+    case EM_SCROLLCARET: return SCI_SCROLLCARET;
+    case EM_SETREADONLY: return SCI_SETREADONLY;
+    case WM_CLEAR: return SCI_CLEAR;
+    case WM_COPY: return SCI_COPY;
+    case WM_CUT: return SCI_CUT;
+    case WM_PASTE: return SCI_PASTE;
+    case WM_UNDO: return SCI_UNDO;
+    }
+    return iMessage;
+}
+
+}
+
+#endif // __WXMSW__
 
 sptr_t ScintillaWX::DefWndProc(unsigned int iMessage, uptr_t wParam, sptr_t lParam) {
 #ifdef __WXMSW__
@@ -812,6 +854,10 @@ sptr_t ScintillaWX::DefWndProc(unsigned int iMessage, uptr_t wParam, sptr_t lPar
 }
 
 sptr_t ScintillaWX::WndProc(unsigned int iMessage, uptr_t wParam, sptr_t lParam) {
+#ifdef __WXMSW__
+    iMessage = SciMessageFromEM(iMessage);
+#endif
+
     switch (iMessage) {
 #if defined(__WXMSW__) && wxUSE_GRAPHICS_DIRECT2D
         case SCI_SETTECHNOLOGY:
@@ -946,6 +992,23 @@ sptr_t ScintillaWX::WndProc(unsigned int iMessage, uptr_t wParam, sptr_t lParam)
         case WM_IME_SETCONTEXT:
             // These events are forwarded here for future inline IME implementation
             break;
+
+        // Answer the standard edit control messages as native Scintilla
+        // does, as screen readers use them to read the window with the
+        // "Scintilla" class.
+        case WM_GETTEXTLENGTH:
+            return GetTextLength();
+
+        case WM_GETTEXT:
+            return GetText(wParam, lParam);
+
+        case EM_LINEFROMCHAR:
+        case EM_EXLINEFROMCHAR:
+        case EM_GETSEL:
+        case EM_EXGETSEL:
+        case EM_SETSEL:
+        case EM_EXSETSEL:
+            return EditMessage(iMessage, wParam, lParam);
 #endif
 
         case SCI_SETLEXER:
@@ -1974,10 +2037,166 @@ POINT POINTFromPoint(Point pt) noexcept {
     return ret;
 }
 
+// Copied from ScintillaWin.cxx.
+UINT CodePageFromCharSet(DWORD characterSet, UINT documentCodePage) noexcept {
+    if (documentCodePage == SC_CP_UTF8) {
+        return SC_CP_UTF8;
+    }
+    switch (characterSet) {
+    case SC_CHARSET_ANSI: return 1252;
+    case SC_CHARSET_DEFAULT: return documentCodePage ? documentCodePage : 1252;
+    case SC_CHARSET_BALTIC: return 1257;
+    case SC_CHARSET_CHINESEBIG5: return 950;
+    case SC_CHARSET_EASTEUROPE: return 1250;
+    case SC_CHARSET_GB2312: return 936;
+    case SC_CHARSET_GREEK: return 1253;
+    case SC_CHARSET_HANGUL: return 949;
+    case SC_CHARSET_MAC: return 10000;
+    case SC_CHARSET_OEM: return 437;
+    case SC_CHARSET_RUSSIAN: return 1251;
+    case SC_CHARSET_SHIFTJIS: return 932;
+    case SC_CHARSET_TURKISH: return 1254;
+    case SC_CHARSET_JOHAB: return 1361;
+    case SC_CHARSET_HEBREW: return 1255;
+    case SC_CHARSET_ARABIC: return 1256;
+    case SC_CHARSET_VIETNAMESE: return 1258;
+    case SC_CHARSET_THAI: return 874;
+    case SC_CHARSET_8859_15: return 28605;
+    // Not supported
+    case SC_CHARSET_CYRILLIC: return documentCodePage;
+    case SC_CHARSET_SYMBOL: return documentCodePage;
+    }
+    return documentCodePage;
+}
+
 }
 
 HWND ScintillaWX::MainHWND() const noexcept {
     return static_cast<HWND>(wMain.GetID());
+}
+
+UINT ScintillaWX::CodePageOfDocument() const noexcept {
+    return CodePageFromCharSet(vs.styles[STYLE_DEFAULT].characterSet, pdoc->dbcsCodePage);
+}
+
+// WM_GETTEXTLENGTH and WM_GETTEXT handlers, based on the functions with the
+// same names in ScintillaWin.cxx: both count the text in UTF-16 code units,
+// converting it from the document code page if it isn't UTF-8 (which, as in
+// the later Scintilla versions, is also done when counting it).
+//
+// Unlike ScintillaWin, convert the text to a separate string and copy as much
+// of it as fits into the caller's buffer, as converting it into the buffer
+// directly fails if the buffer ends in the middle of a surrogate pair or of a
+// DBCS character.
+sptr_t ScintillaWX::GetTextLength() {
+    if (pdoc->dbcsCodePage == 0 || IsUnicodeMode()) {
+        return pdoc->CountUTF16(0, pdoc->Length());
+    }
+    const std::string docBytes = RangeText(0, pdoc->Length());
+    return ::MultiByteToWideChar(CodePageOfDocument(), 0, docBytes.data(),
+                                 static_cast<int>(docBytes.length()), nullptr, 0);
+}
+
+sptr_t ScintillaWX::GetText(uptr_t wParam, sptr_t lParam) {
+    if (lParam == 0) {
+        return GetTextLength();
+    }
+    if (wParam == 0) {
+        return 0;
+    }
+    wchar_t *ptr = static_cast<wchar_t *>(PtrFromSPtr(lParam));
+    const size_t lengthWanted = wParam - 1;
+    std::wstring text;
+    if (IsUnicodeMode()) {
+        Sci::Position sizeRequestedRange =
+            pdoc->GetRelativePositionUTF16(0, static_cast<Sci::Position>(lengthWanted));
+        if (sizeRequestedRange < 0) {
+            // Requested more text than there is in the document.
+            sizeRequestedRange = pdoc->Length();
+        }
+        const std::string docBytes = RangeText(0, sizeRequestedRange);
+        text.resize(UTF16Length(docBytes));
+        text.resize(UTF16FromUTF8(docBytes, &text[0], text.length()));
+    } else {
+        // Convert to Unicode using the current Scintilla code page
+        const std::string docBytes = RangeText(0, pdoc->Length());
+        const UINT cpSrc = CodePageOfDocument();
+        const int lengthDoc = static_cast<int>(docBytes.length());
+        text.resize(::MultiByteToWideChar(cpSrc, 0, docBytes.data(), lengthDoc, nullptr, 0));
+        if (!text.empty()) {
+            ::MultiByteToWideChar(cpSrc, 0, docBytes.data(), lengthDoc,
+                                  &text[0], static_cast<int>(text.length()));
+        }
+    }
+    const size_t uLen = std::min(text.length(), lengthWanted);
+    wmemcpy(ptr, text.data(), uLen);
+    ptr[uLen] = L'\0';
+    return uLen;
+}
+
+// Copied from ScintillaWin::EditMessage() in ScintillaWin.cxx: like there,
+// all positions are byte positions in the document.
+sptr_t ScintillaWX::EditMessage(unsigned int iMessage, uptr_t wParam, sptr_t lParam) {
+    switch (iMessage) {
+
+    case EM_LINEFROMCHAR:
+        if (static_cast<Sci::Position>(wParam) < 0) {
+            wParam = SelectionStart().Position();
+        }
+        return pdoc->LineFromPosition(wParam);
+
+    case EM_EXLINEFROMCHAR:
+        return pdoc->LineFromPosition(lParam);
+
+    case EM_GETSEL:
+        if (wParam) {
+            *reinterpret_cast<DWORD *>(wParam) = static_cast<DWORD>(SelectionStart().Position());
+        }
+        if (lParam) {
+            *reinterpret_cast<DWORD *>(lParam) = static_cast<DWORD>(SelectionEnd().Position());
+        }
+        return MAKELRESULT(SelectionStart().Position(), SelectionEnd().Position());
+
+    case EM_EXGETSEL: {
+            if (lParam == 0) {
+                return 0;
+            }
+            CHARRANGE *pCR = reinterpret_cast<CHARRANGE *>(lParam);
+            pCR->cpMin = static_cast<LONG>(SelectionStart().Position());
+            pCR->cpMax = static_cast<LONG>(SelectionEnd().Position());
+        }
+        break;
+
+    case EM_SETSEL: {
+            Sci::Position nStart = wParam;
+            Sci::Position nEnd = lParam;
+            if (nStart == 0 && nEnd == -1) {
+                nEnd = pdoc->Length();
+            }
+            if (nStart == -1) {
+                nStart = nEnd;  // Remove selection
+            }
+            SetSelection(nEnd, nStart);
+            EnsureCaretVisible();
+        }
+        break;
+
+    case EM_EXSETSEL: {
+            if (lParam == 0) {
+                return 0;
+            }
+            const CHARRANGE *pCR = reinterpret_cast<const CHARRANGE *>(lParam);
+            sel.selType = Selection::selStream;
+            if (pCR->cpMin == 0 && pCR->cpMax == -1) {
+                SetSelection(pCR->cpMin, pdoc->Length());
+            } else {
+                SetSelection(pCR->cpMin, pCR->cpMax);
+            }
+            EnsureCaretVisible();
+            return pdoc->LineFromPosition(SelectionStart().Position());
+        }
+    }
+    return 0;
 }
 
 /**
