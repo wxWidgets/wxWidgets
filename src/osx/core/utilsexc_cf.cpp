@@ -10,6 +10,7 @@
 // Notes:       This code comes from src/osx/carbon/utilsexc.cpp,1.11
 /////////////////////////////////////////////////////////////////////////////
 
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 #ifndef WX_PRECOMP
     #include "wx/log.h"

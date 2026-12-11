@@ -36,6 +36,7 @@
 // Pre-compiled header stuff
 // ----------------------------------------------------------------------------
 
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 

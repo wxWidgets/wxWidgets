@@ -22,7 +22,7 @@
 // headers
 // ----------------------------------------------------------------------------
 
-// for compilers that support precompilation, includes "wx.h".
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 // Allow predefining this as 0 to disable dark mode support completely.

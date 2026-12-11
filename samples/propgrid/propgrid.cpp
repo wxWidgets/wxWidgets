@@ -26,7 +26,7 @@
 //   "::OnPropertyGridChange".
 //
 
-// For compilers that support precompilation, includes "wx/wx.h".
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 

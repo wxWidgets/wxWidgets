@@ -9,7 +9,7 @@
 
 #if defined(__WXX11__) || defined(__WXGTK__) || defined(__WXQT__)
 
-// for compilers that support precompilation, includes "wx.h".
+// For compilers that support precompilation, includes "wx.h".
 #include "wx/wxprec.h"
 
 #ifndef WX_PRECOMP
