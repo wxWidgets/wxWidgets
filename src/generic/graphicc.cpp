@@ -3094,36 +3094,23 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
 
             PangoLayoutIter* iter = pango_layout_get_iter(layout);
 
-            // pango_layout_index_to_pos() searches the glyph run again for
-            // each character. For a single left-to-right run, the leading
-            // edge of a shaping cluster is the sum of the preceding glyph
-            // advances. Walk them once and use the same Pango caret
-            // calculation for positions within a ligature.
-            const PangoGlyphItem* glyphRun = nullptr;
-            int firstGlyph = 0;
-            int nextGlyph = 0;
-            int clusterStart = 0;
-            int clusterEnd = 0;
-            int clusterX = 0;
-            int clusterWidth = 0;
+            // In a single left-to-right run, both iterators move through
+            // the text in the same order, so we can walk the clusters once.
+            PangoGlyphItemIter cluster{};
+            bool haveCluster = false;
             const auto* line = pango_layout_get_line_readonly(layout, 0);
             if ( line && static_cast<size_t>(line->length) == data.length() &&
                  line->resolved_dir == PANGO_DIRECTION_LTR &&
                  line->runs && !line->runs->next )
             {
-                const auto* run =
-                    static_cast<const PangoGlyphItem*>(line->runs->data);
-                const auto* runGlyphs = run->glyphs;
-                const auto numGlyphs = runGlyphs->num_glyphs;
-                if ( run->item->offset == 0 &&
-                     run->item->analysis.level % 2 == 0 && numGlyphs &&
-                     std::is_sorted(runGlyphs->log_clusters,
-                                    runGlyphs->log_clusters + numGlyphs) )
+                auto* const run = static_cast<PangoGlyphItem*>(line->runs->data);
+                const auto* const glyphs = run->glyphs;
+                if ( run->item->offset == 0 && run->item->analysis.level % 2 == 0 &&
+                     glyphs->num_glyphs &&
+                     std::is_sorted(glyphs->log_clusters,
+                                    glyphs->log_clusters + glyphs->num_glyphs) )
                 {
-                    glyphRun = run;
-                    PangoRectangle lineRect;
-                    pango_layout_iter_get_line_extents(iter, nullptr, &lineRect);
-                    clusterX = lineRect.x;
+                    haveCluster = pango_glyph_item_iter_init_start(&cluster, run, data);
                 }
             }
 
@@ -3150,78 +3137,52 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
                 if (!attrs[char_index].is_cursor_position)
                     continue;
 
-                if ( glyphRun )
-                {
-                    const auto* glyphs = glyphRun->glyphs;
-                    while ( byte_index >= clusterEnd &&
-                            nextGlyph < glyphs->num_glyphs )
-                    {
-                        firstGlyph = nextGlyph;
-                        clusterStart = glyphs->log_clusters[firstGlyph];
-                        clusterX += clusterWidth;
-                        clusterWidth = 0;
-                        do
-                        {
-                            clusterWidth += glyphs->glyphs[nextGlyph++].geometry.width;
-                        }
-                        while ( nextGlyph < glyphs->num_glyphs &&
-                                glyphs->log_clusters[nextGlyph] == clusterStart );
-                        clusterEnd = nextGlyph < glyphs->num_glyphs
-                                     ? glyphs->log_clusters[nextGlyph]
-                                     : line->length;
-                    }
+                while ( haveCluster && byte_index >= cluster.end_index )
+                    haveCluster = pango_glyph_item_iter_next_cluster(&cluster);
 
-                    const char* const clusterText = data.data() + clusterStart;
-                    // Use the skip table directly because older GLib versions
-                    // cast away const in g_utf8_next_char().
-                    if ( byte_index == clusterStart &&
-                         char_index + 1 < num_attrs &&
-                         attrs[char_index + 1].is_cursor_position &&
-                         g_utf8_skip[static_cast<guchar>(*clusterText)] ==
-                             clusterEnd - clusterStart )
+                // If the grapheme extends past this cluster, Pango needs
+                // the full layout to find its trailing edge.
+                if ( haveCluster && byte_index >= cluster.start_index &&
+                     cluster.end_char < num_attrs &&
+                     attrs[cluster.end_char].is_cursor_position )
+                {
+                    if ( cluster.end_char == cluster.start_char + 1 )
                     {
-                        const int left = clusterX + wxMin(clusterWidth, 0);
-                        widths.Add(PANGO_PIXELS(left));
+                        pango_layout_iter_get_char_extents(iter, &rect);
+                        widths.Add(PANGO_PIXELS(rect.x + wxMin(rect.width, 0)));
                         continue;
                     }
 
 #if PANGO_VERSION_CHECK(1, 50, 0)
-                    // Pango can resolve a single-glyph ligature's carets
-                    // using just the cluster instead of the entire run.
-                    if ( useClusterCarets &&
-                         byte_index >= clusterStart && byte_index < clusterEnd &&
-                         nextGlyph == firstGlyph + 1 )
+                    // The iterator divides a ligature evenly. Ask Pango for
+                    // the font's caret positions using just this glyph.
+                    if ( useClusterCarets && cluster.end_glyph == cluster.start_glyph + 1 )
                     {
-                        const auto firstChar = char_index - g_utf8_pointer_to_offset(
-                            clusterText, data.data() + byte_index);
-                        const auto afterChar = firstChar + g_utf8_pointer_to_offset(
-                            clusterText, data.data() + clusterEnd);
-                        // A grapheme that continues in the following cluster
-                        // needs the whole layout to resolve its trailing edge.
-                        if ( firstChar >= 0 && afterChar < num_attrs &&
-                             attrs[afterChar].is_cursor_position )
-                        {
-                            auto* clusterAttrs =
-                                const_cast<PangoLogAttr*>(attrs + firstChar);
-                            int glyphCluster = 0;
-                            PangoGlyphString cluster{};
-                            cluster.num_glyphs = 1;
-                            cluster.glyphs = &glyphs->glyphs[firstGlyph];
-                            cluster.log_clusters = &glyphCluster;
+                        PangoRectangle bounds;
+                        pango_layout_iter_get_cluster_extents(iter, nullptr, &bounds);
 
-                            int leading, trailing;
-                            auto* analysis = &glyphRun->item->analysis;
-                            pango_glyph_string_index_to_x_full(
-                                &cluster, clusterText, clusterEnd - clusterStart,
-                                analysis, clusterAttrs, byte_index - clusterStart,
-                                false, &leading);
-                            pango_glyph_string_index_to_x_full(
-                                &cluster, clusterText, clusterEnd - clusterStart,
-                                analysis, clusterAttrs, byte_index - clusterStart,
-                                true, &trailing);
-                            widths.Add(PANGO_PIXELS(clusterX + wxMin(leading, trailing)));
-                            continue;
-                        }
+                        int glyphOffset = 0;
+                        PangoGlyphString glyph{};
+                        glyph.num_glyphs = 1;
+                        glyph.glyphs = cluster.glyph_item->glyphs->glyphs + cluster.start_glyph;
+                        glyph.log_clusters = &glyphOffset;
+
+                        const char* const clusterText = data.data() + cluster.start_index;
+                        const int clusterLength = cluster.end_index - cluster.start_index;
+                        const int offset = byte_index - cluster.start_index;
+                        auto* const analysis = &cluster.glyph_item->item->analysis;
+                        auto* const clusterAttrs =
+                            const_cast<PangoLogAttr*>(attrs + cluster.start_char);
+
+                        int leading, trailing;
+                        pango_glyph_string_index_to_x_full(&glyph, clusterText, clusterLength,
+                                                           analysis, clusterAttrs, offset,
+                                                           false, &leading);
+                        pango_glyph_string_index_to_x_full(&glyph, clusterText, clusterLength,
+                                                           analysis, clusterAttrs, offset,
+                                                           true, &trailing);
+                        widths.Add(PANGO_PIXELS(bounds.x + wxMin(leading, trailing)));
+                        continue;
                     }
 #endif // Pango >= 1.50
                 }
