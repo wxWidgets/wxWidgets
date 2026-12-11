@@ -350,6 +350,9 @@ wxGTK:
 - Allow disabling wxMenuItem before attaching it to a menu.
 - Make wxTopLevelWindow::Restore() unmaximize maximized windows (#27514).
 
+wxMSW:
+
+- Fix reading wxStyledTextCtrl contents with JAWS (André Polykanine, #27513).
 wxQt:
 
 - Allow disabling wxMenuItem before attaching it to a menu.
