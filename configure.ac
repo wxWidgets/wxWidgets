@@ -5824,58 +5824,45 @@ if test "$ac_cv_func_gettimeofday" = "yes"; then
 fi
 
 if test "$wxUSE_DATETIME" = "yes"; then
-    dnl check for timezone variable
-    dnl   doesn't exist under Darwin / Mac OS X which uses tm_gmtoff instead
+    dnl check for timezone variable:
+    dnl   - under POSIX systems we prefer using POSIX timezone
+    dnl   - but under Windows using it results in deprecation warnings when
+    dnl     using MinGW with UCRT, so prefer using _timezone there instead
+    dnl   - it doesn't exist under Darwin / Mac OS X which uses tm_gmtoff instead
+    dnl
+    dnl keep this consistent with the CMake version in build/cmake/setup.cmake
+    if test "$USE_WIN32" = 1 ; then
+        timezone_candidates="_timezone __timezone timezone"
+    else
+        timezone_candidates="timezone _timezone __timezone"
+    fi
+
     AC_CACHE_CHECK(for timezone variable in <time.h>,
                    wx_cv_var_timezone,
                    [
                         AC_LANG_PUSH(C++)
-                        AC_COMPILE_IFELSE([AC_LANG_PROGRAM(
-                            [
-                                #include <time.h>
-                            ],
-                            [
-                                int tz;
-                                tz = timezone;
-                            ])],
-                            [
-                                wx_cv_var_timezone=timezone
-                            ],
-                            [
-                                AC_COMPILE_IFELSE([AC_LANG_PROGRAM(
-                                    [
-                                        #include <time.h>
-                                    ],
-                                    [
-                                        int tz;
-                                        tz = _timezone;
-                                    ])],
-                                    [
-                                        wx_cv_var_timezone=_timezone
-                                    ],
-                                    [
-                                        AC_COMPILE_IFELSE([AC_LANG_PROGRAM(
-                                            [
-                                                #include <time.h>
-                                            ],
-                                            [
-                                                int tz;
-                                                tz = __timezone;
-                                            ])],
-                                            [
-                                                wx_cv_var_timezone=__timezone
-                                            ],
-                                            [
-                                                if test "$USE_DOS" = 0 ; then
-                                                    AC_MSG_WARN(no timezone variable, will use tm_gmtoff instead)
-                                                fi
-                                            ]
-                                        )
-                                    ]
-                                )
-                            ]
-                        )
+                        for timezone_def in $timezone_candidates; do
+                            AC_COMPILE_IFELSE([AC_LANG_PROGRAM(
+                                [
+                                    #include <time.h>
+                                ],
+                                [
+                                    int tz;
+                                    tz = $timezone_def;
+                                ])],
+                                [
+                                    wx_cv_var_timezone=$timezone_def
+                                ]
+                            )
+                            if test "x$wx_cv_var_timezone" != x ; then
+                                break
+                            fi
+                        done
                         AC_LANG_POP()
+
+                        if test "x$wx_cv_var_timezone" = x -a "$USE_DOS" = 0 ; then
+                            AC_MSG_WARN(no timezone variable, will use tm_gmtoff instead)
+                        fi
                    ]
     )
 
