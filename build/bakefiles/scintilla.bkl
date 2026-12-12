@@ -29,9 +29,22 @@
         </fragment>
     </if>
 
+    <set var="wxscintilla_osx_include_dir">
+        <if cond="TOOLKIT=='OSX_COCOA'">$(TOP_SRCDIR)src/stc/scintilla/cocoa</if>
+    </set>
+    <set var="wxscintilla_osx_arc_flags">
+        <if cond="TOOLKIT=='OSX_COCOA'">-fobjc-arc</if>
+    </set>
+    <set var="wxscintilla_platform_define">
+        <if cond="TOOLKIT=='GTK'">GTK</if>
+    </set>
+
     <template id="wxscintilla_cppflags">
         <include>$(TOP_SRCDIR)src/stc/scintilla/include</include>
         <include>$(TOP_SRCDIR)src/stc/scintilla/src</include>
+        <include>$(wxscintilla_osx_include_dir)</include>
+        <cxxflags>$(wxscintilla_osx_arc_flags)</cxxflags>
+        <define>$(wxscintilla_platform_define)</define>
     </template>
 
     <set var="wxscintilla_usingdll">
@@ -110,12 +123,22 @@
         $(SCINTILLA_PLATFORM_SRC)
     </set>
 
-    <lib id="wxscintilla" template_append="3rdparty_lib,wxscintilla_cppflags,msvc_setup_h"
+    <set var="wxscintilla_deprecated_flags">
+        <if cond="TOOLKIT=='GTK'">-Wno-deprecated-declarations</if>
+        <if cond="TOOLKIT=='OSX_COCOA'">-Wno-deprecated-declarations</if>
+    </set>
+    <set var="wxscintilla_glib_define">
+        <if cond="TOOLKIT=='GTK'">GLIB_DISABLE_DEPRECATION_WARNINGS</if>
+    </set>
+
+    <lib id="wxscintilla" template_append="3rdparty_lib,wxscintilla_cppflags,msvc_setup_h,3rdparty_no_unused_parameter"
          cond="USE_STC=='1' and BUILDING_LIB=='1'">
         <if cond="FORMAT!='autoconf'">
             <include>$(SETUPHDIR)</include>
             <include>$(TOP_SRCDIR)include</include>
         </if>
+        <cxxflags>$(wxscintilla_deprecated_flags)</cxxflags>
+        <define>$(wxscintilla_glib_define)</define>
         <define>$(wxscintilla_usingdll)</define>
         <define>__WX$(TOOLKIT)__</define>
         <define>$(WXUNIV_DEFINE)</define>

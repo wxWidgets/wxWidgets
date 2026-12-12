@@ -90,6 +90,7 @@ provisionalMethodsToGenerate = set([
 notMappedSciValues = set([
     'SC_TECHNOLOGY_DIRECTWRITERETAIN',
     'SC_TECHNOLOGY_DIRECTWRITEDC',
+    'SC_TECHNOLOGY_DIRECT_WRITE_1',
     'INDIC0_MASK',
     'INDIC1_MASK',
     'INDIC2_MASK',

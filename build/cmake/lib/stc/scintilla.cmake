@@ -10,8 +10,6 @@
 include(../../source_groups.cmake)
 set(SCINTILLA_SRC_DIR src/stc/scintilla)
 
-set(SCINTILLA_DEFINES)
-
 set(SCINTILLA_SOURCES
     ${SCINTILLA_SRC_DIR}/include/ILexer.h
     ${SCINTILLA_SRC_DIR}/include/ILoader.h
@@ -116,7 +114,6 @@ if(WXMSW)
         ${SCINTILLA_SRC_DIR}/win32/WinTypes.h
     )
 elseif(WXGTK)
-    set(SCINTILLA_DEFINES GTK)
     set(SCINTILLA_SOURCES
         ${SCINTILLA_SOURCES}
         ${SCINTILLA_SRC_DIR}/gtk/Converter.h
@@ -155,13 +152,18 @@ target_include_directories(wxscintilla PRIVATE
     ${wxSOURCE_DIR}/${SCINTILLA_SRC_DIR}/src
 )
 
-target_compile_definitions(wxscintilla PRIVATE
-    ${SCINTILLA_DEFINES}
-)
 
 if(WXMSW)
     target_link_libraries(wxscintilla PRIVATE imm32)
 elseif(WXGTK)
+    target_compile_definitions(wxscintilla PRIVATE
+        GTK
+        GLIB_DISABLE_DEPRECATION_WARNINGS
+    )
+    target_compile_options(wxscintilla PRIVATE
+        -Wno-deprecated-declarations
+        -Wno-unused-parameter
+    )
     target_include_directories(wxscintilla PRIVATE
         ${wxTOOLKIT_INCLUDE_DIRS}
     )

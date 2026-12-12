@@ -229,9 +229,8 @@ TEST_CASE("wxStyledTextCtrl::Bidirectional", "[wxStyledTextCtrl][rtl]")
     stc->SetBidirectional(wxSTC_BIDIRECTIONAL_L2R);
     REQUIRE( stc->GetBidirectional() == wxSTC_BIDIRECTIONAL_L2R );
 
-    // The right-to-left base direction is not implemented.
     stc->SetBidirectional(wxSTC_BIDIRECTIONAL_R2L);
-    CHECK( stc->GetBidirectional() == wxSTC_BIDIRECTIONAL_L2R );
+    CHECK( stc->GetBidirectional() == wxSTC_BIDIRECTIONAL_R2L);
 
     // DirectWrite hit testing doesn't work under Wine, which returns the
     // same position for all characters.
