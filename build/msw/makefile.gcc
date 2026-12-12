@@ -41,8 +41,8 @@ LIBDIRNAME = \
 	..\..\lib\$(COMPILER_PREFIX)$(COMPILER_VERSION)_$(LIBTYPE_SUFFIX)$(CFG)
 SETUPHDIR = $(LIBDIRNAME)\$(PORTNAME)$(WXUNIVNAME)u$(WXDEBUGFLAG)
 WXREGEX_CFLAGS = -I..\..\include -I$(SETUPHDIR) -I..\..\3rdparty\pcre\src\wx \
-	-D__WX__ -DHAVE_CONFIG_H $(__DEBUGINFO) $(__OPTIMIZEFLAG) $(__THREADSFLAG) \
-	-DNDEBUG $(CPPFLAGS) $(CFLAGS)
+	-DHAVE_CONFIG_H $(__DEBUGINFO) $(__OPTIMIZEFLAG) $(__THREADSFLAG) -DNDEBUG \
+	$(CPPFLAGS) $(CFLAGS)
 WXREGEX_OBJECTS =  \
 	$(OBJS)\wxregex_pcre2_auto_possess.o \
 	$(OBJS)\wxregex_pcre2_chartables.o \
@@ -355,17 +355,19 @@ WXEXPAT_OBJECTS =  \
 WXSCINTILLA_CXXFLAGS = -I$(SETUPHDIR) -I..\..\include $(__wx) -D__WXMSW__ \
 	$(__WXUNIV_DEFINE_p) $(__DEBUG_DEFINE_p) $(__DEBUGINFO) $(__OPTIMIZEFLAG) \
 	$(__THREADSFLAG) -DNDEBUG -I..\..\src\stc\scintilla\include \
-	-I..\..\src\stc\scintilla\src -D__WX__ $(__RTTIFLAG) $(__EXCEPTIONSFLAG) \
-	$(CPPFLAGS) $(CXXFLAGS)
+	-I..\..\src\stc\scintilla\src $(__RTTIFLAG) $(__EXCEPTIONSFLAG) $(CPPFLAGS) \
+	$(CXXFLAGS)
 WXSCINTILLA_OBJECTS =  \
+	$(OBJS)\wxscintilla_AutoComplete.o \
 	$(OBJS)\wxscintilla_AutoComplete.o \
 	$(OBJS)\wxscintilla_CallTip.o \
 	$(OBJS)\wxscintilla_CaseConvert.o \
 	$(OBJS)\wxscintilla_CaseFolder.o \
 	$(OBJS)\wxscintilla_CellBuffer.o \
+	$(OBJS)\wxscintilla_ChangeHistory.o \
+	$(OBJS)\wxscintilla_CharacterCategoryMap.o \
+	$(OBJS)\wxscintilla_CharacterType.o \
 	$(OBJS)\wxscintilla_CharClassify.o \
-	$(OBJS)\wxscintilla_CharacterCategory.o \
-	$(OBJS)\wxscintilla_CharacterSet.o \
 	$(OBJS)\wxscintilla_ContractionState.o \
 	$(OBJS)\wxscintilla_DBCS.o \
 	$(OBJS)\wxscintilla_Decoration.o \
@@ -373,6 +375,7 @@ WXSCINTILLA_OBJECTS =  \
 	$(OBJS)\wxscintilla_EditModel.o \
 	$(OBJS)\wxscintilla_EditView.o \
 	$(OBJS)\wxscintilla_Editor.o \
+	$(OBJS)\wxscintilla_Geometry.o \
 	$(OBJS)\wxscintilla_Indicator.o \
 	$(OBJS)\wxscintilla_KeyMap.o \
 	$(OBJS)\wxscintilla_LineMarker.o \
@@ -384,10 +387,18 @@ WXSCINTILLA_OBJECTS =  \
 	$(OBJS)\wxscintilla_ScintillaBase.o \
 	$(OBJS)\wxscintilla_Selection.o \
 	$(OBJS)\wxscintilla_Style.o \
+	$(OBJS)\wxscintilla_UndoHistory.o \
 	$(OBJS)\wxscintilla_UniConversion.o \
 	$(OBJS)\wxscintilla_UniqueString.o \
 	$(OBJS)\wxscintilla_ViewStyle.o \
-	$(OBJS)\wxscintilla_XPM.o
+	$(OBJS)\wxscintilla_XPM.o \
+	$(OBJS)\wxscintilla_HanjaDic.o \
+	$(OBJS)\wxscintilla_ListBox.o \
+	$(OBJS)\wxscintilla_PlatWin.o \
+	$(OBJS)\wxscintilla_ScintillaDLL.o \
+	$(OBJS)\wxscintilla_ScintillaWin.o \
+	$(OBJS)\wxscintilla_SurfaceD2D.o \
+	$(OBJS)\wxscintilla_SurfaceGDI.o
 WXLEXILLA_CXXFLAGS = -I$(SETUPHDIR) -I..\..\include $(__wx) -D__WXMSW__ \
 	$(__WXUNIV_DEFINE_p) $(__DEBUG_DEFINE_p) $(__DEBUGINFO) $(__OPTIMIZEFLAG) \
 	$(__THREADSFLAG) -DNDEBUG -I..\..\src\stc\lexilla\access \
@@ -526,8 +537,8 @@ WXLEXILLA_OBJECTS =  \
 	$(OBJS)\wxlexilla_DefaultLexer.o \
 	$(OBJS)\wxlexilla_InList.o \
 	$(OBJS)\wxlexilla_LexAccessor.o \
-	$(OBJS)\wxlexilla_LexCharacterCategory.o \
-	$(OBJS)\wxlexilla_LexCharacterSet.o \
+	$(OBJS)\wxlexilla_CharacterCategory.o \
+	$(OBJS)\wxlexilla_CharacterSet.o \
 	$(OBJS)\wxlexilla_LexerBase.o \
 	$(OBJS)\wxlexilla_LexerModule.o \
 	$(OBJS)\wxlexilla_LexerSimple.o \
@@ -575,7 +586,7 @@ MONODLL_CFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 	$(__DEBUG_DEFINE_p) $(__NDEBUG_DEFINE_p) $(__EXCEPTIONS_DEFINE_p) \
 	$(__RTTI_DEFINE_p) $(__THREAD_DEFINE_p) -I$(SETUPHDIR) -I..\..\include \
 	$(____CAIRO_INCLUDEDIR_FILENAMES) -W -Wall -DWXBUILDING \
-	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src -D__WX__ \
+	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
 	-I..\..\src\stc\lexilla\access -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\lexilla\lexlib -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
@@ -588,7 +599,7 @@ MONODLL_CXXFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 	$(__DEBUG_DEFINE_p) $(__NDEBUG_DEFINE_p) $(__EXCEPTIONS_DEFINE_p) \
 	$(__RTTI_DEFINE_p) $(__THREAD_DEFINE_p) -I$(SETUPHDIR) -I..\..\include \
 	$(____CAIRO_INCLUDEDIR_FILENAMES) -W -Wall -DWXBUILDING \
-	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src -D__WX__ \
+	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
 	-I..\..\src\stc\lexilla\access -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\lexilla\lexlib -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
@@ -735,7 +746,7 @@ MONOLIB_CFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 	$(__DEBUG_DEFINE_p) $(__NDEBUG_DEFINE_p) $(__EXCEPTIONS_DEFINE_p) \
 	$(__RTTI_DEFINE_p) $(__THREAD_DEFINE_p) -I$(SETUPHDIR) -I..\..\include \
 	$(____CAIRO_INCLUDEDIR_FILENAMES) -W -Wall -DWXBUILDING \
-	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src -D__WX__ \
+	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
 	-I..\..\src\stc\lexilla\access -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\lexilla\lexlib -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
@@ -748,7 +759,7 @@ MONOLIB_CXXFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 	$(__DEBUG_DEFINE_p) $(__NDEBUG_DEFINE_p) $(__EXCEPTIONS_DEFINE_p) \
 	$(__RTTI_DEFINE_p) $(__THREAD_DEFINE_p) -I$(SETUPHDIR) -I..\..\include \
 	$(____CAIRO_INCLUDEDIR_FILENAMES) -W -Wall -DWXBUILDING \
-	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src -D__WX__ \
+	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
 	-I..\..\src\stc\lexilla\access -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\lexilla\lexlib -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
@@ -1802,7 +1813,7 @@ STCDLL_CXXFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 	$(__DEBUG_DEFINE_p) $(__NDEBUG_DEFINE_p) $(__EXCEPTIONS_DEFINE_p) \
 	$(__RTTI_DEFINE_p) $(__THREAD_DEFINE_p) -I$(SETUPHDIR) -I..\..\include \
 	$(____CAIRO_INCLUDEDIR_FILENAMES) -W -Wall -DWXBUILDING \
-	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src -D__WX__ \
+	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
 	-I..\..\src\stc\lexilla\access -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\lexilla\lexlib -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
@@ -1812,10 +1823,9 @@ STCDLL_OBJECTS =  \
 	$(OBJS)\stcdll_dummy.o \
 	$(OBJS)\stcdll_version_rc.o \
 	$(OBJS)\stcdll_stc.o \
-	$(OBJS)\stcdll_PlatWX.o \
-	$(OBJS)\stcdll_ScintillaWX.o \
 	$(OBJS)\stcdll_xh_styledtextctrl.o \
-	$(OBJS)\stcdll_minimap.o
+	$(OBJS)\stcdll_minimap.o \
+	$(OBJS)\stcdll_stc_msw.o
 STCLIB_CXXFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 	-I..\..\3rdparty\libwebp\src $(____INC_LUNASVG_FILENAMES) -I..\..\src\zlib \
 	-I..\..\3rdparty\pcre\src\wx -I..\..\src\expat\expat\lib $(__DEBUGINFO) \
@@ -1823,7 +1833,7 @@ STCLIB_CXXFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 	$(__DEBUG_DEFINE_p) $(__NDEBUG_DEFINE_p) $(__EXCEPTIONS_DEFINE_p) \
 	$(__RTTI_DEFINE_p) $(__THREAD_DEFINE_p) -I$(SETUPHDIR) -I..\..\include \
 	$(____CAIRO_INCLUDEDIR_FILENAMES) -W -Wall -DWXBUILDING \
-	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src -D__WX__ \
+	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
 	-I..\..\src\stc\lexilla\access -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\lexilla\lexlib -I..\..\src\stc\lexilla\include \
 	-I..\..\src\stc\scintilla\include -I..\..\src\stc\scintilla\src \
@@ -1832,10 +1842,9 @@ STCLIB_CXXFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 STCLIB_OBJECTS =  \
 	$(OBJS)\stclib_dummy.o \
 	$(OBJS)\stclib_stc.o \
-	$(OBJS)\stclib_PlatWX.o \
-	$(OBJS)\stclib_ScintillaWX.o \
 	$(OBJS)\stclib_xh_styledtextctrl.o \
-	$(OBJS)\stclib_minimap.o
+	$(OBJS)\stclib_minimap.o \
+	$(OBJS)\stclib_stc_msw.o
 GLDLL_CXXFLAGS = -I..\..\src\tiff\libtiff -I..\..\src\jpeg -I..\..\src\png \
 	-I..\..\3rdparty\libwebp\src $(____INC_LUNASVG_FILENAMES) -I..\..\src\zlib \
 	-I..\..\3rdparty\pcre\src\wx -I..\..\src\expat\expat\lib $(__DEBUGINFO) \
@@ -2788,10 +2797,9 @@ endif
 ifeq ($(USE_STC),1)
 ____MONOLIB_STC_SRC_FILENAMES_OBJECTS =  \
 	$(OBJS)\monodll_stc.o \
-	$(OBJS)\monodll_PlatWX.o \
-	$(OBJS)\monodll_ScintillaWX.o \
 	$(OBJS)\monodll_xh_styledtextctrl.o \
-	$(OBJS)\monodll_minimap.o
+	$(OBJS)\monodll_minimap.o \
+	$(OBJS)\monodll_stc_msw.o
 endif
 ifeq ($(USE_STC),1)
 __wxscintilla_library_link_DEP = $(__wxscintilla)
@@ -3662,10 +3670,9 @@ endif
 ifeq ($(USE_STC),1)
 ____MONOLIB_STC_SRC_FILENAMES_1_OBJECTS =  \
 	$(OBJS)\monolib_stc.o \
-	$(OBJS)\monolib_PlatWX.o \
-	$(OBJS)\monolib_ScintillaWX.o \
 	$(OBJS)\monolib_xh_styledtextctrl.o \
-	$(OBJS)\monolib_minimap.o
+	$(OBJS)\monolib_minimap.o \
+	$(OBJS)\monolib_stc_msw.o
 endif
 ifeq ($(MONOLITHIC),0)
 ifeq ($(SHARED),1)
@@ -7229,9 +7236,6 @@ $(OBJS)\wxexpat_xmlrole.o: ../../src/expat/expat/lib/xmlrole.c
 $(OBJS)\wxexpat_xmltok.o: ../../src/expat/expat/lib/xmltok.c
 	$(CC) -c -o $@ $(WXEXPAT_CFLAGS) $(CPPDEPS) $<
 
-$(OBJS)\wxscintilla_AutoComplete.o: ../../src/stc/scintilla/src/AutoComplete.cxx
-	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
-
 $(OBJS)\wxscintilla_CallTip.o: ../../src/stc/scintilla/src/CallTip.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
@@ -7244,13 +7248,16 @@ $(OBJS)\wxscintilla_CaseFolder.o: ../../src/stc/scintilla/src/CaseFolder.cxx
 $(OBJS)\wxscintilla_CellBuffer.o: ../../src/stc/scintilla/src/CellBuffer.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
+$(OBJS)\wxscintilla_ChangeHistory.o: ../../src/stc/scintilla/src/ChangeHistory.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_CharacterCategoryMap.o: ../../src/stc/scintilla/src/CharacterCategoryMap.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_CharacterType.o: ../../src/stc/scintilla/src/CharacterType.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
 $(OBJS)\wxscintilla_CharClassify.o: ../../src/stc/scintilla/src/CharClassify.cxx
-	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
-
-$(OBJS)\wxscintilla_CharacterCategory.o: ../../src/stc/scintilla/src/CharacterCategory.cxx
-	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
-
-$(OBJS)\wxscintilla_CharacterSet.o: ../../src/stc/scintilla/src/CharacterSet.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\wxscintilla_ContractionState.o: ../../src/stc/scintilla/src/ContractionState.cxx
@@ -7272,6 +7279,9 @@ $(OBJS)\wxscintilla_EditView.o: ../../src/stc/scintilla/src/EditView.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\wxscintilla_Editor.o: ../../src/stc/scintilla/src/Editor.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_Geometry.o: ../../src/stc/scintilla/src/Geometry.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\wxscintilla_Indicator.o: ../../src/stc/scintilla/src/Indicator.cxx
@@ -7307,6 +7317,9 @@ $(OBJS)\wxscintilla_Selection.o: ../../src/stc/scintilla/src/Selection.cxx
 $(OBJS)\wxscintilla_Style.o: ../../src/stc/scintilla/src/Style.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
+$(OBJS)\wxscintilla_UndoHistory.o: ../../src/stc/scintilla/src/UndoHistory.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
 $(OBJS)\wxscintilla_UniConversion.o: ../../src/stc/scintilla/src/UniConversion.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
@@ -7317,6 +7330,33 @@ $(OBJS)\wxscintilla_ViewStyle.o: ../../src/stc/scintilla/src/ViewStyle.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\wxscintilla_XPM.o: ../../src/stc/scintilla/src/XPM.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_HanjaDic.o: ../../src/stc/scintilla/win32/HanjaDic.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_ListBox.o: ../../src/stc/scintilla/win32/ListBox.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_PlatWin.o: ../../src/stc/scintilla/win32/PlatWin.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_ScintillaDLL.o: ../../src/stc/scintilla/win32/ScintillaDLL.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_ScintillaWin.o: ../../src/stc/scintilla/win32/ScintillaWin.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_SurfaceD2D.o: ../../src/stc/scintilla/win32/SurfaceD2D.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_SurfaceGDI.o: ../../src/stc/scintilla/win32/SurfaceGDI.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_AutoComplete.o: ../../src/stc/scintilla/src/AutoComplete.cxx
+	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\wxscintilla_AutoComplete.o: ../../src/stc/scintilla/src/AutoComplete.cxx
 	$(CXX) -c -o $@ $(WXSCINTILLA_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\wxlexilla_LexillaAccess.o: ../../src/stc/lexilla/access/LexillaAccess.cxx
@@ -7709,10 +7749,10 @@ $(OBJS)\wxlexilla_InList.o: ../../src/stc/lexilla/lexlib/InList.cxx
 $(OBJS)\wxlexilla_LexAccessor.o: ../../src/stc/lexilla/lexlib/LexAccessor.cxx
 	$(CXX) -c -o $@ $(WXLEXILLA_CXXFLAGS) $(CPPDEPS) $<
 
-$(OBJS)\wxlexilla_LexCharacterCategory.o: ../../src/stc/lexilla/lexlib/LexCharacterCategory.cxx
+$(OBJS)\wxlexilla_CharacterCategory.o: ../../src/stc/lexilla/lexlib/CharacterCategory.cxx
 	$(CXX) -c -o $@ $(WXLEXILLA_CXXFLAGS) $(CPPDEPS) $<
 
-$(OBJS)\wxlexilla_LexCharacterSet.o: ../../src/stc/lexilla/lexlib/LexCharacterSet.cxx
+$(OBJS)\wxlexilla_CharacterSet.o: ../../src/stc/lexilla/lexlib/CharacterSet.cxx
 	$(CXX) -c -o $@ $(WXLEXILLA_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\wxlexilla_LexerBase.o: ../../src/stc/lexilla/lexlib/LexerBase.cxx
@@ -8993,16 +9033,13 @@ $(OBJS)\monodll_xh_richtext.o: ../../src/xrc/xh_richtext.cpp
 $(OBJS)\monodll_stc.o: ../../src/stc/stc.cpp
 	$(CXX) -c -o $@ $(MONODLL_CXXFLAGS) $(CPPDEPS) $<
 
-$(OBJS)\monodll_PlatWX.o: ../../src/stc/PlatWX.cpp
-	$(CXX) -c -o $@ $(MONODLL_CXXFLAGS) $(CPPDEPS) $<
-
-$(OBJS)\monodll_ScintillaWX.o: ../../src/stc/ScintillaWX.cpp
-	$(CXX) -c -o $@ $(MONODLL_CXXFLAGS) $(CPPDEPS) $<
-
 $(OBJS)\monodll_xh_styledtextctrl.o: ../../src/xrc/xh_styledtextctrl.cpp
 	$(CXX) -c -o $@ $(MONODLL_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\monodll_minimap.o: ../../src/stc/minimap.cpp
+	$(CXX) -c -o $@ $(MONODLL_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\monodll_stc_msw.o: ../../src/stc/stc_msw.cpp
 	$(CXX) -c -o $@ $(MONODLL_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\monodll_xml.o: ../../src/xml/xml.cpp
@@ -10442,7 +10479,7 @@ $(OBJS)\monodll_imagwebp.o: ../../src/common/imagwebp.cpp
 endif
 
 $(OBJS)\monodll_version_rc.o: ../../src/msw/version.rc
-	$(WINDRES) -i$< -o$@   --include-dir ../../src/tiff/libtiff --include-dir ../../src/jpeg --include-dir ../../src/png --include-dir ../../3rdparty/libwebp/src $(__INC_LUNASVG_p) --include-dir ../../src/zlib --include-dir ../../3rdparty/pcre/src/wx --include-dir ../../src/expat/expat/lib   --define __WXMSW__ $(__WXUNIV_DEFINE_p_67) $(__DEBUG_DEFINE_p_67) $(__NDEBUG_DEFINE_p_65) $(__EXCEPTIONS_DEFINE_p_65) $(__RTTI_DEFINE_p_65) $(__THREAD_DEFINE_p_65) --include-dir $(SETUPHDIR) --include-dir ../../include $(__CAIRO_INCLUDEDIR_p) --define WXBUILDING --define WXDLLNAME=wx$(PORTNAME)$(WXUNIVNAME)$(WX_VERSION_NODOT)u$(WXDEBUGFLAG)$(WX_LIB_FLAVOUR)$(WXCOMPILER)$(VENDORTAG) --include-dir ../../src/stc/scintilla/include --include-dir ../../src/stc/scintilla/src --define __WX__ --include-dir ../../src/stc/lexilla/access --include-dir ../../src/stc/lexilla/include --include-dir ../../src/stc/lexilla/lexlib --include-dir ../../src/stc/lexilla/include --include-dir ../../src/stc/scintilla/include --include-dir ../../src/stc/scintilla/src --include-dir ../../include/wx/msw/wrl --include-dir ../../3rdparty/webview2/build/native/include --define wxUSE_BASE=1 --define WXMAKINGDLL
+	$(WINDRES) -i$< -o$@   --include-dir ../../src/tiff/libtiff --include-dir ../../src/jpeg --include-dir ../../src/png --include-dir ../../3rdparty/libwebp/src $(__INC_LUNASVG_p) --include-dir ../../src/zlib --include-dir ../../3rdparty/pcre/src/wx --include-dir ../../src/expat/expat/lib   --define __WXMSW__ $(__WXUNIV_DEFINE_p_67) $(__DEBUG_DEFINE_p_67) $(__NDEBUG_DEFINE_p_65) $(__EXCEPTIONS_DEFINE_p_65) $(__RTTI_DEFINE_p_65) $(__THREAD_DEFINE_p_65) --include-dir $(SETUPHDIR) --include-dir ../../include $(__CAIRO_INCLUDEDIR_p) --define WXBUILDING --define WXDLLNAME=wx$(PORTNAME)$(WXUNIVNAME)$(WX_VERSION_NODOT)u$(WXDEBUGFLAG)$(WX_LIB_FLAVOUR)$(WXCOMPILER)$(VENDORTAG) --include-dir ../../src/stc/scintilla/include --include-dir ../../src/stc/scintilla/src --include-dir ../../src/stc/lexilla/access --include-dir ../../src/stc/lexilla/include --include-dir ../../src/stc/lexilla/lexlib --include-dir ../../src/stc/lexilla/include --include-dir ../../src/stc/scintilla/include --include-dir ../../src/stc/scintilla/src --include-dir ../../include/wx/msw/wrl --include-dir ../../3rdparty/webview2/build/native/include --define wxUSE_BASE=1 --define WXMAKINGDLL
 
 $(OBJS)\monolib_dummy.o: ../../src/common/dummy.cpp
 	$(CXX) -c -o $@ $(MONOLIB_CXXFLAGS) $(CPPDEPS) $<
@@ -11632,16 +11669,13 @@ $(OBJS)\monolib_xh_richtext.o: ../../src/xrc/xh_richtext.cpp
 $(OBJS)\monolib_stc.o: ../../src/stc/stc.cpp
 	$(CXX) -c -o $@ $(MONOLIB_CXXFLAGS) $(CPPDEPS) $<
 
-$(OBJS)\monolib_PlatWX.o: ../../src/stc/PlatWX.cpp
-	$(CXX) -c -o $@ $(MONOLIB_CXXFLAGS) $(CPPDEPS) $<
-
-$(OBJS)\monolib_ScintillaWX.o: ../../src/stc/ScintillaWX.cpp
-	$(CXX) -c -o $@ $(MONOLIB_CXXFLAGS) $(CPPDEPS) $<
-
 $(OBJS)\monolib_xh_styledtextctrl.o: ../../src/xrc/xh_styledtextctrl.cpp
 	$(CXX) -c -o $@ $(MONOLIB_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\monolib_minimap.o: ../../src/stc/minimap.cpp
+	$(CXX) -c -o $@ $(MONOLIB_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\monolib_stc_msw.o: ../../src/stc/stc_msw.cpp
 	$(CXX) -c -o $@ $(MONOLIB_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\monolib_xml.o: ../../src/xml/xml.cpp
@@ -18482,15 +18516,9 @@ $(OBJS)\stcdll_dummy.o: ../../src/common/dummy.cpp
 	$(CXX) -c -o $@ $(STCDLL_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\stcdll_version_rc.o: ../../src/msw/version.rc
-	$(WINDRES) -i$< -o$@   --include-dir ../../src/tiff/libtiff --include-dir ../../src/jpeg --include-dir ../../src/png --include-dir ../../3rdparty/libwebp/src $(__INC_LUNASVG_p) --include-dir ../../src/zlib --include-dir ../../3rdparty/pcre/src/wx --include-dir ../../src/expat/expat/lib   --define __WXMSW__ $(__WXUNIV_DEFINE_p_67) $(__DEBUG_DEFINE_p_67) $(__NDEBUG_DEFINE_p_65) $(__EXCEPTIONS_DEFINE_p_65) $(__RTTI_DEFINE_p_65) $(__THREAD_DEFINE_p_65) --include-dir $(SETUPHDIR) --include-dir ../../include $(__CAIRO_INCLUDEDIR_p) --define WXBUILDING --define WXDLLNAME=wx$(PORTNAME)$(WXUNIVNAME)$(WX_VERSION_NODOT)u$(WXDEBUGFLAG)$(WX_LIB_FLAVOUR)_stc$(WXCOMPILER)$(VENDORTAG) --include-dir ../../src/stc/scintilla/include --include-dir ../../src/stc/scintilla/src --define __WX__ --include-dir ../../src/stc/lexilla/access --include-dir ../../src/stc/lexilla/include --include-dir ../../src/stc/lexilla/lexlib --include-dir ../../src/stc/lexilla/include --include-dir ../../src/stc/scintilla/include --include-dir ../../src/stc/scintilla/src --define WXUSINGDLL --define WXMAKINGDLL_STC
+	$(WINDRES) -i$< -o$@   --include-dir ../../src/tiff/libtiff --include-dir ../../src/jpeg --include-dir ../../src/png --include-dir ../../3rdparty/libwebp/src $(__INC_LUNASVG_p) --include-dir ../../src/zlib --include-dir ../../3rdparty/pcre/src/wx --include-dir ../../src/expat/expat/lib   --define __WXMSW__ $(__WXUNIV_DEFINE_p_67) $(__DEBUG_DEFINE_p_67) $(__NDEBUG_DEFINE_p_65) $(__EXCEPTIONS_DEFINE_p_65) $(__RTTI_DEFINE_p_65) $(__THREAD_DEFINE_p_65) --include-dir $(SETUPHDIR) --include-dir ../../include $(__CAIRO_INCLUDEDIR_p) --define WXBUILDING --define WXDLLNAME=wx$(PORTNAME)$(WXUNIVNAME)$(WX_VERSION_NODOT)u$(WXDEBUGFLAG)$(WX_LIB_FLAVOUR)_stc$(WXCOMPILER)$(VENDORTAG) --include-dir ../../src/stc/scintilla/include --include-dir ../../src/stc/scintilla/src --include-dir ../../src/stc/lexilla/access --include-dir ../../src/stc/lexilla/include --include-dir ../../src/stc/lexilla/lexlib --include-dir ../../src/stc/lexilla/include --include-dir ../../src/stc/scintilla/include --include-dir ../../src/stc/scintilla/src --define WXUSINGDLL --define WXMAKINGDLL_STC
 
 $(OBJS)\stcdll_stc.o: ../../src/stc/stc.cpp
-	$(CXX) -c -o $@ $(STCDLL_CXXFLAGS) $(CPPDEPS) $<
-
-$(OBJS)\stcdll_PlatWX.o: ../../src/stc/PlatWX.cpp
-	$(CXX) -c -o $@ $(STCDLL_CXXFLAGS) $(CPPDEPS) $<
-
-$(OBJS)\stcdll_ScintillaWX.o: ../../src/stc/ScintillaWX.cpp
 	$(CXX) -c -o $@ $(STCDLL_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\stcdll_xh_styledtextctrl.o: ../../src/xrc/xh_styledtextctrl.cpp
@@ -18499,22 +18527,22 @@ $(OBJS)\stcdll_xh_styledtextctrl.o: ../../src/xrc/xh_styledtextctrl.cpp
 $(OBJS)\stcdll_minimap.o: ../../src/stc/minimap.cpp
 	$(CXX) -c -o $@ $(STCDLL_CXXFLAGS) $(CPPDEPS) $<
 
+$(OBJS)\stcdll_stc_msw.o: ../../src/stc/stc_msw.cpp
+	$(CXX) -c -o $@ $(STCDLL_CXXFLAGS) $(CPPDEPS) $<
+
 $(OBJS)\stclib_dummy.o: ../../src/common/dummy.cpp
 	$(CXX) -c -o $@ $(STCLIB_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\stclib_stc.o: ../../src/stc/stc.cpp
 	$(CXX) -c -o $@ $(STCLIB_CXXFLAGS) $(CPPDEPS) $<
 
-$(OBJS)\stclib_PlatWX.o: ../../src/stc/PlatWX.cpp
-	$(CXX) -c -o $@ $(STCLIB_CXXFLAGS) $(CPPDEPS) $<
-
-$(OBJS)\stclib_ScintillaWX.o: ../../src/stc/ScintillaWX.cpp
-	$(CXX) -c -o $@ $(STCLIB_CXXFLAGS) $(CPPDEPS) $<
-
 $(OBJS)\stclib_xh_styledtextctrl.o: ../../src/xrc/xh_styledtextctrl.cpp
 	$(CXX) -c -o $@ $(STCLIB_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\stclib_minimap.o: ../../src/stc/minimap.cpp
+	$(CXX) -c -o $@ $(STCLIB_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\stclib_stc_msw.o: ../../src/stc/stc_msw.cpp
 	$(CXX) -c -o $@ $(STCLIB_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\gldll_dummy.o: ../../src/common/dummy.cpp

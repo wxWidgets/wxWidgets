@@ -21,6 +21,12 @@
 
 #include "Scintilla.h"
 
+#if defined __VISUALC__
+//TODO modfiy Scintilla to use "wx/msw/private/imm.h"? Or re-add imm32
+// mingw needs: -limm32 -lole32 -loleaut32
+#pragma comment(lib, "imm32.lib")
+#endif
+
 bool wxStyledTextCtrl::Create(wxWindow *parent,
                               wxWindowID id,
                               const wxPoint& pos,

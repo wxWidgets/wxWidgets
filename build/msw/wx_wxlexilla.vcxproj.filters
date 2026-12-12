@@ -17,9 +17,6 @@
     <ClInclude Include="..\..\src\stc\lexilla\include\Lexilla.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\stc\lexilla\include\LexillaCompat.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\stc\lexilla\include\SciLexer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -29,6 +26,12 @@
     <ClInclude Include="..\..\src\stc\lexilla\lexlib\CatalogueModules.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\stc\lexilla\lexlib\CharacterCategory.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\stc\lexilla\lexlib\CharacterSet.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\stc\lexilla\lexlib\DefaultLexer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -36,12 +39,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\stc\lexilla\lexlib\LexAccessor.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\stc\lexilla\lexlib\LexCharacterCategory.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\stc\lexilla\lexlib\LexCharacterSet.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\stc\lexilla\lexlib\LexerBase.h">
@@ -76,6 +73,14 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <CustomBuild Include="..\..\include\wx\msw\genrcdefs.h">
+      <Filter>Header Files</Filter>
+    </CustomBuild>
+    <CustomBuild Include="..\..\include\wx\msw\setup.h">
+      <Filter>Header Files</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="..\..\src\stc\lexilla\access\LexillaAccess.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -88,10 +93,10 @@
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexAda.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexAsciidoc.cxx">
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexAPDL.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexAPDL.cxx">
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexAsciidoc.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexAsm.cxx">
@@ -166,6 +171,9 @@
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexD.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexDart.cxx">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexDataflex.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -176,9 +184,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexDMIS.cxx">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexDart.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexECL.cxx">
@@ -196,10 +201,10 @@
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexErrorList.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexEscSeq.cxx">
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexEScript.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexEScript.cxx">
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexEscSeq.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexFlagship.cxx">
@@ -376,10 +381,10 @@
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexSAS.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexSINEX.cxx">
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexScriptol.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexScriptol.cxx">
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexSINEX.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexSmalltalk.cxx">
@@ -421,10 +426,10 @@
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexTCMD.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexTOML.cxx">
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexTeX.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexTeX.cxx">
+    <ClCompile Include="..\..\src\stc\lexilla\lexers\LexTOML.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexers\LexTroff.cxx">
@@ -457,6 +462,12 @@
     <ClCompile Include="..\..\src\stc\lexilla\lexlib\Accessor.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\stc\lexilla\lexlib\CharacterCategory.cxx">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\stc\lexilla\lexlib\CharacterSet.cxx">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexlib\DefaultLexer.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -464,12 +475,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexlib\LexAccessor.cxx">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexlib\LexCharacterCategory.cxx">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\stc\lexilla\lexlib\LexCharacterSet.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stc\lexilla\lexlib\LexerBase.cxx">
@@ -493,13 +498,5 @@
     <ClCompile Include="..\..\src\stc\lexilla\src\Lexilla.cxx">
       <Filter>Source Files</Filter>
     </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <CustomBuild Include="..\..\include\wx\msw\genrcdefs.h">
-      <Filter>Header Files</Filter>
-    </CustomBuild>
-    <CustomBuild Include="..\..\include\wx\msw\setup.h">
-      <Filter>Header Files</Filter>
-    </CustomBuild>
   </ItemGroup>
 </Project>
