@@ -16,9 +16,11 @@
 #endif // WX_PRECOMP
 
 #include "wx/richtext/richtextctrl.h"
+#include "wx/richtext/richtexthtml.h"
 #include "wx/richtext/richtextstyles.h"
 #include "wx/richtext/richtextxml.h"
 #include "wx/mstream.h"
+#include "wx/sstream.h"
 #include "wx/uiaction.h"
 
 #if wxUSE_CLIPBOARD && wxUSE_DATAOBJ && !defined(__WXOSX__)
@@ -1170,6 +1172,35 @@ TEST_CASE_METHOD(RichTextCtrlTestCase, "RichTextCtrl::TableXMLMissingCells",
     CHECK( table->GetColumnCount() == 0 );
 
     m_rich->LayoutContent();
+}
+
+TEST_CASE_METHOD(RichTextCtrlTestCase, "RichTextCtrl::HTMLEscape",
+                 "[richtextctrl]")
+{
+    // The text of this document contains characters which are special in HTML.
+    static const char xml[] =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+        "<richtext version=\"1.0.0.0\" xmlns=\"http://www.wxwidgets.org\">"
+        "<paragraphlayout>"
+        "<paragraph>"
+        "<text>&lt;script&gt;1 &amp; 2</text>"
+        "</paragraph>"
+        "</paragraphlayout>"
+        "</richtext>";
+
+    wxMemoryInputStream mis(xml, sizeof(xml) - 1);
+    wxRichTextXMLHandler handlerXML;
+    REQUIRE( handlerXML.LoadFile(&m_rich->GetBuffer(), mis) );
+
+    wxString html;
+    wxStringOutputStream sos(&html);
+    wxRichTextHTMLHandler handlerHTML;
+    REQUIRE( handlerHTML.SaveFile(&m_rich->GetBuffer(), sos) );
+
+    // The text is not markup and must appear escaped in the output instead of
+    // being copied to it as is.
+    CHECK( html.Contains("&lt;script&gt;1 &amp; 2") );
+    CHECK( !html.Contains("<script>") );
 }
 
 #endif //wxUSE_RICHTEXT
