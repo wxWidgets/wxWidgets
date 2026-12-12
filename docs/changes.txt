@@ -334,6 +334,10 @@ Changes in behaviour which may result in build errors
   from wxEvtHandler.
 
 
+3.4.1: (released 2027-??-??)
+----------------------------
+
+
 3.4.0: (released 2026-12-12)
 ----------------------------
 
