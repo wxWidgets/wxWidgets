@@ -714,6 +714,118 @@ TEST_CASE("wxFileName::UNC", "[filename]")
     fn.Assign("\\\\x\\dir\\file");
     CHECK( fn.GetFullPath() == "\\\\x\\dir\\file" );
 #endif // __WINDOWS__
+
+    fn.Assign("\\\\x\\dir\\file", wxPATH_DOS);
+    CHECK( fn.GetVolume() == "\\\\x" );
+    CHECK( GetDOSPath(fn) == "\\dir" );
+}
+
+TEST_CASE("wxFileName::DOSVolume", "[filename]")
+{
+    wxFileName fn("c:xxx.yyy", wxPATH_DOS);
+    CHECK( fn.IsOk() );
+    CHECK( fn.GetVolume() == "c" );
+    CHECK( fn.GetFullPath(wxPATH_DOS) == "c:xxx.yyy" );
+
+    fn.Assign("xxx:yyy.zzz", wxPATH_DOS);
+    CHECK( fn.IsOk() );
+    CHECK( fn.GetVolume() == "xxx" );
+
+    fn.Assign("1:yyy.zzz", wxPATH_DOS);
+    CHECK( fn.IsOk() );
+    CHECK( fn.GetVolume() == "1" );
+
+    fn.Assign(R"(\\.\c:\foo)", wxPATH_DOS);
+    CHECK( fn.IsOk() );
+    CHECK( fn.GetFullPath(wxPATH_DOS) == R"(\\.\c:\foo)" );
+}
+
+TEST_CASE("wxFileName::IsValidDOSPath", "[filename]")
+{
+    static const struct
+    {
+        const char *path;
+        bool valid;
+    } tests[] =
+    {
+        { "", true },
+        { "foo.txt", true },
+        { R"(\dir\foo.txt)", true },
+        { "C:", true },
+        { "c:foo.txt", true },
+        { "A:/dir/foo.txt", true },
+        { R"(Z:\dir\foo.txt)", true },
+        { "a:foo.txt", true },
+        { "z:foo.txt", true },
+        { R"(\\x\dir\file)", true },
+        { "//server/share/file", true },
+        { R"(\\.\c:\foo)", true },
+        { R"(\\?\c:\foo)", true },
+        { R"(\\?\UNC\server\share\foo)", true },
+        { R"(\\server\share\foo:stream)", true },
+        { "xxx:yyy.zzz", false },
+        { "memory:foo.png", false },
+        { "1:foo.txt", false },
+        { "@:foo.txt", false },
+        { "[:foo.txt", false },
+        { "`:foo.txt", false },
+        { "{:foo.txt", false },
+        { ":foo.txt", false },
+        { "c:foo:bar", false },
+        { R"(dir\c:foo.txt)", false }
+    };
+
+    for ( const auto& test : tests )
+    {
+        INFO(test.path);
+        CHECK( wxFileName::IsValidDOSPath(test.path) == test.valid );
+    }
+
+    // Non-ASCII letters must be rejected even in locales classifying them
+    // as alphabetic.
+    const wxString nonASCIIDrive = wxString(wxUniChar(0x00e7)) + ":foo.txt";
+    for ( const char *locale : { "C", "" } )
+    {
+        wxLocaleSetter loc(locale);
+        CHECK_FALSE( wxFileName::IsValidDOSPath(nonASCIIDrive) );
+    }
+}
+
+TEST_CASE("wxFileName::SplitDOSVolume", "[filename]")
+{
+    static const struct
+    {
+        const char *fullpath;
+        const char *volume;
+        const char *name;
+        const char *ext;
+    } tests[] =
+    {
+        { "xxx:yyy.zzz", "xxx", "yyy", "zzz" },
+        { "memory:foo.png", "memory", "foo", "png" },
+        { "1:yyy.zzz", "1", "yyy", "zzz" }
+    };
+
+    for ( const auto& test : tests )
+    {
+        INFO(test.fullpath);
+
+        wxString volume, path, name, ext;
+        bool hasExt = false;
+        wxFileName::SplitPath(test.fullpath, &volume, &path, &name, &ext,
+                              &hasExt, wxPATH_DOS);
+
+        CHECK( volume == test.volume );
+        CHECK( path.empty() );
+        CHECK( name == test.name );
+        CHECK( ext == test.ext );
+        CHECK( hasExt );
+
+        volume.clear();
+        wxFileName::SplitVolume(test.fullpath, &volume, &path, wxPATH_DOS);
+        CHECK( volume == test.volume );
+        CHECK( path == wxString(test.name) + "." + test.ext );
+    }
 }
 
 TEST_CASE("wxFileName::VolumeUniqueName", "[filename]")
