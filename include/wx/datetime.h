@@ -1204,6 +1204,18 @@ private:
                     wxDateTime_t second,
                     wxDateTime_t millisec);
 
+    // same as SetIfValid() but the date components are in UTC and not in the
+    // local time: this must be used instead of SetIfValid() followed by
+    // MakeFromUTC() because some times valid in UTC don't exist in the local
+    // time zone if they're skipped when DST starts.
+    bool SetUTCIfValid(wxDateTime_t day,
+                       Month        month,
+                       int          year,
+                       wxDateTime_t hour,
+                       wxDateTime_t minute,
+                       wxDateTime_t second,
+                       wxDateTime_t millisec);
+
     // assign the preferred first day of a week to flags, if necessary
     void UseEffectiveWeekDayFlags(WeekFlags &flags) const;
 

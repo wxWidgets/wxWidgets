@@ -234,6 +234,21 @@ wxDateTime::wxDateTime_t GetNumOfDaysInMonth(int year, wxDateTime::Month month)
     return daysInMonth[wxDateTime::IsLeapYear(year)][month];
 }
 
+// check that all date and time components are valid
+static bool AreValidComponents(wxDateTime::wxDateTime_t day,
+                               wxDateTime::Month month,
+                               int year,
+                               wxDateTime::wxDateTime_t hour,
+                               wxDateTime::wxDateTime_t minute,
+                               wxDateTime::wxDateTime_t second,
+                               wxDateTime::wxDateTime_t millisec)
+{
+    if ( hour >= 24 || second >= 61 || minute >= 60 || millisec >= 1000 )
+        return false;
+
+    return day != 0 && day <= wxDateTime::GetNumberOfDays(month, year);
+}
+
 // return the integral part of the JDN for the midnight of the given date (to
 // get the real JDN you need to add 0.5, this is, in fact, JDN of the
 // noon of the previous day)
@@ -1296,12 +1311,9 @@ bool wxDateTime::SetIfValid(wxDateTime_t day,
                             wxDateTime_t second,
                             wxDateTime_t millisec)
 {
-    if ( hour >= 24 || second >= 61 || minute >= 60 || millisec >= 1000 )
-        return false;
-
     ReplaceDefaultYearMonthWithCurrent(&year, &month);
 
-    if ( day == 0 || day > GetNumberOfDays(month, year) )
+    if ( !AreValidComponents(day, month, year, hour, minute, second, millisec) )
         return false;
 
     // Check if we can use the standard library implementation: this only works
@@ -1343,17 +1355,36 @@ bool wxDateTime::SetIfValid(wxDateTime_t day,
     }
     else
     {
-        // do time calculations ourselves: we want to calculate the number of
-        // milliseconds between the given date and the epoch
+        if ( !SetUTCIfValid(day, month, year, hour, minute, second, millisec) )
+            return false;
 
-        // get the JDN for the midnight of this day
-        m_time = GetTruncatedJDN(day, month, year);
-        m_time -= EPOCH_JDN;
-        m_time *= SECONDS_PER_DAY * TIME_T_FACTOR;
-
-        // JDN corresponds to GMT, we take localtime
-        Add(wxTimeSpan(hour, minute, second + wxGetTimeZone(), millisec));
+        // the components are in local time and not in UTC
+        Add(wxTimeSpan::Seconds(wxGetTimeZone()));
     }
+
+    return true;
+}
+
+bool wxDateTime::SetUTCIfValid(wxDateTime_t day,
+                               Month        month,
+                               int          year,
+                               wxDateTime_t hour,
+                               wxDateTime_t minute,
+                               wxDateTime_t second,
+                               wxDateTime_t millisec)
+{
+    if ( !AreValidComponents(day, month, year, hour, minute, second, millisec) )
+        return false;
+
+    // we want to calculate the number of milliseconds between the given date
+    // and the epoch
+
+    // get the JDN for the midnight of this day
+    m_time = GetTruncatedJDN(day, month, year);
+    m_time -= EPOCH_JDN;
+    m_time *= SECONDS_PER_DAY * TIME_T_FACTOR;
+
+    Add(wxTimeSpan(hour, minute, second, millisec));
 
     return true;
 }
