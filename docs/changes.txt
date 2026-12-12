@@ -345,6 +345,10 @@ All (GUI):
 
 - Reduce library size by compressing SVG data (Quin Gillespie, #27397).
 
+wxGTK:
+
+- Make wxTopLevelWindow::Restore() unmaximize maximized windows (#27514).
+
 
 3.4.0: (released 2026-12-12)
 ----------------------------
