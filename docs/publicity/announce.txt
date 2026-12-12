@@ -4,7 +4,7 @@ applications in C++.
 
 wxWidgets 3.4.0 is the first release in the new stable 3.4 branch, bringing
 many new features and improvements compared to the old stable 3.2 branch while
-remaining mostly API-compatible with it. It is the result of more than 3 years
+remaining mostly API-compatible with it. It is the result of more than 4 years
 of development since 3.2.0 and contains more than 8000 commits from almost 300
 unique contributors.
 

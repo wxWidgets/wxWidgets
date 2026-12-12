@@ -35,7 +35,7 @@ installation instructions.
 Changes since 3.2.0
 -------------------
 
-This release is the result of more than 3 years of development since 3.2.0
+This release is the result of more than 4 years of development since 3.2.0
 and contains more than 8000 commits from almost 300 unique contributors.
 
 While there are too many changes to list them all here, some of the most
