@@ -69,6 +69,11 @@ public:
     void SetFontSizeMapping(const wxArrayInt& fontSizeMapping) { m_fontSizeMapping = fontSizeMapping; }
     wxArrayInt GetFontSizeMapping() const { return m_fontSizeMapping; }
 
+    /// Escape the characters which are special in HTML, so that the returned
+    /// string can be used as HTML text or attribute value. This needs to be
+    /// done for any string coming from the document, as it is not markup.
+    static wxString EscapeHTML(const wxString& str);
+
 protected:
 
 // Implementation

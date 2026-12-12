@@ -54,6 +54,19 @@ bool wxRichTextHTMLHandler::CanHandle(const wxString& filename) const
 }
 
 
+/* static */
+wxString wxRichTextHTMLHandler::EscapeHTML(const wxString& str)
+{
+    wxString escaped(str);
+
+    escaped.Replace(wxT("&"), wxT("&amp;"));
+    escaped.Replace(wxT("<"), wxT("&lt;"));
+    escaped.Replace(wxT(">"), wxT("&gt;"));
+    escaped.Replace(wxT("\""), wxT("&quot;"));
+
+    return escaped;
+}
+
 #if wxUSE_STREAMS
 bool wxRichTextHTMLHandler::DoLoadFile(wxRichTextBuffer *WXUNUSED(buffer), wxInputStream& WXUNUSED(stream))
 {
@@ -132,6 +145,10 @@ bool wxRichTextHTMLHandler::DoSaveFile(wxRichTextBuffer *buffer, wxOutputStream&
                         if (charStyle.HasTextEffects() && (charStyle.GetTextEffects() & wxTEXT_ATTR_EFFECT_CAPITALS))
                             text.MakeUpper();
 
+                        // The text is not markup, so escape it before adding
+                        // the tags for the line breaks to the output below.
+                        text = EscapeHTML(text);
+
                         wxString toReplace = wxRichTextLineBreakChar;
                         text.Replace(toReplace, wxT("<br>"));
 
@@ -180,7 +197,7 @@ void wxRichTextHTMLHandler::BeginCharacterFormatting(const wxRichTextAttr& curre
     // Is there any change in the font properties of the item?
     if (thisStyle.GetFontFaceName() != currentStyle.GetFontFaceName())
     {
-        wxString faceName(thisStyle.GetFontFaceName());
+        wxString faceName(EscapeHTML(thisStyle.GetFontFaceName()));
         style += wxString::Format(wxT(" face=\"%s\""), faceName.c_str());
     }
     if (thisStyle.GetFontSize() != currentStyle.GetFontSize())
@@ -222,7 +239,7 @@ void wxRichTextHTMLHandler::BeginCharacterFormatting(const wxRichTextAttr& curre
         str << wxT("<u>");
 
     if (thisStyle.HasURL())
-        str << wxT("<a href=\"") << thisStyle.GetURL() << wxT("\">");
+        str << wxT("<a href=\"") << EscapeHTML(thisStyle.GetURL()) << wxT("\">");
 
     if (thisStyle.HasTextEffects())
     {
@@ -435,7 +452,7 @@ void wxRichTextHTMLHandler::OutputFont(const wxRichTextAttr& style, wxTextOutput
 {
     if (style.HasFont())
     {
-        stream << wxString::Format(wxT("<font face=\"%s\" size=\"%ld\""), style.GetFontFaceName().c_str(), PtToSize(style.GetFontSize()));
+        stream << wxString::Format(wxT("<font face=\"%s\" size=\"%ld\""), EscapeHTML(style.GetFontFaceName()).c_str(), PtToSize(style.GetFontSize()));
         if (style.HasTextColour())
             stream << wxString::Format(wxT(" color=\"%s\""), style.GetTextColour().GetAsString(wxC2S_HTML_SYNTAX).c_str());
         stream << wxT(" >");
