@@ -139,15 +139,25 @@ int wxGetTimeZone()
 
         wxLocaltime_r(&t, &tm);
 
+        // this function is supposed to return the same value whether DST is
+        // enabled or not, but tm_gmtoff includes the DST offset if DST is on,
+        // so find the next moment when it is not: checking once every 30 days
+        // is enough as periods without DST are always longer than this
+        for ( int n = 0; n < 12 && tm.tm_isdst > 0; ++n )
+        {
+            t += 30*24*60*60;
+
+            wxLocaltime_r(&t, &tm);
+        }
+
         // note that GMT offset is the opposite of time zone and so to return
         // consistent results in both WX_GMTOFF_IN_TM and !WX_GMTOFF_IN_TM
         // cases we have to negate it
         int gmtoffset = static_cast<int>(-tm.tm_gmtoff);
 
-        // this function is supposed to return the same value whether DST is
-        // enabled or not, so we need to use an additional offset if DST is on
-        // as tm_gmtoff already does include it
-        if ( tm.tm_isdst )
+        // if we still couldn't find a moment without DST, assume that the DST
+        // offset is 1 hour, as is usually the case
+        if ( tm.tm_isdst > 0 )
             gmtoffset += 3600;
 
         s_gmtoffset = gmtoffset;

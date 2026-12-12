@@ -1994,6 +1994,21 @@ static void CheckLocalOffset()
 
 TEST_CASE("wxDateTime::LocalOffset", "[datetime][dst]")
 {
+    // wxGetTimeZone() must return the offset of the standard time, i.e. the
+    // offset at the first moment from now on when DST is not used. Note that
+    // we can't compare it with the offset at any moment without DST because
+    // the standard time offset may change (and does change more often than
+    // one might think).
+    const time_t now = time(nullptr);
+    for ( time_t t = now; t < now + 366*24*60*60; t += 30*60 )
+    {
+        if ( wxDateTime(t).IsDST() == 0 )
+        {
+            CHECK( FormatUTC(t - wxGetTimeZone()) == FormatLocal(t) );
+            break;
+        }
+    }
+
     CheckLocalOffset();
 }
 
