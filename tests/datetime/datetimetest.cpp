@@ -2060,6 +2060,13 @@ static void CheckLocalOffset()
 
         struct tm tm;
         REQUIRE( wxGmtime_r(&t, &tm) );
+
+        // Creating the object from UTC date and time must always work.
+        CHECK( wxDateTime::InUTC(tm.tm_mday,
+                                 static_cast<wxDateTime::Month>(tm.tm_mon),
+                                 tm.tm_year + 1900,
+                                 tm.tm_hour, tm.tm_min, tm.tm_sec) == dt );
+
         tm.tm_isdst = -1;
         if ( FormatLocal(mktime(&tm)) == utc )
         {
@@ -2211,6 +2218,35 @@ TEST_CASE("wxDateTime::ParseSkippedLocalTime", "[datetime][dst]")
 }
 
 #endif // __UNIX__
+
+TEST_CASE("wxDateTime::InUTC", "[datetime]")
+{
+    const wxString format("%Y-%m-%d %H:%M:%S.%l");
+
+    CHECK( wxDateTime::InUTC(1, wxDateTime::Jan, 1970).GetValue() == 0 );
+    CHECK( wxDateTime::InUTC(29, wxDateTime::Mar, 2026, 2, 30).GetTicks() == 1774751400 );
+
+    // Check that all components are taken into account and that this also
+    // works for the dates not supported by the standard library.
+    for ( int year : { 1600, 1937, 1969, 1970, 2026, 2400 } )
+    {
+        const wxDateTime
+            dt = wxDateTime::InUTC(28, wxDateTime::Feb, year, 23, 45, 56, 789);
+
+        CHECK( dt.Format(format, wxDateTime::UTC) ==
+                wxString::Format("%d-02-28 23:45:56.789", year) );
+    }
+
+    // Example of using another time zone from the documentation.
+    const wxDateTime::TimeZone tz(wxDateTime::GMT5);
+    const wxDateTime dt = wxDateTime::InUTC(29, wxDateTime::Mar, 2026, 2, 30)
+                            - wxTimeSpan::Seconds(tz.GetOffset());
+    CHECK( dt.Format(format, tz) == "2026-03-29 02:30:00.000" );
+    CHECK( dt.Format(format, wxDateTime::UTC) == "2026-03-28 21:30:00.000" );
+
+    WX_ASSERT_FAILS_WITH_ASSERT( wxDateTime::InUTC(30, wxDateTime::Feb, 2026) );
+    WX_ASSERT_FAILS_WITH_ASSERT( wxDateTime::InUTC(1, wxDateTime::Jan, 2026, 24) );
+}
 
 static void DoTestSetFunctionsOnDST(const wxDateTime &orig)
 {

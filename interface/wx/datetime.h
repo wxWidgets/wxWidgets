@@ -497,6 +497,8 @@ public:
         time zone. For example, in the CET time zone the DST started on
         2013-03-31T02:00:00 in 2013 and so setting the object to 2:30 at this
         date actually sets the hour to 3, and not 2.
+
+        Use InUTC() to create objects from the date and time in UTC.
     */
     wxDateTime& Set(wxDateTime_t day, Month month,
                     int year = Inv_Year, wxDateTime_t hour = 0,
@@ -1386,6 +1388,10 @@ public:
 
         If @a tz parameter is wxDateTime::Local, no adjustment is performed.
 
+        Note that this function can't be used to create objects corresponding
+        to the times that don't exist in the local time zone due to DST, please
+        use InUTC() if you need to do this.
+
         @return The date adjusted by the different between the given and the
         local time zones.
     */
@@ -1724,6 +1730,58 @@ public:
         @see Now(), wxGetUTCTimeMillis()
     */
     static wxDateTime UNow();
+
+    /**
+        Returns the object corresponding to the given date and time in UTC.
+
+        This function should be used instead of constructing the object from
+        the same values and then calling FromUTC() on it, as that doesn't work
+        for the times that don't exist in the local time zone because they are
+        skipped when DST starts. For example, 2:30 UTC at 2026-03-29 can't be
+        created in this way if the local time zone is CET as the time skips
+        from 1:59 to 3:00 in this zone on that day.
+
+        It can also be used for creating objects corresponding to the given
+        time in any other time zone by subtracting its offset from UTC:
+        @code
+        // Create the object corresponding to 2:30 in UTC+5 time zone.
+        const wxDateTime::TimeZone tz(wxDateTime::GMT5);
+        const wxDateTime
+            dt = wxDateTime::InUTC(29, wxDateTime::Mar, 2026, 2, 30)
+                    - wxTimeSpan::Seconds(tz.GetOffset());
+        @endcode
+
+        Note that FromTimezone() and ToTimezone() can't be used for this
+        because they suppose that the object was created using local time, as
+        is the case when it's created in any way other than using this function.
+
+        If the parameters are invalid, e.g. @a month is February and @a day is
+        30, an assertion failure is triggered and an invalid object is
+        returned.
+
+        To perform the conversion in the other direction, use GetTm() with
+        wxDateTime::UTC argument.
+
+        @param day
+            Day of the month, starting from 1.
+        @param month
+            The month, must be valid.
+        @param year
+            The year, must be specified, unlike in the constructor.
+        @param hour
+            The hour, from 0 to 23.
+        @param minute
+            The minute, from 0 to 59.
+        @param second
+            The second, from 0 to 60 (to allow for leap seconds).
+        @param millisec
+            The millisecond, from 0 to 999.
+
+        @since 3.9.0
+    */
+    static wxDateTime InUTC(wxDateTime_t day, Month month, int year,
+                            wxDateTime_t hour = 0, wxDateTime_t minute = 0,
+                            wxDateTime_t second = 0, wxDateTime_t millisec = 0);
 };
 
 /**

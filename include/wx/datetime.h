@@ -485,6 +485,17 @@ public:
         // precision (if available on this platform)
     static wxDateTime UNow();
 
+        // return the wxDateTime object corresponding to the given date and
+        // time in UTC: unlike wxDateTime(...).FromUTC(), this works for all
+        // dates, including those that don't exist in the local time zone
+    static wxDateTime InUTC(wxDateTime_t day,
+                            Month        month,
+                            int          year,
+                            wxDateTime_t hour = 0,
+                            wxDateTime_t minute = 0,
+                            wxDateTime_t second = 0,
+                            wxDateTime_t millisec = 0);
+
         // return the wxDateTime object for today midnight: i.e. as Now() but
         // with time set to 0
     static inline wxDateTime Today();

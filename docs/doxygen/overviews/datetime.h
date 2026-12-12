@@ -150,13 +150,11 @@ If you only want to do this, you may safely skip the rest of this section.
 However, if you want to work with different time zones, you should read it to
 the end.
 
-In this (rare) case, you are still limited to the local time zone when
-constructing wxDateTime objects, i.e. there is no way to construct a
-wxDateTime corresponding to the given date in, say, Pacific Standard Time.
-To do it, you will need to call wxDateTime::ToTimezone or wxDateTime::MakeTimezone
-methods to adjust the date for the target time zone. There are also special
-versions of these functions wxDateTime::ToUTC and wxDateTime::MakeUTC for
-the most common case - when the date should be constructed in UTC.
+In this (rare) case, use wxDateTime::InUTC to construct the object
+corresponding to the given date and time in UTC. To construct an object
+corresponding to the given date in some other time zone, e.g. Pacific Standard
+Time, subtract the offset of this time zone from the object returned by this
+function, see its documentation for an example.
 
 You also can just retrieve the value for some time zone without converting the
 object to it first. For this you may pass TimeZone argument to any of the

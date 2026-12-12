@@ -1389,6 +1389,33 @@ bool wxDateTime::SetUTCIfValid(wxDateTime_t day,
     return true;
 }
 
+/* static */
+wxDateTime wxDateTime::InUTC(wxDateTime_t day,
+                             Month        month,
+                             int          year,
+                             wxDateTime_t hour,
+                             wxDateTime_t minute,
+                             wxDateTime_t second,
+                             wxDateTime_t millisec)
+{
+    wxDateTime dt;
+    if ( !dt.SetUTCIfValid(day, month, year, hour, minute, second, millisec) )
+    {
+        wxFAIL_MSG
+        (
+            wxString::Format
+            (
+                "Invalid date %04d-%02d-%02d %02d:%02d:%02d:%03d "
+                "in wxDateTime::InUTC()",
+                year, month + 1, day, hour, minute, second, millisec
+            )
+        );
+        return wxInvalidDateTime;
+    }
+
+    return dt;
+}
+
 wxDateTime& wxDateTime::Set(double jdn)
 {
     // so that m_time will be 0 for the midnight of Jan 1, 1970 which is jdn
