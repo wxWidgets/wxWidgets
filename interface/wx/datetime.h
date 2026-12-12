@@ -1002,9 +1002,44 @@ public:
         be useful to use a space as separator if a more human-readable combined
         date-time representation is needed.
 
+        The returned string uses local time but doesn't indicate it, use
+        FormatISOWithTZ() to include the time zone in the result.
+
         @see FormatISODate(), FormatISOTime(), ParseISOCombined()
     */
     wxString FormatISOCombined(char sep = 'T') const;
+
+    /**
+        Returns the combined date-time representation, including the time zone,
+        in the ISO 8601 format.
+
+        The date and time in the returned string are in the given time zone and
+        are followed by either @c "Z", if its offset from UTC is 0, or this
+        offset in @c "+HH:MM" or @c "-HH:MM" format. For the local time zone,
+        the offset takes DST into account if it's in effect at this date.
+
+        For example:
+        @code
+        const wxDateTime
+            dt = wxDateTime::InUTC(15, wxDateTime::Jul, 2026, 12, 30);
+
+        // Returns "2026-07-15T12:30:00Z".
+        dt.FormatISOWithTZ(wxDateTime::UTC);
+
+        // Returns "2026-07-15T14:30:00+02:00" if local time zone is CET.
+        dt.FormatISOWithTZ(wxDateTime::Local);
+        @endcode
+
+        The returned string can be parsed using ParseISOCombined().
+
+        @param tz
+            The time zone to use, can be wxDateTime::Local.
+        @param sep
+            The separator between the date and time, see FormatISOCombined().
+
+        @since 3.9.0
+    */
+    wxString FormatISOWithTZ(const TimeZone& tz, char sep = 'T') const;
 
     /**
         This function returns the date representation in the ISO 8601 format
@@ -1133,6 +1168,8 @@ public:
 
         @return @true if the entire string was parsed successfully, @false
                  otherwise.
+
+        @see FormatISOCombined(), FormatISOWithTZ()
     */
     bool ParseISOCombined(const wxString& date, char sep = 'T');
 

@@ -757,6 +757,33 @@ wxString wxDateTime::Format(const wxString& formatp, const TimeZone& tz) const
     return res;
 }
 
+wxString wxDateTime::FormatISOWithTZ(const TimeZone& tz, char sep) const
+{
+    wxString res = Format(wxS("%Y-%m-%d"), tz) + sep + Format(wxS("%H:%M:%S"), tz);
+
+    // As in Format(), we need to take DST into account for the local time.
+    long ofs = tz.IsLocal() ? wxGetLocalUTCOffset(*this) : tz.GetOffset();
+
+    // We can't use "%z" here because the standard requires using the colon in
+    // the time zone offset if it is used in the time itself.
+    ofs /= SEC_PER_MIN;
+    if ( ofs == 0 )
+    {
+        res += 'Z';
+    }
+    else
+    {
+        const char sign = ofs < 0 ? '-' : '+';
+        if ( ofs < 0 )
+            ofs = -ofs;
+
+        res += wxString::Format(wxS("%c%02ld:%02ld"),
+                                sign, ofs / MIN_PER_HOUR, ofs % MIN_PER_HOUR);
+    }
+
+    return res;
+}
+
 bool
 wxDateTime::ParseRFC822TimeZone(wxString::const_iterator *iterator,
                                 const wxString::const_iterator &pEnd,

@@ -1084,6 +1084,9 @@ public:
         // can also be useful to set it to ' '
     wxString FormatISOCombined(char sep = 'T') const
         { return FormatISODate() + sep + FormatISOTime(); }
+        // same as above but return the date and time in the given time zone
+        // and append this time zone, as "Z" or "+HH:MM", to the result
+    wxString FormatISOWithTZ(const TimeZone& tz, char sep = 'T') const;
 
 
     // backwards compatible versions of the parsing functions: they return an

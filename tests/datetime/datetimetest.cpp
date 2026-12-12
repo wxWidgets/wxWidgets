@@ -1428,6 +1428,48 @@ TEST_CASE("wxDateTime::ParseISO", "[datetime]")
     }
 }
 
+TEST_CASE("wxDateTime::FormatISOWithTZ", "[datetime]")
+{
+    const wxDateTime
+        dt = wxDateTime::InUTC(15, wxDateTime::Jul, 2026, 22, 30, 45);
+
+    static const struct
+    {
+        wxDateTime::TimeZone tz;
+        const char* expected;
+    } testData[] =
+    {
+        { wxDateTime::UTC,                      "2026-07-15T22:30:45Z" },
+        { wxDateTime::GMT5,                     "2026-07-16T03:30:45+05:00" },
+        { wxDateTime::GMT_11,                   "2026-07-15T11:30:45-11:00" },
+        { wxDateTime::TimeZone(345*60),         "2026-07-16T04:15:45+05:45" },
+        { wxDateTime::TimeZone(-210*60),        "2026-07-15T19:00:45-03:30" },
+        { wxDateTime::TimeZone(-30*60),         "2026-07-15T22:00:45-00:30" },
+    };
+
+    wxDateTime dt2;
+    for ( const auto& t : testData )
+    {
+        const wxString s = dt.FormatISOWithTZ(t.tz);
+        CHECK( s == t.expected );
+
+        // Check that we can parse it back too.
+        INFO("String: " << s);
+        REQUIRE( dt2.ParseISOCombined(s) );
+        CHECK( dt2 == dt );
+    }
+
+    CHECK( dt.FormatISOWithTZ(wxDateTime::UTC, ' ') == "2026-07-15 22:30:45Z" );
+
+    // The time zone must not be used if it's not specified.
+    CHECK( dt.FormatISOCombined() == dt.Format("%Y-%m-%dT%H:%M:%S") );
+
+    // Also check the dates not supported by the standard library.
+    const wxDateTime old = wxDateTime::InUTC(1, wxDateTime::Mar, 1600, 1, 2, 3);
+    CHECK( old.FormatISOWithTZ(wxDateTime::UTC) == "1600-03-01T01:02:03Z" );
+    CHECK( old.FormatISOWithTZ(wxDateTime::GMT_2) == "1600-02-29T23:02:03-02:00" );
+}
+
 TEST_CASE("wxDateTime::ParseISOCombined::TimeZone", "[datetime]")
 {
     const wxString base("2026-12-13T10:20:30");
@@ -2097,6 +2139,12 @@ static void CheckLocalOffset()
         REQUIRE( zone.ToLong(&hhmm) );
         CHECK( FormatUTC(t + (hhmm/100*60 + hhmm%100)*60) == local );
 
+        // Using the local time with the time zone must be unambiguous, even
+        // when the same local time is repeated when DST ends.
+        wxDateTime dtISO;
+        REQUIRE( dtISO.ParseISOCombined(dt.FormatISOWithTZ(wxDateTime::Local)) );
+        CHECK( dtISO == dt );
+
         // Converting from UTC must yield the moment at which UTC time is the
         // same as the local time now.
         CHECK( FormatUTC(dt.FromUTC().GetTicks()) == local );
@@ -2191,11 +2239,13 @@ TEST_CASE("wxDateTime::LocalOffset::LordHowe", "[datetime][dst]")
     // Check the expected values explicitly, in addition to the generic checks.
     const wxDateTime summer(static_cast<time_t>(1768478400)); // 2026-01-15 12:00 UTC
     CHECK( summer.Format("%H:%M:%S.%l %z") == "23:00:00.000 +1100" );
+    CHECK( summer.FormatISOWithTZ(wxDateTime::Local) == "2026-01-15T23:00:00+11:00" );
     CHECK( summer.FromUTC().GetTicks() - summer.GetTicks() == 11*60*60 );
     CHECK( summer.ToUTC().GetTicks() - summer.GetTicks() == -11*60*60 );
 
     const wxDateTime winter(static_cast<time_t>(1784116800)); // 2026-07-15 12:00 UTC
     CHECK( winter.Format("%H:%M:%S.%l %z") == "22:30:00.000 +1030" );
+    CHECK( winter.FormatISOWithTZ(wxDateTime::Local) == "2026-07-15T22:30:00+10:30" );
     CHECK( winter.FromUTC().GetTicks() - winter.GetTicks() == (10*60 + 30)*60 );
     CHECK( winter.ToUTC().GetTicks() - winter.GetTicks() == -(10*60 + 30)*60 );
 
