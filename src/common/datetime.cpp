@@ -354,11 +354,14 @@ static int GetDSTOffset(wxLongLong t)
     switch ( wxDateTime::GetCountry() )
     {
         case wxDateTime::UK:
-            // We don't need to check for the end value in 1971 as this is
-            // inside the standard range, so check just for beginning of the
-            // permanent BST period in UK, see IsDST().
-            if ( t < 0 &&
-                    t >= wxDateTime(27, wxDateTime::Oct, 1968).GetValue() )
+            // UK was permanently on BST when the Epoch started, see IsDST(),
+            // so the first hour of 1970-01-01 is before it there. All earlier
+            // dates are created without using DST, so don't use it for them.
+            //
+            // Also check the offset because Ireland is detected as UK too, but
+            // uses UTC+1 as its standard time and so doesn't need this.
+            if ( t < 0 && t >= -wxDateTime::DST_OFFSET*1000L &&
+                    wxGetTimeZone() == 0 )
                 isDST = true;
             break;
 
@@ -1163,19 +1166,33 @@ wxDateTime& wxDateTime::Set(const struct tm& tm)
     struct tm tm2(tm);
     time_t timet = mktime(&tm2);
 
+    // The beginning of 1970-01-01 is before the Epoch in the time zones to the
+    // east of UTC and mktime() may either fail for it or return a negative
+    // value computed using the offset of the local time zone at that time. But
+    // GetTm() uses the current offset for all dates before the Epoch, so we
+    // need to use it here too, instead of the value returned by mktime().
+    if ( timet < 0 &&
+            tm.tm_year == 70 && tm.tm_mon == 0 && tm.tm_mday == 1 )
+    {
+        const long secs = wxGetTimeZone() +
+                          tm.tm_hour * MIN_PER_HOUR * SEC_PER_MIN +
+                          tm.tm_min * SEC_PER_MIN +
+                          tm.tm_sec;
+
+        // If this time is not before the Epoch when using the current offset,
+        // we can only use it if we don't have anything better.
+        if ( secs < 0 || timet == (time_t)-1 )
+        {
+            // Don't use Set(time_t) as -1 is a valid value here.
+            m_time = secs;
+            m_time *= TIME_T_FACTOR;
+
+            return *this;
+        }
+    }
+
     if ( timet == (time_t)-1 )
     {
-        // mktime() rather unintuitively fails for Jan 1, 1970 if the hour is
-        // less than timezone - try to make it work for this case
-        if ( tm2.tm_year == 70 && tm2.tm_mon == 0 && tm2.tm_mday == 1 )
-        {
-            return Set((time_t)(
-                       wxGetTimeZone() +
-                       tm2.tm_hour * MIN_PER_HOUR * SEC_PER_MIN +
-                       tm2.tm_min * SEC_PER_MIN +
-                       tm2.tm_sec));
-        }
-
         wxFAIL_MSG( wxT("mktime() failed") );
 
         *this = wxInvalidDateTime;
@@ -1495,12 +1512,8 @@ long wxGetLocalUTCOffset(const wxDateTime& dt)
     }
 
     // For the dates outside of the range supported by the standard library we
-    // can't determine the real DST offset, so just assume it's 1 hour.
-    long offset = -wxGetTimeZone();
-    if ( dt.IsDST() == 1 )
-        offset += wxDateTime::DST_OFFSET;
-
-    return offset;
+    // must use the same offset as GetTm(), which doesn't use DST for them.
+    return -wxGetTimeZone() + GetDSTOffset(dt.GetValue());
 }
 
 const tm* wxTryGetTm(tm& tmstruct, time_t t, const wxDateTime::TimeZone& tz)

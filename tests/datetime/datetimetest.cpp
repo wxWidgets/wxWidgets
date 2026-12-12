@@ -1917,6 +1917,53 @@ TEST_CASE("wxDateTime::TranslateFromUnicodeFormat", "[datetime]")
 #endif // ports having wxTranslateFromUnicodeFormat()
 }
 
+// Check that the same local time zone offset is used for creating the dates
+// before the Epoch and for accessing their components. The beginning of 1970,
+// which is also before the Epoch in many time zones, is a part of testDates.
+TEST_CASE("wxDateTime::BeforeEpoch", "[datetime]")
+{
+    const struct
+    {
+        wxDateTime::wxDateTime_t day;
+        wxDateTime::Month month;
+        int year, hour;
+        const char* expected;
+    } testData[] =
+    {
+        { 15, wxDateTime::Jul, 1969, 12, "1969-07-15 12:00:00" },
+        { 15, wxDateTime::Jan, 1969, 12, "1969-01-15 12:00:00" },
+        { 15, wxDateTime::Jul, 1950, 12, "1950-07-15 12:00:00" },
+    };
+
+    const wxString format("%Y-%m-%d %H:%M:%S");
+    const wxString formatTZ(format + " %z");
+
+    for ( const auto& t : testData )
+    {
+        const wxDateTime dt(t.day, t.month, t.year, t.hour);
+        CHECK( dt.Format(format) == t.expected );
+
+        // Check that the offset used when formatting is the same one too.
+        const wxString s = dt.Format(formatTZ);
+        INFO("String: " << s);
+
+        wxDateTime dt2;
+        wxString::const_iterator end;
+        REQUIRE( dt2.ParseFormat(s, formatTZ, &end) );
+        CHECK( dt2 == dt );
+
+        CHECK( dt.ToUTC().Format(format) == dt.Format(format, wxDateTime::UTC) );
+    }
+
+    // One of these times is represented by -1, which is also used as an error
+    // indicator, in many time zones, but they must all still be valid.
+    for ( int hour = 0; hour < 24; hour++ )
+    {
+        INFO("Hour: " << hour);
+        CHECK( wxDateTime(1, wxDateTime::Jan, 1970, hour, 59, 59).IsValid() );
+    }
+}
+
 TEST_CASE("wxDateTime::ConvToFromLocalTZ", "[datetime]")
 {
     // Choose a date when the DST is on in many time zones and verify that
