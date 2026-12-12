@@ -1782,7 +1782,22 @@ TEST_CASE("wxDateTime::DSTBug", "[datetime]")
     CHECK( (int)dt.GetDay() == 31 );
     CHECK( dt.GetMonth() == wxDateTime::Oct );
     CHECK( (int)dt.GetYear() == 2004 );
-    CHECK( (int)dt.GetHour() == 1 );
+
+    // This function just adds an hour to the local midnight, so the result is
+    // different if DST ends during this hour in the local time zone.
+    struct tm tm;
+    memset(&tm, 0, sizeof(tm));
+    tm.tm_year = 2004 - 1900;
+    tm.tm_mon = 9;
+    tm.tm_mday = 31;
+    tm.tm_isdst = -1;
+    const time_t hourAfterMidnight = mktime(&tm) + 60*60;
+    REQUIRE( wxLocaltime_r(&hourAfterMidnight, &tm) );
+    if ( tm.tm_hour == 1 )
+        CHECK( (int)dt.GetHour() == 1 );
+    else
+        WARN("Skipping test for DST end hour due to local DST transition.");
+
     CHECK( (int)dt.GetMinute() == 0 );
     CHECK( (int)dt.GetSecond() == 0 );
     CHECK( (int)dt.GetMillisecond() == 0 );
