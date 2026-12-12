@@ -62,6 +62,7 @@
 // ----------------------------------------------------------------------------
 
 extern void wxInitTm(struct tm& tm);
+extern long wxGetLocalUTCOffset(const wxDateTime& dt);
 extern const tm* wxTryGetTm(tm& tmstruct, time_t t, const wxDateTime::TimeZone& tz);
 
 extern wxString wxCallStrftime(const wxString& format, const tm* tm);
@@ -683,12 +684,12 @@ wxString wxDateTime::Format(const wxString& formatp, const TimeZone& tz) const
                     {
                         int ofs = tz.GetOffset();
 
-                        // The time zone offset does not include the DST, but
-                        // we do need to take it into account when showing the
-                        // time in the local time zone to the user.
-                        if ( ofs == -wxGetTimeZone() && IsDST() == 1 )
+                        // The local time zone offset does not include the
+                        // DST, but we do need to take it into account when
+                        // showing the time in the local time zone to the user.
+                        if ( tz.IsLocal() )
                         {
-                            ofs += DST_OFFSET;
+                            ofs = wxGetLocalUTCOffset(*this);
                         }
 
                         if ( ofs < 0 )

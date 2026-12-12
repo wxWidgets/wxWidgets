@@ -285,9 +285,10 @@ public:
         Sunday_First     // week starts with a Sunday
     };
 
-    // Currently we assume that DST is always shifted by 1 hour, this seems to
-    // be always true in practice. If this ever needs to change, search for all
-    // places using DST_OFFSET and update them.
+    // DST is usually shifted by 1 hour, but not always, so this constant is
+    // only used when the real DST offset can't be determined because the date
+    // is outside of the range supported by the standard library and is also
+    // kept for compatibility. Avoid using it in your own code.
     enum
     {
         DST_OFFSET = 3600

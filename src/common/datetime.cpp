@@ -1463,6 +1463,46 @@ unsigned long wxDateTime::GetAsDOS() const
 // time_t <-> broken down time conversions
 // ----------------------------------------------------------------------------
 
+// Return the offset of the local time from UTC, in seconds, at the given
+// moment, i.e. including the DST offset if DST is in effect at that moment.
+long wxGetLocalUTCOffset(const wxDateTime& dt)
+{
+    const time_t t = dt.GetTicks();
+    if ( t != (time_t)-1 )
+    {
+        struct tm tmLocal;
+        if ( wxLocaltime_r(&t, &tmLocal) )
+        {
+#ifdef WX_GMTOFF_IN_TM
+            return tmLocal.tm_gmtoff;
+#else // !WX_GMTOFF_IN_TM
+            struct tm tmUTC;
+            if ( wxGmtime_r(&t, &tmUTC) )
+            {
+                // The local date can differ from UTC one by at most one day.
+                int days;
+                if ( tmLocal.tm_year != tmUTC.tm_year )
+                    days = tmLocal.tm_year > tmUTC.tm_year ? 1 : -1;
+                else
+                    days = tmLocal.tm_yday - tmUTC.tm_yday;
+
+                return ((days*24L + tmLocal.tm_hour - tmUTC.tm_hour)*MIN_PER_HOUR
+                            + tmLocal.tm_min - tmUTC.tm_min)*SEC_PER_MIN
+                            + tmLocal.tm_sec - tmUTC.tm_sec;
+            }
+#endif // WX_GMTOFF_IN_TM/!WX_GMTOFF_IN_TM
+        }
+    }
+
+    // For the dates outside of the range supported by the standard library we
+    // can't determine the real DST offset, so just assume it's 1 hour.
+    long offset = -wxGetTimeZone();
+    if ( dt.IsDST() == 1 )
+        offset += wxDateTime::DST_OFFSET;
+
+    return offset;
+}
+
 const tm* wxTryGetTm(tm& tmstruct, time_t t, const wxDateTime::TimeZone& tz)
 {
     if ( tz.IsLocal() )
@@ -2147,31 +2187,31 @@ int wxDateTime::IsDST(wxDateTime::Country country) const
 
 wxDateTime& wxDateTime::MakeTimezone(const TimeZone& tz, bool noDST)
 {
-    long secDiff = wxGetTimeZone() + tz.GetOffset();
+    if ( tz.IsLocal() )
+        return *this;
 
-    // We are converting from the local time to some other time zone, but local
-    // time zone does not include the DST offset (as it varies depending on the
-    // date), so we have to handle DST manually, unless a special flag
-    // inhibiting this was specified.
-    if ( !noDST && (IsDST() == 1) && !tz.IsLocal() )
-    {
-        secDiff -= DST_OFFSET;
-    }
+    const long offset = tz.GetOffset();
 
-    return Add(wxTimeSpan::Seconds(secDiff));
+    // Ignoring DST is simple as the local time offset is the same for all
+    // dates then.
+    if ( noDST )
+        return Add(wxTimeSpan::Seconds(wxGetTimeZone() + offset));
+
+    // Otherwise we need to take into account the local time offset, which
+    // includes DST, if it's currently used.
+    return Add(wxTimeSpan::Seconds(offset - wxGetLocalUTCOffset(*this)));
 }
 
 wxDateTime& wxDateTime::MakeFromTimezone(const TimeZone& tz, bool noDST)
 {
-    long secDiff = wxGetTimeZone() + tz.GetOffset();
+    if ( tz.IsLocal() )
+        return *this;
 
-    // See comment in MakeTimezone() above, the logic here is exactly the same.
-    if ( !noDST && (IsDST() == 1) && !tz.IsLocal() )
-    {
-        secDiff -= DST_OFFSET;
-    }
+    // See the comments in MakeTimezone() above, the logic here is the same.
+    const long localOffset = noDST ? -wxGetTimeZone()
+                                   : wxGetLocalUTCOffset(*this);
 
-    return Subtract(wxTimeSpan::Seconds(secDiff));
+    return Subtract(wxTimeSpan::Seconds(tz.GetOffset() - localOffset));
 }
 
 void wxDateTime::UseEffectiveWeekDayFlags(WeekFlags &flags) const

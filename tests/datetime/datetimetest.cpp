@@ -1935,6 +1935,124 @@ TEST_CASE("wxDateTime::ConvToFromLocalTZ", "[datetime]")
     CHECK( dt.ToTimezone(wxDateTime::Local) == dt );
 }
 
+// Return string representation of the local time and time in UTC using only
+// the CRT functions (using wxDateTime::Format() here would mean checking that
+// wxDateTime works using the code from wxDateTime itself).
+static std::string FormatTm(const struct tm* tm)
+{
+    REQUIRE( tm );
+
+    char buf[64];
+    REQUIRE( strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", tm) );
+
+    return buf;
+}
+
+static std::string FormatLocal(time_t t)
+{
+    struct tm tm;
+    return FormatTm(wxLocaltime_r(&t, &tm));
+}
+
+static std::string FormatUTC(time_t t)
+{
+    struct tm tm;
+    return FormatTm(wxGmtime_r(&t, &tm));
+}
+
+// Check that the local time offset is taken into account correctly during the
+// entire year, which includes all DST transitions in the current time zone.
+//
+// Note that this intentionally doesn't compute the expected offset but only
+// compares the dates returned by the standard library functions.
+static void CheckLocalOffset()
+{
+    const time_t start = 1767225600; // 2026-01-01 00:00:00 UTC
+    const time_t end   = 1798761600; // 2027-01-01 00:00:00 UTC
+
+    for ( time_t t = start; t < end; t += 30*60 )
+    {
+        const wxDateTime dt(t);
+        const std::string local = FormatLocal(t);
+
+        // Using "%l" is important here: as strftime() doesn't support it, it
+        // forces the use of our own code for "%z" too.
+        const wxString zone = dt.Format("%l %z").AfterFirst(' ');
+
+        INFO("Local time: " << local << ", zone: " << zone);
+
+        // Adding the offset to UTC must give the local time.
+        long hhmm;
+        REQUIRE( zone.ToLong(&hhmm) );
+        CHECK( FormatUTC(t + (hhmm/100*60 + hhmm%100)*60) == local );
+
+        // Converting from UTC must yield the moment at which UTC time is the
+        // same as the local time now.
+        CHECK( FormatUTC(dt.FromUTC().GetTicks()) == local );
+    }
+}
+
+TEST_CASE("wxDateTime::LocalOffset", "[datetime][dst]")
+{
+    CheckLocalOffset();
+}
+
+#ifdef __UNIX__
+
+// Change the time zone used by the standard library during its lifetime.
+class TimeZoneChanger
+{
+public:
+    explicit TimeZoneChanger(const char* tz)
+    {
+        // Ensure that the value cached by this function is the one for the
+        // real time zone and not for the one used only temporarily.
+        wxGetTimeZone();
+
+        m_hadTZ = wxGetEnv("TZ", &m_tzOrig);
+        wxSetEnv("TZ", tz);
+        tzset();
+    }
+
+    ~TimeZoneChanger()
+    {
+        if ( m_hadTZ )
+            wxSetEnv("TZ", m_tzOrig);
+        else
+            wxUnsetEnv("TZ");
+        tzset();
+    }
+
+private:
+    wxString m_tzOrig;
+    bool m_hadTZ;
+
+    wxDECLARE_NO_COPY_CLASS(TimeZoneChanger);
+};
+
+// Check that things work in a time zone in which DST offset is not 1 hour.
+TEST_CASE("wxDateTime::LocalOffset::LordHowe", "[datetime][dst]")
+{
+    // This is the same as Australia/Lord_Howe, but works even if the time zone
+    // database is not available.
+    TimeZoneChanger changeTZ("<+1030>-10:30<+11>-11,M10.1.0,M4.1.0");
+
+    // Check the expected values explicitly, in addition to the generic checks.
+    const wxDateTime summer(static_cast<time_t>(1768478400)); // 2026-01-15 12:00 UTC
+    CHECK( summer.Format("%H:%M:%S.%l %z") == "23:00:00.000 +1100" );
+    CHECK( summer.FromUTC().GetTicks() - summer.GetTicks() == 11*60*60 );
+    CHECK( summer.ToUTC().GetTicks() - summer.GetTicks() == -11*60*60 );
+
+    const wxDateTime winter(static_cast<time_t>(1784116800)); // 2026-07-15 12:00 UTC
+    CHECK( winter.Format("%H:%M:%S.%l %z") == "22:30:00.000 +1030" );
+    CHECK( winter.FromUTC().GetTicks() - winter.GetTicks() == (10*60 + 30)*60 );
+    CHECK( winter.ToUTC().GetTicks() - winter.GetTicks() == -(10*60 + 30)*60 );
+
+    CheckLocalOffset();
+}
+
+#endif // __UNIX__
+
 static void DoTestSetFunctionsOnDST(const wxDateTime &orig)
 {
 #define DST_TEST_FUN(func) \
