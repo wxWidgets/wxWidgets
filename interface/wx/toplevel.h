@@ -395,10 +395,12 @@ public:
     /**
         Restore a previously iconized or maximized window to its normal state.
 
-        In wxGTK this method currently doesn't return the maximized window to
-        its normal state and you must use Maximize() with @false argument
-        explicitly for this. In the other ports, it both unmaximizes the
-        maximized windows and uniconizes the iconized ones.
+        This method both unmaximizes the maximized windows and uniconizes the
+        iconized ones.
+
+        Note that in wxGTK versions before 3.4.1 this method didn't return the
+        maximized window to its normal state and Maximize() with @false
+        argument had to be used explicitly for this.
 
         @see Iconize(), Maximize()
      */

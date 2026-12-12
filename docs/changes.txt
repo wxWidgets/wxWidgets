@@ -341,6 +341,10 @@ All:
 
 - Don't give error in wxFileName::Mkdir(wxPATH_MKDIR_FULL) if directory exists.
 
+wxGTK:
+
+- Make wxTopLevelWindow::Restore() unmaximize maximized windows (#27514).
+
 
 3.4.0: (released 2026-12-12)
 ----------------------------
