@@ -33,10 +33,10 @@
  */
 #define wxMAJOR_VERSION      3
 #define wxMINOR_VERSION      4
-#define wxRELEASE_NUMBER     0
+#define wxRELEASE_NUMBER     1
 #define wxSUBRELEASE_NUMBER  0
 #define wxRELEASE_SUFFIX     ""
-#define wxVERSION_STRING   wxT("wxWidgets 3.4.0")
+#define wxVERSION_STRING   wxT("wxWidgets 3.4.1")
 
 /*  nothing to update below this line when updating the version */
 /*  ---------------------------------------------------------------------------- */
