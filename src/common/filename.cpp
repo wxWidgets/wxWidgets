@@ -90,6 +90,8 @@
 #include "wx/longlong.h"
 #include "wx/uri.h"
 
+#include <errno.h>
+
 #ifdef __WINDOWS__
     #include <atomic>
 #endif
@@ -1364,10 +1366,26 @@ bool wxFileName::Mkdir( const wxString& dir, int perm, int flags )
 
             if (!currPath.DirExists())
             {
-                if (!wxMkdir(currPath.GetPath(), perm))
+                // Don't use wxMkdir() here because we don't want to give an
+                // error if the directory was created by another thread or
+                // process since we checked for its existence above.
+                const wxString path = currPath.GetPath();
+                if ( wxMkDir(path, perm) != 0 )
                 {
-                    // no need to try creating further directories
-                    return false;
+                    // Save the error before DirExists() can overwrite it.
+                    const unsigned long err = wxSysErrorCode();
+
+                    // Note that EEXIST is also returned if the path exists but
+                    // is not a directory, and this is still an error.
+                    if ( errno != EEXIST || !currPath.DirExists() )
+                    {
+                        wxLogSysError(err,
+                                      _("Directory '%s' couldn't be created"),
+                                      path);
+
+                        // no need to try creating further directories
+                        return false;
+                    }
                 }
             }
         }
