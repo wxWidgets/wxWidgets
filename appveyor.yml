@@ -53,7 +53,7 @@ environment:
 cache:
   - '%USERPROFILE%\go%GOVERSION%.windows-amd64.msi'
 
-clone_depth: 1
+clone_depth: 10
 
 install: git submodule update --init
 
