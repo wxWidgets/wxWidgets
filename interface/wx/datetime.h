@@ -1416,9 +1416,13 @@ public:
         for more information about time zones. Normally, these functions should
         be rarely used.
 
-        Note that all functions in this section always use the current offset
-        for the specified time zone and don't take into account its possibly
-        different historical value at the given date.
+        Note that wxDateTime::TimeZone objects, other than wxDateTime::Local,
+        just represent a fixed offset from UTC and so don't take into account
+        DST or any historical changes to the offset of the corresponding time
+        zone. For the local time zone, the offset at the given date is used if
+        the standard library provides it, but the current standard time offset
+        is used for the dates not supported by it, notably all dates before
+        1970-01-01.
 
         Related functions in other groups: GetBeginDST(), GetEndDST()
     */
