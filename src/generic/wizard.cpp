@@ -132,6 +132,10 @@ bool wxWizardPage::Create(wxWizard *parent,
     if ( !wxPanel::Create(parent, wxID_ANY) )
         return false;
 
+    // Focus belongs to the page's controls or the wizard's navigation buttons,
+    // never to the page panel itself.
+    m_container.DisableSelfFocus();
+
     m_bitmap = bitmap;
 
     // initially the page is hidden, it's shown only when it becomes current
@@ -646,7 +650,10 @@ bool wxWizard::ShowPage(wxWizardPage *page, bool goingForward)
 
     // and finally show it
     m_page->Show();
-    m_page->SetFocus();
+    if ( m_page->CanAcceptFocus() )
+        m_page->SetFocus();
+    else
+        m_btnNext->SetFocus();
 
     if ( !m_usingSizer )
         m_sizerBmpAndPage->Layout();
