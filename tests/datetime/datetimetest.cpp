@@ -2146,6 +2146,70 @@ TEST_CASE("wxDateTime::LocalOffset::LordHowe", "[datetime][dst]")
     CheckLocalOffset();
 }
 
+// Check that parsing dates with an explicit time zone doesn't depend on the
+// local one, even if the same local time doesn't exist.
+TEST_CASE("wxDateTime::ParseSkippedLocalTime", "[datetime][dst]")
+{
+    // This is the same as Europe/Paris, DST starts at 2026-03-29 02:00 there.
+    TimeZoneChanger changeTZ("CET-1CEST,M3.5.0,M10.5.0/3");
+
+    const wxDateTime expected(static_cast<time_t>(1774751400)); // 2026-03-29 02:30 UTC
+    REQUIRE( expected.Format("%Y-%m-%d %H:%M %z") == "2026-03-29 04:30 +0200" );
+
+    wxDateTime dt;
+    wxString::const_iterator end;
+
+    SECTION("ParseFormat")
+    {
+        const wxString format("%Y-%m-%d %H:%M:%S %z");
+
+        const wxString utc("2026-03-29 02:30:00 +0000");
+        REQUIRE( dt.ParseFormat(utc, format, &end) );
+        CHECK( dt == expected );
+
+        // This time is skipped in the local time zone too.
+        const wxString other("2026-03-29 02:30:00 -0500");
+        REQUIRE( dt.ParseFormat(other, format, &end) );
+        CHECK( dt == expected + wxTimeSpan::Hours(5) );
+    }
+
+    SECTION("ParseRfc822Date")
+    {
+        const wxString utc("Sun, 29 Mar 2026 02:30:00 +0000");
+        REQUIRE( dt.ParseRfc822Date(utc, &end) );
+        CHECK( dt == expected );
+
+        const wxString other("Sun, 29 Mar 2026 02:30:00 -0500");
+        REQUIRE( dt.ParseRfc822Date(other, &end) );
+        CHECK( dt == expected + wxTimeSpan::Hours(5) );
+    }
+
+    SECTION("ParseDateTime")
+    {
+        const wxString utc("2026-03-29 02:30:00 +0000");
+        REQUIRE( dt.ParseDateTime(utc, &end) );
+        CHECK( dt == expected );
+
+        const wxString other("2026-03-29 02:30:00 -0500");
+        REQUIRE( dt.ParseDateTime(other, &end) );
+        CHECK( dt == expected + wxTimeSpan::Hours(5) );
+    }
+
+    SECTION("Week day")
+    {
+        const wxString format("%a %Y-%m-%d %H:%M:%S %z");
+
+        // It's already Thursday in the local time zone, but this shouldn't
+        // matter.
+        const wxString good("Wed 2026-07-15 23:30:00 +0000");
+        REQUIRE( dt.ParseFormat(good, format, &end) );
+        CHECK( dt.GetTicks() == 1784158200 );
+
+        const wxString bad("Thu 2026-07-15 23:30:00 +0000");
+        CHECK( !dt.ParseFormat(bad, format, &end) );
+    }
+}
+
 #endif // __UNIX__
 
 static void DoTestSetFunctionsOnDST(const wxDateTime &orig)
