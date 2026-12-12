@@ -1408,11 +1408,15 @@ public:
         zone.
 
         If @a noDST is @true, no DST adjustments will be made.
+
+        @see ToTimezone()
     */
     wxDateTime& MakeTimezone(const TimeZone& tz, bool noDST = false);
 
     /**
         This is the same as calling MakeTimezone() with the argument @c GMT0.
+
+        @see ToTimezone()
     */
     wxDateTime& MakeUTC(bool noDST = false);
 
@@ -1423,7 +1427,19 @@ public:
 
         If @a tz parameter is wxDateTime::Local, no adjustment is performed.
 
-        @return The date adjusted by the different between the local and the
+        Note that the returned object still uses the local time zone, i.e. it
+        represents the moment at which the local time is the same as the time
+        in the given time zone at the moment represented by this object. If
+        there is no such moment because this local time is skipped when DST
+        starts, the returned time is moved forward, as in Set(). For example,
+        in the CET time zone, converting 4:30 at 2026-03-29, i.e. 2:30 UTC, to
+        UTC returns 3:30, as 2:30 doesn't exist in this time zone on that day.
+
+        Because of this, prefer passing the time zone to GetTm() or Format()
+        if you only need to get the date components or the string in another
+        time zone, as this always works correctly.
+
+        @return The date adjusted by the difference between the local and the
         given time zones.
     */
     wxDateTime ToTimezone(const TimeZone& tz, bool noDST = false) const;

@@ -2051,6 +2051,24 @@ static void CheckLocalOffset()
         // Converting from UTC must yield the moment at which UTC time is the
         // same as the local time now.
         CHECK( FormatUTC(dt.FromUTC().GetTicks()) == local );
+
+        // And converting to UTC must yield the moment at which the local time
+        // is the same as UTC time now, if such moment exists, i.e. unless
+        // this local time is skipped due to DST transition, in which case
+        // mktime() returns the moment corresponding to a different local time.
+        const std::string utc = FormatUTC(t);
+
+        struct tm tm;
+        REQUIRE( wxGmtime_r(&t, &tm) );
+        tm.tm_isdst = -1;
+        if ( FormatLocal(mktime(&tm)) == utc )
+        {
+            CHECK( FormatLocal(dt.ToUTC().GetTicks()) == utc );
+        }
+        else // Skipped times must be consistently moved forward.
+        {
+            CHECK( FormatLocal(dt.ToUTC().GetTicks()) > utc );
+        }
     }
 }
 

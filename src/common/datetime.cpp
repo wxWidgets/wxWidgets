@@ -2210,9 +2210,30 @@ wxDateTime& wxDateTime::MakeTimezone(const TimeZone& tz, bool noDST)
     if ( noDST )
         return Add(wxTimeSpan::Seconds(wxGetTimeZone() + offset));
 
-    // Otherwise we need to take into account the local time offset, which
-    // includes DST, if it's currently used.
-    return Add(wxTimeSpan::Seconds(offset - wxGetLocalUTCOffset(*this)));
+    // We need to find the moment at which the local time is the same as the
+    // time in the given time zone now, so we need to use the local time offset
+    // at the moment of the result and not now: try using the current offset
+    // first and correct the result if it turns out to be different, which may
+    // happen if there is a DST transition between the two moments.
+    const long localOffsetNow = wxGetLocalUTCOffset(*this);
+
+    wxDateTime dt = *this + wxTimeSpan::Seconds(offset - localOffsetNow);
+    const long localOffset = wxGetLocalUTCOffset(dt);
+    if ( localOffset != localOffsetNow )
+    {
+        const wxDateTime
+            dt2 = *this + wxTimeSpan::Seconds(offset - localOffset);
+
+        // If the offset is still different, there is no such local time at all
+        // because it is skipped by the DST transition: always use the later of
+        // the two possible moments in this case, for consistency.
+        if ( dt2 > dt || wxGetLocalUTCOffset(dt2) == localOffset )
+            dt = dt2;
+    }
+
+    *this = dt;
+
+    return *this;
 }
 
 wxDateTime& wxDateTime::MakeFromTimezone(const TimeZone& tz, bool noDST)
@@ -2220,7 +2241,8 @@ wxDateTime& wxDateTime::MakeFromTimezone(const TimeZone& tz, bool noDST)
     if ( tz.IsLocal() )
         return *this;
 
-    // See the comments in MakeTimezone() above, the logic here is the same.
+    // Unlike in MakeTimezone(), the local time corresponds to the current
+    // moment, so just use the offset at it.
     const long localOffset = noDST ? -wxGetTimeZone()
                                    : wxGetLocalUTCOffset(*this);
 
