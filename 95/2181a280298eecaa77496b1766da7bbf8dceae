@@ -1,0 +1,1 @@
+wxAll (GUI): Extract "text" and "checkboxlabel" text in wxrc --gettext
