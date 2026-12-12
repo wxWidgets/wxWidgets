@@ -1125,6 +1125,12 @@ public:
         the date and time parts must be equal to @a sep for the function to
         succeed.
 
+        Since wxWidgets 3.9.0, the time may be immediately followed by the time
+        zone in one of the formats defined by ISO 8601, i.e. either @c "Z" for
+        UTC or the offset from UTC as @c "+HH:MM", @c "+HHMM" or @c "+HH" (or
+        the same with a minus sign). If the time zone is not specified, the
+        date and time are supposed to be in the local time zone.
+
         @return @true if the entire string was parsed successfully, @false
                  otherwise.
     */

@@ -1428,6 +1428,55 @@ TEST_CASE("wxDateTime::ParseISO", "[datetime]")
     }
 }
 
+TEST_CASE("wxDateTime::ParseISOCombined::TimeZone", "[datetime]")
+{
+    const wxString base("2026-12-13T10:20:30");
+    const wxDateTime
+        utc = wxDateTime::InUTC(13, wxDateTime::Dec, 2026, 10, 20, 30);
+
+    static const struct
+    {
+        const char* tz;
+        int offset; // in minutes
+    } goodTimeZones[] =
+    {
+        { "Z",            0 },
+        { "+00:00",       0 },
+        { "+02:00",     120 },
+        { "+0200",      120 },
+        { "+02",        120 },
+        { "+05:45",     345 },
+        { "-03:30",    -210 },
+        { "-0330",     -210 },
+        { "-11",       -660 },
+        { "+14:00",     840 }, // This is the previous day in UTC.
+    };
+
+    wxDateTime dt;
+    for ( const auto& t : goodTimeZones )
+    {
+        INFO("Time zone: " << t.tz);
+        REQUIRE( dt.ParseISOCombined(base + t.tz) );
+        CHECK( dt == utc - wxTimeSpan::Minutes(t.offset) );
+    }
+
+    // Local time must still be used if there is no time zone.
+    REQUIRE( dt.ParseISOCombined(base) );
+    CHECK( dt == wxDateTime(13, wxDateTime::Dec, 2026, 10, 20, 30) );
+
+    // Time zone can be used with a non-default separator too.
+    REQUIRE( dt.ParseISOCombined("2026-12-13 10:20:30Z", ' ') );
+    CHECK( dt == utc );
+
+    for ( const char* tz : { " Z", "z", "Zx", "ZZ", "+", "+2", "+020", "+02:",
+                             "+02:0", "+02:60", "+02000", "+02:00Z", "02:00",
+                             "UTC", "bloordyblop" } )
+    {
+        INFO("Time zone: \"" << tz << "\"");
+        CHECK( !dt.ParseISOCombined(base + tz) );
+    }
+}
+
 TEST_CASE("wxDateTime::ParseDateTime", "[datetime]")
 {
     wxGCC_WARNING_SUPPRESS(missing-field-initializers)
@@ -2177,6 +2226,15 @@ TEST_CASE("wxDateTime::ParseSkippedLocalTime", "[datetime][dst]")
         // This time is skipped in the local time zone too.
         const wxString other("2026-03-29 02:30:00 -0500");
         REQUIRE( dt.ParseFormat(other, format, &end) );
+        CHECK( dt == expected + wxTimeSpan::Hours(5) );
+    }
+
+    SECTION("ParseISOCombined")
+    {
+        REQUIRE( dt.ParseISOCombined("2026-03-29T02:30:00Z") );
+        CHECK( dt == expected );
+
+        REQUIRE( dt.ParseISOCombined("2026-03-29T02:30:00-05:00") );
         CHECK( dt == expected + wxTimeSpan::Hours(5) );
     }
 

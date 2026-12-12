@@ -1032,11 +1032,20 @@ public:
         return ParseFormat(time, wxS("%H:%M:%S"), &end) && end == time.end();
     }
 
+        // the time zone may be optionally specified at the end of the string
     bool ParseISOCombined(const wxString& datetime, char sep = 'T')
     {
         wxString::const_iterator end;
         const wxString fmt = wxS("%Y-%m-%d") + wxString(sep) + wxS("%H:%M:%S");
-        return ParseFormat(datetime, fmt, &end) && end == datetime.end();
+        if ( !ParseFormat(datetime, fmt, &end) )
+            return false;
+
+        if ( end == datetime.end() )
+            return true;
+
+        // the only thing that can follow the time is the time zone
+        return ParseFormat(datetime, fmt + wxS("%z"), &end) &&
+                end == datetime.end();
     }
 
         // parse a string containing the date/time in "free" format, this
