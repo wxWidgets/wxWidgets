@@ -1,0 +1,1 @@
+wxAll: Avoid spurious errors from wxFileName::Mkdir(wxPATH_MKDIR_FULL).
