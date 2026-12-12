@@ -20,6 +20,7 @@
 #if wxUSE_XRC
 
 #include "wx/fs_inet.h"
+#include "wx/listctrl.h"
 #include "wx/imagxpm.h"
 #include "wx/xml/xml.h"
 #include "wx/sstream.h"
@@ -314,6 +315,54 @@ TEST_CASE("XRC::UnknownControlSizeHints", "[xrc]")
     // The min size of the control itself must not be affected in any case.
     CHECK( panel->GetMinSize() == panelMin );
 }
+
+#if wxUSE_LISTCTRL
+
+TEST_CASE("XRC::ListColWidth", "[xrc][listctrl]")
+{
+    wxXmlResource::Get()->InitAllHandlers();
+
+    LoadXrcFrom(R"(<?xml version="1.0" ?>
+<resource>
+  <object class="wxDialog" name="listcol_dialog">
+    <object class="wxListCtrl" name="listcol_list">
+      <style>wxLC_REPORT</style>
+      <object class="listcol">
+        <text>Pixels</text>
+        <width>123</width>
+      </object>
+      <object class="listcol">
+        <text>Dialog units</text>
+        <width>50d</width>
+      </object>
+      <object class="listcol">
+        <text>Quite a long header which needs a lot of space</text>
+        <width>-2</width>
+      </object>
+      <object class="listcol">
+        <text>Default</text>
+      </object>
+    </object>
+  </object>
+</resource>
+    )");
+
+    wxDialog dlg;
+    REQUIRE( wxXmlResource::Get()->LoadDialog(&dlg, nullptr, "listcol_dialog") );
+
+    wxListCtrl* const list = XRCCTRL(dlg, "listcol_list", wxListCtrl);
+    REQUIRE( list );
+    REQUIRE( list->GetColumnCount() == 4 );
+
+    CHECK( list->GetColumnWidth(0) == list->FromDIP(123) );
+    CHECK( list->GetColumnWidth(1) == list->ConvertDialogToPixels(wxPoint(50, 0)).x );
+
+    // We don't know the exact width here, but it must be enough for the text.
+    CHECK( list->GetColumnWidth(2) >=
+            list->GetTextExtent("Quite a long header which needs a lot of space").x );
+}
+
+#endif // wxUSE_LISTCTRL
 
 TEST_CASE("XRC::PathWithFragment", "[xrc][uri]")
 {

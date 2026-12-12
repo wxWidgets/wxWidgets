@@ -1157,7 +1157,7 @@ wxListCtrl_listcol =
         [xrc:p="o"] element align   {_, ("wxLIST_FORMAT_LEFT" | "wxLIST_FORMAT_RIGHT" |
                                          "wxLIST_FORMAT_CENTRE") }* &
         [xrc:p="o"] element text    {_, t_text }* &
-        [xrc:p="o"] element width   {_, t_integer }* &
+        [xrc:p="o"] element width   {_, t_dimension }* &
         [xrc:p="o"] element image   {_, t_integer }*
     }
 

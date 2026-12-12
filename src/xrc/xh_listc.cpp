@@ -123,7 +123,15 @@ void wxListCtrlXmlHandler::HandleListCol()
 
     HandleCommonItemAttrs(item);
     if (HasParam(wxT("width")))
-        item.SetWidth((int)GetLong(wxT("width")));
+    {
+        // Negative values are special constants, such as wxLIST_AUTOSIZE or
+        // wxLIST_AUTOSIZE_USEHEADER, and not dimensions, so don't scale them.
+        long width;
+        if (!GetParamValue(wxT("width")).ToLong(&width) || width >= 0)
+            width = GetDimension(wxT("width"));
+
+        item.SetWidth((int)width);
+    }
     if (HasParam(wxT("image")))
         item.SetImage((int)GetLong(wxT("image")));
 

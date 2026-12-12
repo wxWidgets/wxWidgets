@@ -1518,8 +1518,10 @@ following properties (all of them optional):
     @c wxLIST_FORMAT_CENTRE.}
 @row3col{text, @ref overview_xrcformat_type_text,
     The title of the column. }
-@row3col{width, integer,
-    The column width. @c wxLIST_DEFAULT_COL_WIDTH is used by default. }
+@row3col{width, @ref overview_xrcformat_type_dimension,
+    The column width. @c wxLIST_DEFAULT_COL_WIDTH is used by default. Special
+    values -1 (@c wxLIST_AUTOSIZE) and -2 (@c wxLIST_AUTOSIZE_USEHEADER) can
+    also be used here, see wxListCtrl::SetColumnWidth(). }
 @row3col{image, integer,
     The zero-based index of the image associated with the item in the 'small' image list. }
 @endTable
