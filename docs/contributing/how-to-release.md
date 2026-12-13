@@ -81,6 +81,8 @@ Here is the list of the files, for reference:
 * For the release candidates only: define `wxRELEASE_SUFFIX` as e.g. `" RC1"`
   in `include/wx/version.h` and append the same suffix to `wxVERSION_STRING`
   there. Don't forget to revert both changes after the release.
+* When major or minor version changes, update `DOCSET_BUNDLE_ID` in
+  `docs/doxygen/Doxyfile`.
 
 Commit the changes and tag the release using your GPG key:
 

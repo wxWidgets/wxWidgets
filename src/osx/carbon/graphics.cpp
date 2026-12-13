@@ -438,7 +438,7 @@ bool wxMacCoreGraphicsMatrixData::IsEqual( const wxGraphicsMatrixData* t) const
 bool wxMacCoreGraphicsMatrixData::IsIdentity() const
 {
     return ( m_matrix.a == 1 && m_matrix.d == 1 &&
-        m_matrix.b == 0 && m_matrix.d == 0 && m_matrix.tx == 0 && m_matrix.ty == 0);
+        m_matrix.b == 0 && m_matrix.c == 0 && m_matrix.tx == 0 && m_matrix.ty == 0);
 }
 
 //

@@ -78,6 +78,9 @@ export GENERATE_LATEX="NO"
 export GENERATE_QHP="NO"
 export GENERATE_XML="NO"
 export HTML_CODE_FOLDING="YES"
+export HTML_COPY_CLIPBOARD="YES"
+export HTML_DYNAMIC_MENUS="YES"
+export HTML_DYNAMIC_SECTIONS="YES"
 export SEARCHENGINE="NO"
 export SERVER_BASED_SEARCH="NO"
 
@@ -92,6 +95,9 @@ case "$1" in
         export GENERATE_HTML="YES"
         export GENERATE_HTMLHELP="YES"
         export HTML_CODE_FOLDING="NO"
+        export HTML_COPY_CLIPBOARD="NO"
+        export HTML_DYNAMIC_MENUS="NO"
+        export HTML_DYNAMIC_SECTIONS="NO"
         ;;
     docset)
         export GENERATE_DOCSET="YES"

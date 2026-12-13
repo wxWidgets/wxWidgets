@@ -134,6 +134,80 @@ TEST_CASE("wxControl::Label", "[wxControl][label]")
     }
 }
 
+namespace
+{
+
+// Test wrapping the given control, which must have "word word" label and
+// wxST_WRAP style initially.
+void DoTestWrap(wxStaticTextBase* st)
+{
+    // Use the width allowing to fit a single word, but not two of them, on
+    // each line, so that every word ends up on its own line.
+    const int width = 3*st->GetTextExtent("word").x / 2;
+
+    st->Wrap(width);
+    CHECK( st->GetLabel() == "word\nword" );
+
+    SECTION("SetLabel")
+    {
+        // Wrapping the new label at the same width must work too.
+        st->SetLabel("word word word");
+        st->Wrap(width);
+        CHECK( st->GetLabel() == "word\nword\nword" );
+    }
+
+    SECTION("Rewrap")
+    {
+        // Wrapping at a different width must use the original label.
+        st->Wrap(10*width);
+        CHECK( st->GetLabel() == "word word" );
+
+        st->Wrap(width);
+        CHECK( st->GetLabel() == "word\nword" );
+    }
+
+    SECTION("Unwrap")
+    {
+        // Turning off wxST_WRAP must restore the original label.
+        st->SetWindowStyleFlag(st->GetWindowStyleFlag() & ~wxST_WRAP);
+        CHECK( st->GetLabel() == "word word" );
+    }
+
+    SECTION("UnwrapAfterSetLabel")
+    {
+        // And it must not change the label set after wrapping.
+        st->SetLabel("new label");
+        st->SetWindowStyleFlag(st->GetWindowStyleFlag() & ~wxST_WRAP);
+        CHECK( st->GetLabel() == "new label" );
+    }
+}
+
+} // anonymous namespace
+
+TEST_CASE("wxStaticText::Wrap", "[wxStaticText][label][wrap]")
+{
+    SECTION("wxStaticText")
+    {
+        const auto st = make_unique<wxStaticText>(wxTheApp->GetTopWindow(),
+                                                  wxID_ANY, "word word",
+                                                  wxDefaultPosition,
+                                                  wxDefaultSize,
+                                                  wxST_WRAP);
+        DoTestWrap(st.get());
+    }
+
+    SECTION("wxGenericStaticText")
+    {
+        const auto gst =
+            make_unique<wxGenericStaticText>(wxTheApp->GetTopWindow(),
+                                             wxID_ANY, "word word",
+                                             wxDefaultPosition,
+                                             wxDefaultSize,
+                                             wxST_WRAP);
+        DoTestWrap(gst.get());
+    }
+}
+
 TEST_CASE("wxControl::RemoveMnemonics", "[wxControl][label][mnemonics]")
 {
     CHECK( "mnemonic"  == wxControl::RemoveMnemonics("&mnemonic") );

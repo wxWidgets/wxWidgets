@@ -191,19 +191,10 @@ void wxTextWrapper::Wrap(wxWindow *win, const wxString& text, int widthMax)
                 if ( posSpace == 0 )
                 {
                     // No spaces, so can't wrap, output until the end of the word.
-                    posSpace = posEnd;
-                    for ( ;; )
-                    {
-                        if ( ++posSpace == line.length() )
-                        {
-                            // No more spaces at all, output the rest of the line.
-                            DoOutputLine(line);
-                            return;
-                        }
-
-                        if ( IsBreakableWhiteSpace(line[posSpace]) )
-                            break;
-                    }
+                    posSpace = posEnd + 1;
+                    while ( posSpace < line.length() &&
+                            !IsBreakableWhiteSpace(line[posSpace]) )
+                        ++posSpace;
 
                     break;
                 }
@@ -212,8 +203,9 @@ void wxTextWrapper::Wrap(wxWindow *win, const wxString& text, int widthMax)
                     break;
             }
 
-            // Output the part that fits.
             DoOutputLine(line.substr(0, posSpace));
+            if ( posSpace == line.length() )
+                break;
 
             // And redo the layout with the rest.
             line = line.substr(posSpace + 1);
@@ -261,8 +253,6 @@ void wxStaticTextBase::Wrap(int width)
     if (width == m_currentWrap)
         return;
 
-    m_currentWrap = width;
-
     // Allow for repeated calls to Wrap() with different values by storing the
     // original label, before wrapping it. We also need to preserve the value
     // of the unwrapped label if it's already set because the calls to
@@ -283,6 +273,7 @@ void wxStaticTextBase::Wrap(int width)
     InvalidateBestSize();
 
     m_unwrappedLabel = unwrappedLabel;
+    m_currentWrap = width;
 }
 
 wxSize
@@ -326,7 +317,10 @@ void wxStaticTextBase::SetWindowStyleFlag(long style)
         // And unwrap the label in this case.
         if ( m_currentWrap )
         {
-            SetLabel(m_unwrappedLabel);
+            // Don't pass m_unwrappedLabel itself to SetLabel() because it is
+            // reset by it, see the similar comment in Wrap().
+            const wxString unwrappedLabel = m_unwrappedLabel;
+            SetLabel(unwrappedLabel);
             m_unwrappedLabel.clear();
             m_currentWrap = 0;
         }
@@ -365,6 +359,7 @@ bool wxStaticTextBase::UpdateLabelOrig(const wxString& label)
     // We need to clear the existing unwrapped label as it doesn't correspond
     // to the new value of the actual label any longer.
     m_unwrappedLabel.clear();
+    m_currentWrap = 0;
 
     return true;
 }

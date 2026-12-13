@@ -96,6 +96,13 @@ TEST_CASE("wxTextWrapper::Wrap", "[text]")
         CHECK( w.GetLine(0) == text );
     }
 
+    SECTION("Hard line break after an overlong word")
+    {
+        REQUIRE( w.Do("unbreakable\nend", w.GetExtent("end")) == 2 );
+        CHECK( w.GetLine(0) == "unbreakable" );
+        CHECK( w.GetLine(1) == "end" );
+    }
+
     // Check that wrapping the text using reasonable width works.
     SECTION("Normal")
     {

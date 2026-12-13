@@ -402,6 +402,7 @@ wxGTK:
 - Fix crash when modifying frozen wxTextCtrl (#27324).
 - Fix crash when using multiple Wayland seats (LordMelkor, #27346).
 - Fix detecting the end of drag and drop under Wayland (Paul Cornett, #27297).
+- Fix EGL-based wxGLCanvas with Mesa 26.2.x and later (#27458).
 - Fix using EGL under XWayland with nVidia (LordMelkor, #27348).
 - Fix using wxWebView WebKit extension in child windows (#27283).
 - Fix wxMiniFrame dragging under xwayland-satellite (iolandaasavei, #27345).
