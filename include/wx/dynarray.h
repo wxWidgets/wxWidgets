@@ -122,25 +122,25 @@ public:
     bool IsEmpty() const { return this->empty(); }
     size_t Count() const { return this->size(); }
 
-    T& operator[](size_t uiIndex)
+    reference operator[](size_t uiIndex)
     {
         wxASSERT( uiIndex < this->size() );
         return base_vec::operator[](uiIndex);
     }
 
-    const T& operator[](size_t uiIndex) const
+    const_reference operator[](size_t uiIndex) const
     {
         wxASSERT( uiIndex < this->size() );
         return base_vec::operator[](uiIndex);
     }
 
-    T& Item(size_t uiIndex) const
+    reference Item(size_t uiIndex) const
     {
         wxASSERT( uiIndex < this->size() );
-        return const_cast<T&>((*this)[uiIndex]);
+        return const_cast<wxBaseArray&>(*this)[uiIndex];
     }
 
-    T& Last() const { return Item(this->size() - 1); }
+    reference Last() const { return Item(this->size() - 1); }
 
     int Index(T item, bool bFromEnd = false) const
     {

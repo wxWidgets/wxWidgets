@@ -152,6 +152,8 @@ struct Item
 
 WX_DEFINE_ARRAY_PTR(Item *, ItemPtrArray);
 
+WX_DEFINE_ARRAY(bool, wxArrayBool);
+
 std::ostream& operator<<(std::ostream& os, const wxArrayString& arr)
 {
     os << "[ ";
@@ -832,6 +834,40 @@ TEST_CASE("wxDynArray::TestSTL", "[dynarray]")
     CHECK( (*(items.rbegin()))->n == 17 );
     CHECK( (**items.begin()).n == 17 );
     WX_CLEAR_ARRAY(items);
+}
+
+// Arrays of bool are special because std::vector<bool> uses proxy objects
+// instead of real references to its elements, check that they still work.
+TEST_CASE("wxDynArray::Bool", "[dynarray]")
+{
+    wxArrayBool a;
+    a.Add(true);
+    a.Add(false);
+    a.Add(true);
+
+    REQUIRE( a.GetCount() == 3 );
+
+    // Use explicit comparisons with bool to avoid dealing with proxy objects
+    // in the CHECK() macro.
+    CHECK( (a[0] == true) );
+    CHECK( (a[1] == false) );
+    CHECK( (a.Item(2) == true) );
+    CHECK( (a.Last() == true) );
+
+    a[0] = false;
+    a.Item(1) = true;
+    a.Last() = false;
+
+    const wxArrayBool& ca = a;
+    CHECK( (ca[0] == false) );
+    CHECK( (ca[1] == true) );
+    CHECK( (ca.Item(1) == true) );
+    CHECK( (ca.Last() == false) );
+
+    CHECK( a.Index(true) == 1 );
+    CHECK( a.Index(false, /*bFromEnd=*/true) == 2 );
+
+    WX_ASSERT_FAILS_WITH_ASSERT( a.Item(3) );
 }
 
 TEST_CASE("wxDynArray::IndexFromEnd", "[dynarray]")
