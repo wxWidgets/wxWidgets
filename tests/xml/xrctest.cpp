@@ -322,10 +322,15 @@ TEST_CASE("XRC::ListColWidth", "[xrc][listctrl]")
 {
     wxXmlResource::Get()->InitAllHandlers();
 
+    // Note that the list must be wide enough for the auto-sized column to fit
+    // because it is the last one when it is added and so may be just extended to
+    // fill the remaining space, without taking its header width into account (this
+    // is what happens under Wine).
     LoadXrcFrom(R"(<?xml version="1.0" ?>
 <resource>
   <object class="wxDialog" name="listcol_dialog">
     <object class="wxListCtrl" name="listcol_list">
+      <size>800,200</size>
       <style>wxLC_REPORT</style>
       <object class="listcol">
         <text>Pixels</text>
@@ -360,6 +365,9 @@ TEST_CASE("XRC::ListColWidth", "[xrc][listctrl]")
     // We don't know the exact width here, but it must be enough for the text.
     CHECK( list->GetColumnWidth(2) >=
             list->GetTextExtent("Quite a long header which needs a lot of space").x );
+
+    // The default width is not the same everywhere, but it should never be 0.
+    CHECK( list->GetColumnWidth(3) > 0 );
 }
 
 #endif // wxUSE_LISTCTRL
