@@ -1482,6 +1482,13 @@ PrependColumnWithRenderer(wxDataViewCtrlBase* dvc,
     return col;
 }
 
+// Return the width to use for the toggle columns, which are narrower than the
+// other ones by default.
+int GetToggleColumnWidth(const wxDataViewCtrlBase* dvc, int width)
+{
+    return width == wxCOL_WIDTH_DEFAULT ? dvc->FromDIP(30) : width;
+}
+
 } // anonymous namespace
 
 wxDataViewColumn *
@@ -1507,7 +1514,8 @@ wxDataViewCtrlBase::AppendToggleColumn( const wxString &label, unsigned int mode
                             wxDataViewCellMode mode, int width, wxAlignment align, int flags )
 {
     return AppendColumnWithRenderer<wxDataViewToggleRenderer>(
-                this, label, model_column, mode, width, align, flags
+                this, label, model_column, mode,
+                GetToggleColumnWidth(this, width), align, flags
             );
 }
 
@@ -1561,7 +1569,8 @@ wxDataViewCtrlBase::AppendToggleColumn( const wxBitmap &label, unsigned int mode
                             wxDataViewCellMode mode, int width, wxAlignment align, int flags )
 {
     return AppendColumnWithRenderer<wxDataViewToggleRenderer>(
-                this, label, model_column, mode, width, align, flags
+                this, label, model_column, mode,
+                GetToggleColumnWidth(this, width), align, flags
             );
 }
 
@@ -1615,7 +1624,8 @@ wxDataViewCtrlBase::PrependToggleColumn( const wxString &label, unsigned int mod
                             wxDataViewCellMode mode, int width, wxAlignment align, int flags )
 {
     return PrependColumnWithRenderer<wxDataViewToggleRenderer>(
-                this, label, model_column, mode, width, align, flags
+                this, label, model_column, mode,
+                GetToggleColumnWidth(this, width), align, flags
             );
 }
 
@@ -1669,7 +1679,8 @@ wxDataViewCtrlBase::PrependToggleColumn( const wxBitmap &label, unsigned int mod
                             wxDataViewCellMode mode, int width, wxAlignment align, int flags )
 {
     return PrependColumnWithRenderer<wxDataViewToggleRenderer>(
-                this, label, model_column, mode, width, align, flags
+                this, label, model_column, mode,
+                GetToggleColumnWidth(this, width), align, flags
             );
 }
 

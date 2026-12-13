@@ -37,7 +37,7 @@ public:
     wxDataViewColumn(const wxString& title,
                      wxDataViewRenderer *renderer,
                      unsigned int model_column,
-                     int width = wxDVC_DEFAULT_WIDTH,
+                     int width = wxCOL_WIDTH_DEFAULT,
                      wxAlignment align = wxALIGN_CENTER,
                      int flags = wxDATAVIEW_COL_RESIZABLE)
         : wxDataViewColumnBase(renderer, model_column),
@@ -49,7 +49,7 @@ public:
     wxDataViewColumn(const wxBitmapBundle& bitmap,
                      wxDataViewRenderer *renderer,
                      unsigned int model_column,
-                     int width = wxDVC_DEFAULT_WIDTH,
+                     int width = wxCOL_WIDTH_DEFAULT,
                      wxAlignment align = wxALIGN_CENTER,
                      int flags = wxDATAVIEW_COL_RESIZABLE)
         : wxDataViewColumnBase(bitmap, renderer, model_column)

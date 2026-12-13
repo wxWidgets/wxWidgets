@@ -3976,7 +3976,7 @@ void wxDataViewColumn::SetWidth(int width)
             }
 
         case wxCOL_WIDTH_DEFAULT:
-            width = wxDVC_DEFAULT_WIDTH;
+            width = 80;
             wxFALLTHROUGH;
 
         default:

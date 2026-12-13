@@ -24,11 +24,11 @@ class WXDLLIMPEXP_CORE wxDataViewColumn: public wxDataViewColumnBase
 {
 public:
     wxDataViewColumn( const wxString &title, wxDataViewRenderer *renderer,
-                      unsigned int model_column, int width = wxDVC_DEFAULT_WIDTH,
+                      unsigned int model_column, int width = wxCOL_WIDTH_DEFAULT,
                       wxAlignment align = wxALIGN_CENTER,
                       int flags = wxDATAVIEW_COL_RESIZABLE );
     wxDataViewColumn( const wxBitmapBundle &bitmap, wxDataViewRenderer *renderer,
-                      unsigned int model_column, int width = wxDVC_DEFAULT_WIDTH,
+                      unsigned int model_column, int width = wxCOL_WIDTH_DEFAULT,
                       wxAlignment align = wxALIGN_CENTER,
                       int flags = wxDATAVIEW_COL_RESIZABLE );
 

@@ -915,6 +915,60 @@ TEST_CASE("wxDVC::ColumnWidthOnDPIChange", "[wxDataViewCtrl][column]")
 
 #endif // generic version using physical pixels
 
+TEST_CASE("wxDVC::DefaultColumnWidth", "[wxDataViewCtrl][column]")
+{
+    // Use high DPI to check that the default widths are scaled.
+    auto dvc = make_unique<TestDPIDataViewCtrl>(wxTheApp->GetTopWindow(), 192);
+
+    wxObjectDataPtr<wxDataViewListStore> model(new wxDataViewListStore());
+    model->AppendColumn("bool");
+    model->AppendColumn("long");
+    model->AppendColumn("string");
+    dvc->AssociateModel(model.get());
+
+    const auto toggle = dvc->AppendToggleColumn("T", 0);
+    const auto progress = dvc->AppendProgressColumn("P", 1);
+    const auto toggleFixed =
+        dvc->AppendToggleColumn("F", 0, wxDATAVIEW_CELL_INERT, 40);
+
+    // This uses the default value of wxDataViewColumn ctor argument.
+    const auto column =
+        new wxDataViewColumn("C", new wxDataViewTextRenderer(), 2);
+    dvc->AppendColumn(column);
+
+    // Add another column because the last one is extended to fill all the
+    // available space.
+    dvc->AppendTextColumn("Last", 2);
+
+    dvc->SetSize(800, 200);
+    dvc->Layout();
+    dvc->Refresh();
+    dvc->Update();
+
+#ifdef __WXGTK__
+    // Wait for the list control to be realized.
+    WaitFor("wxDataViewCtrl to be realized", [toggle]() {
+        return toggle->GetWidth() != 0;
+    });
+#endif
+
+    CHECK( toggle->GetWidth() == dvc->FromDIP(30) );
+    CHECK( progress->GetWidth() == dvc->FromDIP(80) );
+    CHECK( column->GetWidth() == dvc->FromDIP(80) );
+
+    // Explicitly specified width is in pixels and must not be scaled.
+    CHECK( toggleFixed->GetWidth() == 40 );
+
+#if defined(wxHAS_GENERIC_DATAVIEWCTRL) && !defined(wxHAS_DPI_INDEPENDENT_PIXELS)
+    // Default widths must remain the same in DIPs if DPI changes.
+    dvc->ChangeDPI(96);
+
+    CHECK( toggle->GetWidth() == 30 );
+    CHECK( progress->GetWidth() == 80 );
+    CHECK( column->GetWidth() == 80 );
+#endif
+}
+
 TEST_CASE("wxDVC::SpecialColumnWidth", "[wxDataViewCtrl][column]")
 {
     auto dvc = make_unique<wxDataViewListCtrl>(wxTheApp->GetTopWindow(),

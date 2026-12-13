@@ -69,6 +69,9 @@ class wxDataViewCtrl;
 // the cell padding on the left/right
 static const int PADDING_RIGHTLEFT = 3;
 
+// The width used for the columns with wxCOL_WIDTH_DEFAULT width, in DIPs.
+static const int DEFAULT_COLUMN_WIDTH = 80;
+
 namespace
 {
 
@@ -199,10 +202,10 @@ int wxDataViewColumn::DoGetEffectiveWidth(int width) const
     switch ( width )
     {
         case wxCOL_WIDTH_DEFAULT:
-            return wxWindow::FromDIP(wxDVC_DEFAULT_WIDTH, m_owner);
+            return wxWindow::FromDIP(DEFAULT_COLUMN_WIDTH, m_owner);
 
         case wxCOL_WIDTH_AUTOSIZE:
-            wxCHECK_MSG( m_owner, wxDVC_DEFAULT_WIDTH, "no owner control" );
+            wxCHECK_MSG( m_owner, DEFAULT_COLUMN_WIDTH, "no owner control" );
             return m_owner->GetBestColumnWidth(m_owner->GetColumnIndex(this));
 
         default:

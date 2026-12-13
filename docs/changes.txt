@@ -11,6 +11,11 @@ INCOMPATIBLE CHANGES SINCE 3.4.x:
 Changes in behaviour not resulting in compilation errors
 --------------------------------------------------------
 
+- wxDVC_DEFAULT_WIDTH and wxDVC_TOGGLE_DEFAULT_WIDTH are now the same as
+  wxCOL_WIDTH_DEFAULT and not widths in pixels, to allow the default column
+  widths to scale with DPI. Any code using them in computations must be updated,
+  e.g. to use FromDIP(80) instead.
+
 - wxDataViewCtrl columns created without specifying their width, or using
   wxCOL_WIDTH_DEFAULT, now have fixed width in wxGTK too, as in the other ports,
   instead of being sized to fit their contents. Use wxCOL_WIDTH_AUTOSIZE
