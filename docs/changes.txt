@@ -345,6 +345,10 @@ wxGTK:
 
 - Allow disabling wxMenuItem before attaching it to a menu.
 
+wxQt:
+
+- Allow disabling wxMenuItem before attaching it to a menu.
+
 
 3.4.0: (released 2026-12-12)
 ----------------------------

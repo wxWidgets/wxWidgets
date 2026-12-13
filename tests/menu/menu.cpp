@@ -519,9 +519,6 @@ TEST_CASE_METHOD(MenuTestCase, "Menu::RemoveAdd", "[menu]")
     menu0->Delete(item);
 }
 
-// wxQt doesn't support calling Enable() before attaching the item to a menu.
-#ifndef __WXQT__
-
 TEST_CASE_METHOD(MenuTestCase, "Menu::EnableBeforeAttach", "[menu]")
 {
     wxMenu* menu = m_frame->GetMenuBar()->GetMenu(0);
@@ -538,8 +535,6 @@ TEST_CASE_METHOD(MenuTestCase, "Menu::EnableBeforeAttach", "[menu]")
     item->Enable();
     CHECK( item->IsEnabled() );
 }
-
-#endif // !__WXQT__
 
 TEST_CASE_METHOD(MenuTestCase, "Menu::ChangeBitmap", "[menu]")
 {
