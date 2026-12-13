@@ -1,0 +1,1 @@
+wxAll (GUI): Make width of wxListCtrl columns in XRC a dimension.
