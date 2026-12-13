@@ -1136,6 +1136,20 @@ TEST_CASE_METHOD(RichTextCtrlTestCase, "RichTextCtrl::Table", "[richtextctrl]")
     m_rich->SetFocusObject(nullptr);
 }
 
+TEST_CASE_METHOD(RichTextCtrlTestCase, "RichTextCtrl::TableAttributes",
+                 "[richtextctrl]")
+{
+    wxRichTextAttr tableAttr;
+    tableAttr.GetTextBoxAttr().SetCollapseBorders(wxTEXT_BOX_ATTR_COLLAPSE_FULL);
+
+    wxRichTextTable* const table = m_rich->WriteTable(2, 2, tableAttr);
+    REQUIRE( table );
+
+    const wxTextBoxAttr& boxAttr = table->GetAttributes().GetTextBoxAttr();
+    CHECK( boxAttr.HasCollapseBorders() );
+    CHECK( boxAttr.GetCollapseBorders() == wxTEXT_BOX_ATTR_COLLAPSE_FULL );
+}
+
 TEST_CASE_METHOD(RichTextCtrlTestCase, "RichTextCtrl::TableXMLMissingCells",
                  "[richtextctrl]")
 {
