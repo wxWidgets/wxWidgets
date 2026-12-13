@@ -858,8 +858,10 @@ TEST_CASE_METHOD(MultiColumnsDataViewCtrlTestCase,
 class TestDPIDataViewCtrl : public wxDataViewCtrl
 {
 public:
-    TestDPIDataViewCtrl(wxWindow* parent, int dpi)
-        : wxDataViewCtrl(parent, wxID_ANY),
+    TestDPIDataViewCtrl(wxWindow* parent,
+                        int dpi,
+                        const wxSize& size = wxDefaultSize)
+        : wxDataViewCtrl(parent, wxID_ANY, wxDefaultPosition, size),
           m_dpi(dpi)
     {
     }
@@ -918,7 +920,11 @@ TEST_CASE("wxDVC::ColumnWidthOnDPIChange", "[wxDataViewCtrl][column]")
 TEST_CASE("wxDVC::DefaultColumnWidth", "[wxDataViewCtrl][column]")
 {
     // Use high DPI to check that the default widths are scaled.
-    auto dvc = make_unique<TestDPIDataViewCtrl>(wxTheApp->GetTopWindow(), 192);
+    //
+    // Specify the size initially, and not after adding the columns, as the
+    // native macOS control may shrink them if they don't fit when added.
+    auto dvc = make_unique<TestDPIDataViewCtrl>(wxTheApp->GetTopWindow(), 192,
+                                                wxSize(800, 200));
 
     wxObjectDataPtr<wxDataViewListStore> model(new wxDataViewListStore());
     model->AppendColumn("bool");
@@ -940,7 +946,6 @@ TEST_CASE("wxDVC::DefaultColumnWidth", "[wxDataViewCtrl][column]")
     // available space.
     dvc->AppendTextColumn("Last", 2);
 
-    dvc->SetSize(800, 200);
     dvc->Layout();
     dvc->Refresh();
     dvc->Update();
@@ -971,8 +976,11 @@ TEST_CASE("wxDVC::DefaultColumnWidth", "[wxDataViewCtrl][column]")
 
 TEST_CASE("wxDVC::SpecialColumnWidth", "[wxDataViewCtrl][column]")
 {
+    // As above, specify the size before adding the columns for macOS.
     auto dvc = make_unique<wxDataViewListCtrl>(wxTheApp->GetTopWindow(),
-                                               wxID_ANY);
+                                               wxID_ANY,
+                                               wxDefaultPosition,
+                                               wxSize(1200, 200));
 
     const auto colDefault =
         dvc->AppendTextColumn("D", wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_DEFAULT);
@@ -990,7 +998,6 @@ TEST_CASE("wxDVC::SpecialColumnWidth", "[wxDataViewCtrl][column]")
     data.push_back(wxString());
     dvc->AppendItem(data);
 
-    dvc->SetSize(1200, 200);
     dvc->Layout();
     dvc->Refresh();
     dvc->Update();
