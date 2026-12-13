@@ -393,6 +393,15 @@
 #   endif
 #endif /* wxUSE_ACTIVITYINDICATOR */
 
+#if wxUSE_GRAPHICS_DIRECT2D && !wxUSE_GRAPHICS_CONTEXT
+#   ifdef wxABORT_ON_CONFIG_ERROR
+#       error "wxUSE_GRAPHICS_DIRECT2D requires wxGraphicsContext"
+#   else
+#       undef wxUSE_GRAPHICS_DIRECT2D
+#       define wxUSE_GRAPHICS_DIRECT2D 0
+#   endif
+#endif /* wxUSE_GRAPHICS_DIRECT2D */
+
 #if wxUSE_STACKWALKER && !wxUSE_DBGHELP
     /*
         Don't give an error in this case because wxUSE_DBGHELP could be 0
