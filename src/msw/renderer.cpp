@@ -702,8 +702,7 @@ wxRendererXP::DoDrawXPButton(int kind,
     if ( wxMSWDarkMode::IsActive() && !wxCheckOsVersion(10, 0, 22621) )
     {
         HDC hdc = GetHdcOf(dc.GetTempHDC());
-        RECT rc;
-        wxCopyRectToRECT(rect, rc);
+        RECT rc = ConvertToRECT(dc, rect);
         if ( kind == BP_CHECKBOX )
         {
             wxMSWDarkMode::DrawCheckBox(hdc, rc, flags);
