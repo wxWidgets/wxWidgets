@@ -71,7 +71,7 @@ TEST_CASE("AffineTransform::Concat", "[affine-transform]")
     CHECK_THAT( p.m_y, Catch::Matchers::WithinAbs(5.7,delta) );
 }
 
-#if wxUSE_DC_TRANSFORM_MATRIX
+#if wxUSE_DC_TRANSFORM_MATRIX && wxUSE_LIBJPEG
 // -------------------------------
 //  Transform matrix test classes
 // -------------------------------
@@ -429,4 +429,4 @@ void TransformMatrixTestCaseDCBase::CompareToGraphicsContext()
 }
 #endif // wxUSE_GRAPHICS_CONTEXT
 
-#endif // wxUSE_DC_TRANSFORM_MATRIX
+#endif // wxUSE_DC_TRANSFORM_MATRIX && wxUSE_LIBJPEG

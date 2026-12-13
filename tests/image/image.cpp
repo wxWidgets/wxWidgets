@@ -73,7 +73,9 @@ struct testData {
     { "horse.bmp", wxBITMAP_TYPE_BMP, 8 },
     { "horse.cur", wxBITMAP_TYPE_CUR, 1 },
     { "horse.gif", wxBITMAP_TYPE_GIF, 8 },
+#if wxUSE_LIBJPEG
     { "horse.jpg", wxBITMAP_TYPE_JPEG, 24 },
+#endif // wxUSE_LIBJPEG
     { "horse.pcx", wxBITMAP_TYPE_PCX, 8 },
     { "horse.pnm", wxBITMAP_TYPE_PNM, 24 },
     { "horse.tga", wxBITMAP_TYPE_TGA, 8 },
@@ -114,7 +116,9 @@ ImageHandlersInit::ImageHandlersInit()
 #if wxUSE_GIF
     wxImage::AddHandler(new wxGIFHandler);
 #endif // wxUSE_GIF
+#if wxUSE_LIBJPEG
     wxImage::AddHandler(new wxJPEGHandler);
+#endif // wxUSE_LIBJPEG
     wxImage::AddHandler(new wxPCXHandler);
     wxImage::AddHandler(new wxPNMHandler);
     wxImage::AddHandler(new wxTGAHandler);
