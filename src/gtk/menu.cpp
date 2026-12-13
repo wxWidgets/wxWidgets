@@ -642,9 +642,12 @@ void wxMenuItem::SetMenuItem(GtkWidget* menuItem)
     if (m_menuItem)
         g_object_unref(m_menuItem);
     m_menuItem = menuItem;
-    if (menuItem)
-        g_object_ref(menuItem);
-    if (m_menuItem && m_parentMenu && m_parentMenu->GetWindow())
+    if (!m_menuItem)
+        return;
+
+    g_object_ref(m_menuItem);
+
+    if (m_parentMenu && m_parentMenu->GetWindow())
         SetupBitmaps(m_parentMenu->GetWindow());
 }
 
