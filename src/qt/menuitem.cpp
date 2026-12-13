@@ -91,6 +91,11 @@ void wxMenuItem::QtCreateAction(wxMenu* parentMenu)
     for ( const auto accel : m_extraAccels )
         qtAction->UpdateShortcuts( accel.ToRawString() );
 #endif
+
+    // New actions are always enabled, so update this one if the item had been
+    // disabled before being attached (or reattached) to the menu.
+    if ( !wxMenuItemBase::IsEnabled() )
+        m_qtAction->setEnabled( false );
 }
 
 
@@ -124,23 +129,23 @@ void wxMenuItem::SetCheckable( bool checkable )
 
 void wxMenuItem::Enable( bool enable )
 {
-    wxCHECK_RET( m_qtAction, "invalid menu item" );
-
     wxMenuItemBase::Enable( enable );
 
-    m_qtAction->setEnabled( enable );
+    if ( m_qtAction )
+        m_qtAction->setEnabled( enable );
 }
 
 
 
 bool wxMenuItem::IsEnabled() const
 {
-    wxCHECK_MSG( m_qtAction, false, "invalid menu item" );
-
-    bool isEnabled = m_qtAction->isEnabled();
+    const bool isEnabled = wxMenuItemBase::IsEnabled();
 
     // Make sure the enabled stati are in synch:
-    wxASSERT( isEnabled == wxMenuItemBase::IsEnabled() );
+    if ( m_qtAction )
+    {
+        wxASSERT( m_qtAction->isEnabled() == isEnabled );
+    }
 
     return isEnabled;
 }
