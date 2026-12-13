@@ -285,11 +285,6 @@ wxListHeaderData::wxListHeaderData( const wxListItem &item )
     Init();
 
     SetItem( item );
-
-    // Always give some initial width to the new columns (it's still possible
-    // to set the width to 0 explicitly, however).
-    if ( !(m_mask & wxLIST_MASK_WIDTH) )
-        SetWidth(wxLIST_DEFAULT_COL_WIDTH);
 }
 
 void wxListHeaderData::SetItem( const wxListItem &item )
@@ -305,7 +300,9 @@ void wxListHeaderData::SetItem( const wxListItem &item )
     if ( m_mask & wxLIST_MASK_FORMAT )
         m_format = item.m_format;
 
-    if ( m_mask & wxLIST_MASK_WIDTH )
+    // Special negative values need to be handled by the caller as we can't do it
+    // here without having the associated window.
+    if ( (m_mask & wxLIST_MASK_WIDTH) && item.m_width >= 0 )
         SetWidth(item.m_width);
 
     if ( m_mask & wxLIST_MASK_STATE )
@@ -325,7 +322,9 @@ void wxListHeaderData::SetHeight( int h )
 
 void wxListHeaderData::SetWidth( int w )
 {
-    m_width = w < 0 ? wxLIST_DEFAULT_COL_WIDTH : w;
+    wxASSERT_MSG( w >= 0, "special widths must be handled by the caller" );
+
+    m_width = w;
 }
 
 void wxListHeaderData::SetState( int flag )
@@ -3465,6 +3464,16 @@ wxListMainWindow::ComputeMinHeaderWidth(const wxListHeaderData* column) const
     return width;
 }
 
+void
+wxListMainWindow::SetSpecialColumnWidth(wxListHeaderData* column,
+                                        const wxListItem& item) const
+{
+    if ( item.m_width == wxLIST_AUTOSIZE_USEHEADER )
+        column->SetWidth(ComputeMinHeaderWidth(column));
+    else if ( (item.m_mask & wxLIST_MASK_WIDTH) && item.m_width < 0 )
+        column->SetWidth(FromDIP(wxLIST_DEFAULT_COL_WIDTH));
+}
+
 void wxListMainWindow::SetColumn( int col, const wxListItem &item )
 {
     wxCHECK_RET( col >= 0 && col < (int)m_columns.size(),
@@ -3473,8 +3482,7 @@ void wxListMainWindow::SetColumn( int col, const wxListItem &item )
     wxListHeaderData* const column = &m_columns[col];
     column->SetItem( item );
 
-    if ( item.m_width == wxLIST_AUTOSIZE_USEHEADER )
-        column->SetWidth(ComputeMinHeaderWidth(column));
+    SetSpecialColumnWidth(column, item);
 
     wxListHeaderWindow *headerWin = GetListCtrl()->m_headerWin;
     if ( headerWin )
@@ -3579,6 +3587,8 @@ void wxListMainWindow::SetColumnWidth( int col, int width )
                 width = margin;
         }
     }
+
+    wxCHECK_RET( width >= 0, "invalid column width in SetColumnWidth" );
 
     column->SetWidth( width );
 
@@ -4744,8 +4754,13 @@ long wxListMainWindow::InsertColumn( long col, const wxListItem &item )
     if ( InReportView() )
     {
         wxListHeaderData column( item );
-        if (item.m_width == wxLIST_AUTOSIZE_USEHEADER)
-            column.SetWidth(ComputeMinHeaderWidth(&column));
+
+        // Always give some initial width to the new columns (it's still possible
+        // to set the width to 0 explicitly, however).
+        if ( !(item.m_mask & wxLIST_MASK_WIDTH) )
+            column.SetWidth(FromDIP(wxLIST_DEFAULT_COL_WIDTH));
+
+        SetSpecialColumnWidth(&column, item);
 
         wxColWidthInfo colWidthInfo(0, IsVirtual());
 

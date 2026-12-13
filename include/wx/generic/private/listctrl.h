@@ -933,6 +933,11 @@ private:
     // Compute the minimal width needed to fully display the column header.
     int ComputeMinHeaderWidth(const wxListHeaderData* header) const;
 
+    // Set the column width if the item uses one of the special negative values
+    // for it, do nothing otherwise.
+    void SetSpecialColumnWidth(wxListHeaderData* column,
+                               const wxListItem& item) const;
+
     // Check if the given point is inside the checkbox of this item.
     //
     // Always returns false if there are no checkboxes.
