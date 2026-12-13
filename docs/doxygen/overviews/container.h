@@ -131,9 +131,9 @@ existing compatible with the default build of wxWidgets 3.3:
    to a normal one, you must copy all the elements. Alternatively, you may
    avoid the use of wxSortedArrayString by using a normal array and calling its
    wxArrayString::Sort() method when needed.
- - `WX_DEFINE_ARRAY_INT(bool)` cannot be used because of the differences in
-   `std::vector<bool>` specialization compared with the generic std::vector<>
-   class. Please either use `std::vector<bool>` directly or use wxArrayInt
-   instead.
+ - Arrays of `bool`, e.g. defined using `WX_DEFINE_ARRAY_INT(bool, name)`, use
+   `std::vector<bool>` specialization with the usual consequences: accessing
+   their elements returns a proxy object and not a real reference to the
+   element. Consider using wxArrayInt instead if this is important.
 
 */
