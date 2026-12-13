@@ -340,6 +340,7 @@ Changes in behaviour which may result in build errors
 All:
 
 - Don't give error in wxFileName::Mkdir(wxPATH_MKDIR_FULL) if directory exists.
+- Fix accessing elements of wxArray of bool (#27526).
 
 All (GUI):
 
