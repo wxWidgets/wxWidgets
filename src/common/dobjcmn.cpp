@@ -410,7 +410,7 @@ bool wxTextDataObject::SetData(const wxDataFormat& format,
     return true;
 }
 
-#elif defined(__WXMSW__)
+#else // __WXMSW__
 
 // NB: This branch, using native wxChar for the clipboard, is only used under
 //     Windows currently. It's just a coincidence, but Windows is also the only
@@ -477,42 +477,6 @@ bool wxTextDataObject::SetData(const wxDataFormat& format,
         return true;
     }
 
-    wxCHECK_MSG( !(len % sizeof(wxChar)), false, "wrong data size" );
-
-    // Input data is always NUL-terminated, but we don't want to make this NUL
-    // part of the string, so take everything up to but excluding it.
-    const size_t size = len/sizeof(wxChar) - 1;
-
-    const wxString text(static_cast<const wxChar*>(buf), size);
-    SetText(wxTextBuffer::Translate(text, wxTextFileType_Unix));
-
-    return true;
-}
-
-#else // !wxNEEDS_UTF{8,16}_FOR_TEXT_DATAOBJ && !__WXMSW__
-
-size_t wxTextDataObject::GetDataSize() const
-{
-    return (wxTextBuffer::Translate(GetText()).length() + 1)*sizeof(wxChar);
-}
-
-bool wxTextDataObject::GetDataHere(void *buf) const
-{
-    const wxString textNative = wxTextBuffer::Translate(GetText());
-
-    // NOTE: use wxTmemcpy() instead of wxStrncpy() to allow
-    //       retrieval of strings with embedded NULs
-    wxTmemcpy(static_cast<wxChar*>(buf),
-              textNative.t_str(),
-              textNative.length() + 1);
-
-    return true;
-}
-
-bool wxTextDataObject::SetData(size_t len, const void *buf)
-{
-    // Some sanity checks to avoid problems below.
-    wxCHECK_MSG( len, false, "data can't be empty" );
     wxCHECK_MSG( !(len % sizeof(wxChar)), false, "wrong data size" );
 
     // Input data is always NUL-terminated, but we don't want to make this NUL
