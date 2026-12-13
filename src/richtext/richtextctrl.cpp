@@ -3466,7 +3466,6 @@ wxRichTextTable* wxRichTextCtrl::WriteTable(int rows, int cols, const wxRichText
     wxRichTextTable* table = new wxRichTextTable;
     table->SetAttributes(tableAttr);
     table->SetParent(& GetBuffer()); // set parent temporarily for AddParagraph to use correct style
-    table->SetBasicStyle(GetBasicStyle());
 
     table->CreateTable(rows, cols);
 
