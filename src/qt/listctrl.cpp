@@ -712,7 +712,12 @@ public:
 
         endInsertColumns();
 
-        m_listCtrl->SetColumnWidth(newColumnIndex, info.m_width);
+        // Don't use the width if it wasn't specified, this would result in
+        // creating an invisible 0-width column.
+        m_listCtrl->SetColumnWidth(newColumnIndex,
+                                   info.m_mask & wxLIST_MASK_WIDTH
+                                    ? info.m_width
+                                    : wxLIST_DEFAULT_COL_WIDTH);
 
         return true;
     }
