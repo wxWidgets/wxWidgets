@@ -1614,8 +1614,10 @@ public:
     /**
         Returns the maximum size of the window.
 
-        This is an indication to the sizer layout mechanism that this is the maximum
-        possible size as well as the upper bound on window's size settable using SetSize().
+        Sizers use this value as an upper bound during layout. For a top-level
+        window, it also limits how large the user can resize the window.
+
+        See SetMaxSize() for details.
 
         @see GetMaxClientSize(), @ref overview_windowsizing
     */
@@ -1633,8 +1635,10 @@ public:
     virtual wxSize GetMinClientSize() const;
 
     /**
-        Returns the minimum size of the window, an indication to the sizer layout
-        mechanism that this is the minimum required size.
+        Returns the minimum size of the window.
+
+        Sizers use this value as a lower bound during layout. For a top-level
+        window, it also limits how small the user can resize the window.
 
         This method normally just returns the value set by SetMinSize(), but it
         can be overridden to do the calculation on demand.
@@ -1930,8 +1934,8 @@ public:
     virtual void SetMaxClientSize(const wxSize& size);
 
     /**
-        Sets the maximum size of the window, to indicate to the sizer layout mechanism
-        that this is the maximum possible size.
+        Sets the maximum size used by sizers during layout. For a top-level
+        window, this also sets the upper limit for interactive resizing.
 
         @see SetMaxClientSize(), @ref overview_windowsizing
     */
@@ -1959,8 +1963,8 @@ public:
     virtual void SetMinClientSize(const wxSize& size);
 
     /**
-        Sets the minimum size of the window, to indicate to the sizer layout
-        mechanism that this is the minimum required size.
+        Sets the minimum size used by sizers during layout. For a top-level
+        window, this also sets the lower limit for interactive resizing.
 
         You may need to call this if you change the window size after
         construction and before adding to its parent sizer.
