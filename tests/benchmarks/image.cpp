@@ -17,6 +17,7 @@ BENCHMARK_FUNC(LoadBMP)
     return image.LoadFile("horse.bmp");
 }
 
+#if wxUSE_LIBJPEG
 BENCHMARK_FUNC(LoadJPEG)
 {
     static bool s_handlerAdded = false;
@@ -29,6 +30,7 @@ BENCHMARK_FUNC(LoadJPEG)
     wxImage image;
     return image.LoadFile("horse.jpg");
 }
+#endif // wxUSE_LIBJPEG
 
 BENCHMARK_FUNC(LoadPNG)
 {
