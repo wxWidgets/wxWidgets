@@ -148,6 +148,9 @@ public:
 
     virtual int WXGetSpecifiedWidth() const override;
 
+    // Another internal method called to update the width when the DPI changes.
+    void WXOnDPIChanged(const wxDPIChangedEvent& event);
+
 private:
     // common part of all ctors
     void Init(int width, wxAlignment align, int flags);

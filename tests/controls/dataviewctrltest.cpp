@@ -856,6 +856,67 @@ TEST_CASE_METHOD(MultiColumnsDataViewCtrlTestCase,
     CHECK( m_lastColumn->GetWidth() >= lastColumnMinWidth );
 }
 
+// Control pretending to use the given DPI, which can be changed for testing.
+class TestDPIDataViewCtrl : public wxDataViewCtrl
+{
+public:
+    TestDPIDataViewCtrl(wxWindow* parent, int dpi)
+        : wxDataViewCtrl(parent, wxID_ANY),
+          m_dpi(dpi)
+    {
+    }
+
+    virtual wxSize GetDPI() const override { return wxSize(m_dpi, m_dpi); }
+
+    // Change the DPI and notify the control about it.
+    void ChangeDPI(int dpi)
+    {
+        wxDPIChangedEvent event(wxSize(m_dpi, m_dpi), wxSize(dpi, dpi));
+        event.SetEventObject(this);
+
+        m_dpi = dpi;
+
+        HandleWindowEvent(event);
+    }
+
+private:
+    int m_dpi;
+};
+
+// Native versions don't handle DPI changes and the widths don't depend on the
+// DPI at all in the ports using DPI-independent pixels.
+#if defined(wxHAS_GENERIC_DATAVIEWCTRL) && !defined(wxHAS_DPI_INDEPENDENT_PIXELS)
+
+TEST_CASE("wxDVC::ColumnWidthOnDPIChange", "[wxDataViewCtrl][column]")
+{
+    auto dvc = make_unique<TestDPIDataViewCtrl>(wxTheApp->GetTopWindow(), 96);
+
+    const auto colDefault = dvc->AppendTextColumn("Default", 0);
+    const auto colFixed =
+        dvc->AppendTextColumn("Fixed", 0, wxDATAVIEW_CELL_INERT, 40);
+
+    // Add another column because the last one is extended to fill all the
+    // available space.
+    dvc->AppendTextColumn("Last", 0);
+
+    CHECK( colDefault->GetWidth() == 80 );
+    CHECK( colFixed->GetWidth() == 40 );
+
+    // Check that both widths are scaled, and scaled only once.
+    dvc->ChangeDPI(192);
+
+    CHECK( colDefault->GetWidth() == 160 );
+    CHECK( colFixed->GetWidth() == 80 );
+
+    // And that changing the DPI back restores the original widths.
+    dvc->ChangeDPI(96);
+
+    CHECK( colDefault->GetWidth() == 80 );
+    CHECK( colFixed->GetWidth() == 40 );
+}
+
+#endif // generic version using physical pixels
+
 #if wxUSE_UIACTIONSIMULATOR
 
 TEST_CASE_METHOD(SingleSelectDataViewCtrlTestCase,

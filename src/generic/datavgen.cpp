@@ -232,6 +232,23 @@ int wxDataViewColumn::WXGetSpecifiedWidth() const
     return DoGetEffectiveWidth(m_manuallySetWidth);
 }
 
+void wxDataViewColumn::WXOnDPIChanged(const wxDPIChangedEvent& event)
+{
+    if ( m_manuallySetWidth > 0 )
+    {
+        SetWidth(event.ScaleX(m_manuallySetWidth));
+    }
+    else
+    {
+        // The width corresponding to the special negative values is computed
+        // using the current, i.e. already the new, DPI, so it must not be
+        // scaled, but we still need to reset the actual width, which could
+        // have been changed for the last column, and update the header.
+        m_width = m_manuallySetWidth;
+        UpdateWidth();
+    }
+}
+
 void wxDataViewColumn::UpdateDisplay()
 {
     if (m_owner)
@@ -5834,10 +5851,7 @@ void wxDataViewCtrl::OnDPIChanged(wxDPIChangedEvent& event)
             minWidth = event.ScaleX(minWidth);
         m_cols[i]->SetMinWidth(minWidth);
 
-        int width = m_cols[i]->WXGetSpecifiedWidth();
-        if ( width > 0 )
-            width = event.ScaleX(width);
-        m_cols[i]->SetWidth(width);
+        m_cols[i]->WXOnDPIChanged(event);
     }
 
     event.Skip();
