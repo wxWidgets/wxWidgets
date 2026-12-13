@@ -69,6 +69,9 @@ class wxDataViewCtrl;
 // the cell padding on the left/right
 static const int PADDING_RIGHTLEFT = 3;
 
+// The width used for the columns with wxCOL_WIDTH_DEFAULT width, in DIPs.
+static const int DEFAULT_COLUMN_WIDTH = 80;
+
 namespace
 {
 
@@ -199,10 +202,10 @@ int wxDataViewColumn::DoGetEffectiveWidth(int width) const
     switch ( width )
     {
         case wxCOL_WIDTH_DEFAULT:
-            return wxWindow::FromDIP(wxDVC_DEFAULT_WIDTH, m_owner);
+            return wxWindow::FromDIP(DEFAULT_COLUMN_WIDTH, m_owner);
 
         case wxCOL_WIDTH_AUTOSIZE:
-            wxCHECK_MSG( m_owner, wxDVC_DEFAULT_WIDTH, "no owner control" );
+            wxCHECK_MSG( m_owner, DEFAULT_COLUMN_WIDTH, "no owner control" );
             return m_owner->GetBestColumnWidth(m_owner->GetColumnIndex(this));
 
         default:
@@ -230,6 +233,23 @@ int wxDataViewColumn::WXGetSpecifiedWidth() const
     // width could be reduced to nothing by UpdateColumnSizes() when the
     // control is shrunk.
     return DoGetEffectiveWidth(m_manuallySetWidth);
+}
+
+void wxDataViewColumn::WXOnDPIChanged(const wxDPIChangedEvent& event)
+{
+    if ( m_manuallySetWidth > 0 )
+    {
+        SetWidth(event.ScaleX(m_manuallySetWidth));
+    }
+    else
+    {
+        // The width corresponding to the special negative values is computed
+        // using the current, i.e. already the new, DPI, so it must not be
+        // scaled, but we still need to reset the actual width, which could
+        // have been changed for the last column, and update the header.
+        m_width = m_manuallySetWidth;
+        UpdateWidth();
+    }
 }
 
 void wxDataViewColumn::UpdateDisplay()
@@ -5834,10 +5854,7 @@ void wxDataViewCtrl::OnDPIChanged(wxDPIChangedEvent& event)
             minWidth = event.ScaleX(minWidth);
         m_cols[i]->SetMinWidth(minWidth);
 
-        int width = m_cols[i]->WXGetSpecifiedWidth();
-        if ( width > 0 )
-            width = event.ScaleX(width);
-        m_cols[i]->SetWidth(width);
+        m_cols[i]->WXOnDPIChanged(event);
     }
 
     event.Skip();

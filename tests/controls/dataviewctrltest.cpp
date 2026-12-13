@@ -21,9 +21,7 @@
 #include "wx/dataview.h"
 #include "wx/uiaction.h"
 
-#ifdef __WXGTK__
-    #include "waitfor.h"
-#endif // __WXGTK__
+#include "waitfor.h"
 
 #include "testableframe.h"
 #include "asserthelper.h"
@@ -854,6 +852,183 @@ TEST_CASE_METHOD(MultiColumnsDataViewCtrlTestCase,
     const int lastColumnMinWidth = lastColumnMaxWidth - 10;
     CHECK( m_lastColumn->GetWidth() <= lastColumnMaxWidth );
     CHECK( m_lastColumn->GetWidth() >= lastColumnMinWidth );
+}
+
+// Control pretending to use the given DPI, which can be changed for testing.
+class TestDPIDataViewCtrl : public wxDataViewCtrl
+{
+public:
+    TestDPIDataViewCtrl(wxWindow* parent,
+                        int dpi,
+                        const wxSize& size = wxDefaultSize)
+        : wxDataViewCtrl(parent, wxID_ANY, wxDefaultPosition, size),
+          m_dpi(dpi)
+    {
+    }
+
+    virtual wxSize GetDPI() const override { return wxSize(m_dpi, m_dpi); }
+
+    // Change the DPI and notify the control about it.
+    void ChangeDPI(int dpi)
+    {
+        wxDPIChangedEvent event(wxSize(m_dpi, m_dpi), wxSize(dpi, dpi));
+        event.SetEventObject(this);
+
+        m_dpi = dpi;
+
+        HandleWindowEvent(event);
+    }
+
+private:
+    int m_dpi;
+};
+
+// Native versions don't handle DPI changes and the widths don't depend on the
+// DPI at all in the ports using DPI-independent pixels.
+#if defined(wxHAS_GENERIC_DATAVIEWCTRL) && !defined(wxHAS_DPI_INDEPENDENT_PIXELS)
+
+TEST_CASE("wxDVC::ColumnWidthOnDPIChange", "[wxDataViewCtrl][column]")
+{
+    auto dvc = make_unique<TestDPIDataViewCtrl>(wxTheApp->GetTopWindow(), 96);
+
+    const auto colDefault = dvc->AppendTextColumn("Default", 0);
+    const auto colFixed =
+        dvc->AppendTextColumn("Fixed", 0, wxDATAVIEW_CELL_INERT, 40);
+
+    // Add another column because the last one is extended to fill all the
+    // available space.
+    dvc->AppendTextColumn("Last", 0);
+
+    CHECK( colDefault->GetWidth() == 80 );
+    CHECK( colFixed->GetWidth() == 40 );
+
+    // Check that both widths are scaled, and scaled only once.
+    dvc->ChangeDPI(192);
+
+    CHECK( colDefault->GetWidth() == 160 );
+    CHECK( colFixed->GetWidth() == 80 );
+
+    // And that changing the DPI back restores the original widths.
+    dvc->ChangeDPI(96);
+
+    CHECK( colDefault->GetWidth() == 80 );
+    CHECK( colFixed->GetWidth() == 40 );
+}
+
+#endif // generic version using physical pixels
+
+TEST_CASE("wxDVC::DefaultColumnWidth", "[wxDataViewCtrl][column]")
+{
+    // Use high DPI to check that the default widths are scaled.
+    //
+    // Specify the size initially, and not after adding the columns, as the
+    // native macOS control may shrink them if they don't fit when added.
+    auto dvc = make_unique<TestDPIDataViewCtrl>(wxTheApp->GetTopWindow(), 192,
+                                                wxSize(800, 200));
+
+    wxObjectDataPtr<wxDataViewListStore> model(new wxDataViewListStore());
+    model->AppendColumn("bool");
+    model->AppendColumn("long");
+    model->AppendColumn("string");
+    dvc->AssociateModel(model.get());
+
+    const auto toggle = dvc->AppendToggleColumn("T", 0);
+    const auto progress = dvc->AppendProgressColumn("P", 1);
+    const auto toggleFixed =
+        dvc->AppendToggleColumn("F", 0, wxDATAVIEW_CELL_INERT, 40);
+
+    // This uses the default value of wxDataViewColumn ctor argument.
+    const auto column =
+        new wxDataViewColumn("C", new wxDataViewTextRenderer(), 2);
+    dvc->AppendColumn(column);
+
+    // Add another column because the last one is extended to fill all the
+    // available space.
+    dvc->AppendTextColumn("Last", 2);
+
+    dvc->Layout();
+    dvc->Refresh();
+    dvc->Update();
+
+#ifdef __WXGTK__
+    // Wait for the list control to be realized.
+    WaitFor("wxDataViewCtrl to be realized", [toggle]() {
+        return toggle->GetWidth() != 0;
+    });
+#endif
+
+    CHECK( toggle->GetWidth() == dvc->FromDIP(30) );
+    CHECK( progress->GetWidth() == dvc->FromDIP(80) );
+    CHECK( column->GetWidth() == dvc->FromDIP(80) );
+
+    // Explicitly specified width is in pixels and must not be scaled.
+    CHECK( toggleFixed->GetWidth() == 40 );
+
+#if defined(wxHAS_GENERIC_DATAVIEWCTRL) && !defined(wxHAS_DPI_INDEPENDENT_PIXELS)
+    // Default widths must remain the same in DIPs if DPI changes.
+    dvc->ChangeDPI(96);
+
+    CHECK( toggle->GetWidth() == 30 );
+    CHECK( progress->GetWidth() == 80 );
+    CHECK( column->GetWidth() == 80 );
+#endif
+}
+
+TEST_CASE("wxDVC::SpecialColumnWidth", "[wxDataViewCtrl][column]")
+{
+    // As above, specify the size before adding the columns for macOS.
+    auto dvc = make_unique<wxDataViewListCtrl>(wxTheApp->GetTopWindow(),
+                                               wxID_ANY,
+                                               wxDefaultPosition,
+                                               wxSize(1200, 200));
+
+    const auto colDefault =
+        dvc->AppendTextColumn("D", wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_DEFAULT);
+    const auto colAuto =
+        dvc->AppendTextColumn("A", wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_AUTOSIZE);
+
+    // Add another column because the last one is extended to fill all the
+    // available space.
+    dvc->AppendTextColumn("Last");
+
+    const wxString text("Some text which is too long for the default width");
+    wxVector<wxVariant> data;
+    data.push_back(text);
+    data.push_back(text);
+    data.push_back(wxString());
+    dvc->AppendItem(data);
+
+    dvc->Layout();
+    dvc->Refresh();
+    dvc->Update();
+
+    const int widthDefault = dvc->FromDIP(80);
+
+    const auto hasDefaultWidth = [=]()
+    {
+        return colDefault->GetWidth() == widthDefault;
+    };
+
+    // Use WaitFor() because the native GTK control only updates the widths when
+    // it's laid out.
+    CHECK( WaitFor("default width", hasDefaultWidth) );
+    CHECK( WaitFor("auto width", [=]() {
+        return colAuto->GetWidth() > widthDefault;
+    }) );
+
+    // Check that it's possible to switch between the different kinds of widths.
+    colDefault->SetWidth(wxCOL_WIDTH_AUTOSIZE);
+    CHECK( WaitFor("switching to auto width", [=]() {
+        return colDefault->GetWidth() > widthDefault;
+    }) );
+
+    colDefault->SetWidth(40);
+    CHECK( WaitFor("switching to explicit width", [=]() {
+        return colDefault->GetWidth() == 40;
+    }) );
+
+    colDefault->SetWidth(wxCOL_WIDTH_DEFAULT);
+    CHECK( WaitFor("switching to default width", hasDefaultWidth) );
 }
 
 #if wxUSE_UIACTIONSIMULATOR

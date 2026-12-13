@@ -1482,6 +1482,13 @@ PrependColumnWithRenderer(wxDataViewCtrlBase* dvc,
     return col;
 }
 
+// Return the width to use for the toggle columns, which are narrower than the
+// other ones by default.
+int GetToggleColumnWidth(const wxDataViewCtrlBase* dvc, int width)
+{
+    return width == wxCOL_WIDTH_DEFAULT ? dvc->FromDIP(30) : width;
+}
+
 } // anonymous namespace
 
 wxDataViewColumn *
@@ -1507,7 +1514,8 @@ wxDataViewCtrlBase::AppendToggleColumn( const wxString &label, unsigned int mode
                             wxDataViewCellMode mode, int width, wxAlignment align, int flags )
 {
     return AppendColumnWithRenderer<wxDataViewToggleRenderer>(
-                this, label, model_column, mode, width, align, flags
+                this, label, model_column, mode,
+                GetToggleColumnWidth(this, width), align, flags
             );
 }
 
@@ -1561,7 +1569,8 @@ wxDataViewCtrlBase::AppendToggleColumn( const wxBitmap &label, unsigned int mode
                             wxDataViewCellMode mode, int width, wxAlignment align, int flags )
 {
     return AppendColumnWithRenderer<wxDataViewToggleRenderer>(
-                this, label, model_column, mode, width, align, flags
+                this, label, model_column, mode,
+                GetToggleColumnWidth(this, width), align, flags
             );
 }
 
@@ -1615,7 +1624,8 @@ wxDataViewCtrlBase::PrependToggleColumn( const wxString &label, unsigned int mod
                             wxDataViewCellMode mode, int width, wxAlignment align, int flags )
 {
     return PrependColumnWithRenderer<wxDataViewToggleRenderer>(
-                this, label, model_column, mode, width, align, flags
+                this, label, model_column, mode,
+                GetToggleColumnWidth(this, width), align, flags
             );
 }
 
@@ -1669,7 +1679,8 @@ wxDataViewCtrlBase::PrependToggleColumn( const wxBitmap &label, unsigned int mod
                             wxDataViewCellMode mode, int width, wxAlignment align, int flags )
 {
     return PrependColumnWithRenderer<wxDataViewToggleRenderer>(
-                this, label, model_column, mode, width, align, flags
+                this, label, model_column, mode,
+                GetToggleColumnWidth(this, width), align, flags
             );
 }
 
@@ -3082,7 +3093,14 @@ bool wxDataViewTreeCtrl::Create( wxWindow *parent, wxWindowID id,
         wxString(),                 // no label (header is not shown anyhow)
         0,                          // the only model column
         wxDATAVIEW_CELL_EDITABLE,
-        -1,                         // default width
+#if defined(__WXGTK__) && !defined(wxHAS_GENERIC_DATAVIEWCTRL)
+        // Make the column as wide as its longest item, even if it's wider than
+        // the control itself: this makes the control horizontally scrollable,
+        // while long items would be just truncated with a fixed width column.
+        wxCOL_WIDTH_AUTOSIZE,
+#else
+        wxCOL_WIDTH_DEFAULT,
+#endif
         wxALIGN_NOT,                //  and alignment
         0                           // not resizable
     );

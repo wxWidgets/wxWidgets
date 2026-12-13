@@ -845,11 +845,23 @@ public:
 // size of a wxDataViewRenderer without contents:
 #define wxDVC_DEFAULT_RENDERER_SIZE     20
 
-// the default width of new (text) columns:
-#define wxDVC_DEFAULT_WIDTH             80
+/**
+    Same as ::wxCOL_WIDTH_DEFAULT.
 
-// the default width of new toggle columns:
-#define wxDVC_TOGGLE_DEFAULT_WIDTH      30
+    This constant is only defined for compatibility, use ::wxCOL_WIDTH_DEFAULT
+    in the new code.
+
+    Note that before wxWidgets 3.9.0 this constant was the width in pixels, but
+    now it can only be used as the column width and not in any computations.
+*/
+#define wxDVC_DEFAULT_WIDTH             wxCOL_WIDTH_DEFAULT
+
+/**
+    Same as ::wxCOL_WIDTH_DEFAULT.
+
+    It is only defined for compatibility, just as ::wxDVC_DEFAULT_WIDTH.
+*/
+#define wxDVC_TOGGLE_DEFAULT_WIDTH      wxCOL_WIDTH_DEFAULT
 
 // the default minimal width of the columns:
 #define wxDVC_DEFAULT_MINWIDTH          30
@@ -1228,13 +1240,13 @@ public:
     wxDataViewColumn* AppendProgressColumn(const wxString& label,
                                            unsigned int model_column,
                                            wxDataViewCellMode mode = wxDATAVIEW_CELL_INERT,
-                                           int width = 80,
+                                           int width = wxCOL_WIDTH_DEFAULT,
                                            wxAlignment align = wxALIGN_CENTER,
                                            int flags = wxDATAVIEW_COL_RESIZABLE);
     wxDataViewColumn* AppendProgressColumn(const wxBitmap& label,
                                            unsigned int model_column,
                                            wxDataViewCellMode mode = wxDATAVIEW_CELL_INERT,
-                                           int width = 80,
+                                           int width = wxCOL_WIDTH_DEFAULT,
                                            wxAlignment align = wxALIGN_CENTER,
                                            int flags = wxDATAVIEW_COL_RESIZABLE);
     ///@}
@@ -1250,13 +1262,13 @@ public:
     wxDataViewColumn* PrependProgressColumn(const wxString& label,
                                            unsigned int model_column,
                                            wxDataViewCellMode mode = wxDATAVIEW_CELL_INERT,
-                                           int width = 80,
+                                           int width = wxCOL_WIDTH_DEFAULT,
                                            wxAlignment align = wxALIGN_CENTER,
                                            int flags = wxDATAVIEW_COL_RESIZABLE);
     wxDataViewColumn* PrependProgressColumn(const wxBitmap& label,
                                            unsigned int model_column,
                                            wxDataViewCellMode mode = wxDATAVIEW_CELL_INERT,
-                                           int width = 80,
+                                           int width = wxCOL_WIDTH_DEFAULT,
                                            wxAlignment align = wxALIGN_CENTER,
                                            int flags = wxDATAVIEW_COL_RESIZABLE);
     ///@}
@@ -1310,19 +1322,22 @@ public:
         Appends a column for rendering a toggle. Returns the wxDataViewColumn
         created in the function or @NULL on failure.
 
+        If @a width is ::wxCOL_WIDTH_DEFAULT, the column is narrower than the
+        other columns using the default width.
+
         @note The @a align parameter is applied to both the column header and
               the column renderer.
     */
     wxDataViewColumn* AppendToggleColumn(const wxString& label,
                                          unsigned int model_column,
                                          wxDataViewCellMode mode = wxDATAVIEW_CELL_INERT,
-                                         int width = 30,
+                                         int width = wxCOL_WIDTH_DEFAULT,
                                          wxAlignment align = wxALIGN_CENTER,
                                          int flags = wxDATAVIEW_COL_RESIZABLE);
     wxDataViewColumn* AppendToggleColumn(const wxBitmap& label,
                                          unsigned int model_column,
                                          wxDataViewCellMode mode = wxDATAVIEW_CELL_INERT,
-                                         int width = 30,
+                                         int width = wxCOL_WIDTH_DEFAULT,
                                          wxAlignment align = wxALIGN_CENTER,
                                          int flags = wxDATAVIEW_COL_RESIZABLE);
     ///@}
@@ -1332,19 +1347,22 @@ public:
         Prepends a column for rendering a toggle. Returns the wxDataViewColumn
         created in the function or @NULL on failure.
 
+        If @a width is ::wxCOL_WIDTH_DEFAULT, the column is narrower than the
+        other columns using the default width.
+
         @note The @a align parameter is applied to both the column header and
               the column renderer.
     */
     wxDataViewColumn* PrependToggleColumn(const wxString& label,
                                          unsigned int model_column,
                                          wxDataViewCellMode mode = wxDATAVIEW_CELL_INERT,
-                                         int width = 30,
+                                         int width = wxCOL_WIDTH_DEFAULT,
                                          wxAlignment align = wxALIGN_CENTER,
                                          int flags = wxDATAVIEW_COL_RESIZABLE);
     wxDataViewColumn* PrependToggleColumn(const wxBitmap& label,
                                          unsigned int model_column,
                                          wxDataViewCellMode mode = wxDATAVIEW_CELL_INERT,
-                                         int width = 30,
+                                         int width = wxCOL_WIDTH_DEFAULT,
                                          wxAlignment align = wxALIGN_CENTER,
                                          int flags = wxDATAVIEW_COL_RESIZABLE);
     ///@}
@@ -2823,9 +2841,11 @@ public:
         @param model_column
             The index of the model's column which is associated with this object.
         @param width
-            The width of the column.
-            The @c wxDVC_DEFAULT_WIDTH value is the fixed default value.
-            You can also use @c wxCOL_WIDTH_DEFAULT or @c wxCOL_WIDTH_AUTOSIZE.
+            The width of the column in pixels or one of the special values:
+            ::wxCOL_WIDTH_DEFAULT for a fixed default width, which depends only
+            on the DPI, or ::wxCOL_WIDTH_AUTOSIZE to fit the column contents.
+            Note that using the latter can be slow for the controls with many
+            items, especially in wxGTK.
         @param align
             The alignment of the column title.
         @param flags
@@ -2834,7 +2854,7 @@ public:
     wxDataViewColumn(const wxString& title,
                      wxDataViewRenderer* renderer,
                      unsigned int model_column,
-                     int width = wxDVC_DEFAULT_WIDTH,
+                     int width = wxCOL_WIDTH_DEFAULT,
                      wxAlignment align = wxALIGN_CENTER,
                      int flags = wxDATAVIEW_COL_RESIZABLE);
 
@@ -2848,9 +2868,11 @@ public:
         @param model_column
             The index of the model's column which is associated with this object.
         @param width
-            The width of the column.
-            The @c wxDVC_DEFAULT_WIDTH value is the fixed default value.
-            You can also use @c wxCOL_WIDTH_DEFAULT or @c wxCOL_WIDTH_AUTOSIZE.
+            The width of the column in pixels or one of the special values:
+            ::wxCOL_WIDTH_DEFAULT for a fixed default width, which depends only
+            on the DPI, or ::wxCOL_WIDTH_AUTOSIZE to fit the column contents.
+            Note that using the latter can be slow for the controls with many
+            items, especially in wxGTK.
         @param align
             The alignment of the column title.
         @param flags
@@ -2859,7 +2881,7 @@ public:
     wxDataViewColumn(const wxBitmapBundle& bitmap,
                      wxDataViewRenderer* renderer,
                      unsigned int model_column,
-                     int width = wxDVC_DEFAULT_WIDTH,
+                     int width = wxCOL_WIDTH_DEFAULT,
                      wxAlignment align = wxALIGN_CENTER,
                      int flags = wxDATAVIEW_COL_RESIZABLE);
 

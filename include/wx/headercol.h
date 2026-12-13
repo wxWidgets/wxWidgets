@@ -66,7 +66,7 @@ public:
                    wxAlignment align = wxALIGN_NOT,
                    int flags = wxCOL_DEFAULT_FLAGS);
     wxHeaderColumn(const wxBitmap &bitmap,
-                   int width = wxDVC_DEFAULT_WIDTH,
+                   int width = wxCOL_WIDTH_DEFAULT,
                    wxAlignment align = wxALIGN_CENTER,
                    int flags = wxCOL_DEFAULT_FLAGS);
     */

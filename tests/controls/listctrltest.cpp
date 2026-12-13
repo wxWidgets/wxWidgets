@@ -67,6 +67,45 @@ ListCtrlTestCase::~ListCtrlTestCase()
 wxLIST_BASE_TESTS(ListCtrl, "[listctrl]")
 wxLIST_SELECTION_TESTS(ListCtrl, "[listctrl]")
 
+// This test relies on overriding GetDPI() to simulate using high DPI, which only
+// works for the native wxMSW control: the generic one uses the DPI of its child
+// window and the other ports either don't scale DIPs or don't use
+// wxLIST_DEFAULT_COL_WIDTH at all.
+#if defined(__WXMSW__) && !defined(__WXUNIVERSAL__)
+
+TEST_CASE("ListCtrl::DefaultColumnWidth", "[listctrl]")
+{
+    class HighDPIListCtrl : public wxListCtrl
+    {
+    public:
+        explicit HighDPIListCtrl(wxWindow* parent)
+            : wxListCtrl(parent, wxID_ANY, wxDefaultPosition, wxSize(400, 200),
+                         wxLC_REPORT)
+        {
+        }
+
+        virtual wxSize GetDPI() const override { return wxSize(192, 192); }
+    };
+
+    auto list = make_unique<HighDPIListCtrl>(wxTheApp->GetTopWindow());
+
+    // Check both the column without any width at all and the one using
+    // wxLIST_AUTOSIZE, which means the same thing when inserting columns.
+    wxListItem item;
+    item.SetText("No width");
+    list->InsertColumn(0, item);
+    CHECK( list->GetColumnWidth(0) == 2*wxLIST_DEFAULT_COL_WIDTH );
+
+    list->InsertColumn(1, "Default");
+    CHECK( list->GetColumnWidth(1) == 2*wxLIST_DEFAULT_COL_WIDTH );
+
+    // Explicitly specified width is in pixels and must not be scaled.
+    list->InsertColumn(2, "Fixed", wxLIST_FORMAT_LEFT, 40);
+    CHECK( list->GetColumnWidth(2) == 40 );
+}
+
+#endif // native wxMSW
+
 // Note that wxLIST_BASE_TESTS() already defines "ListCtrl::EditLabel" test.
 TEST_CASE_METHOD(ListCtrlTestCase, "ListCtrl::CallEditLabel", "[listctrl]")
 {
