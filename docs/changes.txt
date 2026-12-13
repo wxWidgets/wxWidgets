@@ -11,6 +11,11 @@ INCOMPATIBLE CHANGES SINCE 3.4.x:
 Changes in behaviour not resulting in compilation errors
 --------------------------------------------------------
 
+- wxDataViewCtrl columns created without specifying their width, or using
+  wxCOL_WIDTH_DEFAULT, now have fixed width in wxGTK too, as in the other ports,
+  instead of being sized to fit their contents. Use wxCOL_WIDTH_AUTOSIZE
+  explicitly if you need the latter.
+
 
 3.9.0: (released 2027-??-??)
 ----------------------------

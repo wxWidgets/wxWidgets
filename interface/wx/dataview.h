@@ -2823,9 +2823,11 @@ public:
         @param model_column
             The index of the model's column which is associated with this object.
         @param width
-            The width of the column.
-            The @c wxDVC_DEFAULT_WIDTH value is the fixed default value.
-            You can also use @c wxCOL_WIDTH_DEFAULT or @c wxCOL_WIDTH_AUTOSIZE.
+            The width of the column in pixels or one of the special values:
+            ::wxCOL_WIDTH_DEFAULT for a fixed default width, which depends only
+            on the DPI, or ::wxCOL_WIDTH_AUTOSIZE to fit the column contents.
+            Note that using the latter can be slow for the controls with many
+            items, especially in wxGTK.
         @param align
             The alignment of the column title.
         @param flags
@@ -2848,9 +2850,11 @@ public:
         @param model_column
             The index of the model's column which is associated with this object.
         @param width
-            The width of the column.
-            The @c wxDVC_DEFAULT_WIDTH value is the fixed default value.
-            You can also use @c wxCOL_WIDTH_DEFAULT or @c wxCOL_WIDTH_AUTOSIZE.
+            The width of the column in pixels or one of the special values:
+            ::wxCOL_WIDTH_DEFAULT for a fixed default width, which depends only
+            on the DPI, or ::wxCOL_WIDTH_AUTOSIZE to fit the column contents.
+            Note that using the latter can be slow for the controls with many
+            items, especially in wxGTK.
         @param align
             The alignment of the column title.
         @param flags

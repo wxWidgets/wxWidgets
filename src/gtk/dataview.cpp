@@ -3369,6 +3369,11 @@ void wxDataViewColumn::SetOwner( wxDataViewCtrl *owner )
     GtkTreeViewColumn *column = GTK_TREE_VIEW_COLUMN(m_column);
 
     gtk_tree_view_column_set_title( column, GetTitle().utf8_str() );
+
+    // Default width depends on the DPI of the control, which wasn't known yet
+    // when the column was created, so update it now.
+    if ( m_hasDefaultWidth )
+        SetWidth( wxCOL_WIDTH_DEFAULT );
 }
 
 void wxDataViewColumn::SetTitle( const wxString &title )
@@ -3544,17 +3549,48 @@ int wxDataViewColumn::GetWidth() const
 
 void wxDataViewColumn::SetWidth( int width )
 {
-    // Notice that we don't have anything to do for wxCOL_WIDTH_DEFAULT and
-    // wxCOL_WIDTH_AUTOSIZE as the native control tries to use the appropriate
-    // width by default anyhow, don't use GTK_TREE_VIEW_COLUMN_AUTOSIZE to
-    // force it because, as mentioned in GTK+ documentation, it's completely
-    // inappropriate for controls with a lot of items (because it's O(N)) and
-    // it would also prevent the user from resizing the column manually which
-    // we want to allow for resizeable columns.
-    if ( width >= 0 )
+    GtkTreeViewColumn* const column = GTK_TREE_VIEW_COLUMN(m_column);
+
+    m_hasDefaultWidth = width == wxCOL_WIDTH_DEFAULT;
+
+    switch ( width )
     {
-        gtk_tree_view_column_set_sizing( GTK_TREE_VIEW_COLUMN(m_column), GTK_TREE_VIEW_COLUMN_FIXED );
-        gtk_tree_view_column_set_fixed_width( GTK_TREE_VIEW_COLUMN(m_column), width );
+        case wxCOL_WIDTH_AUTOSIZE:
+            // All columns must have fixed width in fixed height mode, so turn
+            // it off if we're already part of the control, otherwise this will
+            // be done when the column is added to it.
+            if ( wxDataViewCtrl* const owner = GetOwner() )
+            {
+                gtk_tree_view_set_fixed_height_mode
+                (
+                    GTK_TREE_VIEW(owner->GtkGetTreeView()),
+                    FALSE
+                );
+            }
+
+            // Don't use GTK_TREE_VIEW_COLUMN_AUTOSIZE here because, as
+            // mentioned in GTK+ documentation, it's completely inappropriate
+            // for controls with a lot of items (because it's O(N)) and it would
+            // also prevent the user from resizing the column manually which we
+            // want to allow for resizeable columns.
+            gtk_tree_view_column_set_sizing(column, GTK_TREE_VIEW_COLUMN_GROW_ONLY);
+
+            // In GTK 3 the previously set fixed width, if any, would still be
+            // used if we didn't reset it.
+#ifdef __WXGTK3__
+            gtk_tree_view_column_set_fixed_width(column, -1);
+#endif
+            break;
+
+        case wxCOL_WIDTH_DEFAULT:
+            // Use the same width as in the other ports.
+            width = wxWindow::FromDIP(80, GetOwner());
+            wxFALLTHROUGH;
+
+        default:
+            gtk_tree_view_column_set_sizing(column, GTK_TREE_VIEW_COLUMN_FIXED);
+            gtk_tree_view_column_set_fixed_width(column, width);
+            break;
     }
 }
 

@@ -91,6 +91,9 @@ private:
     void OnInternalIdle();
     bool    m_isConnected;
 
+    // true if the width was set to wxCOL_WIDTH_DEFAULT
+    bool    m_hasDefaultWidth = false;
+
     void Init(wxAlignment align, int flags, int width);
 };
 

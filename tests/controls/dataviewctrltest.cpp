@@ -21,9 +21,7 @@
 #include "wx/dataview.h"
 #include "wx/uiaction.h"
 
-#ifdef __WXGTK__
-    #include "waitfor.h"
-#endif // __WXGTK__
+#include "waitfor.h"
 
 #include "testableframe.h"
 #include "asserthelper.h"
@@ -916,6 +914,61 @@ TEST_CASE("wxDVC::ColumnWidthOnDPIChange", "[wxDataViewCtrl][column]")
 }
 
 #endif // generic version using physical pixels
+
+TEST_CASE("wxDVC::SpecialColumnWidth", "[wxDataViewCtrl][column]")
+{
+    auto dvc = make_unique<wxDataViewListCtrl>(wxTheApp->GetTopWindow(),
+                                               wxID_ANY);
+
+    const auto colDefault =
+        dvc->AppendTextColumn("D", wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_DEFAULT);
+    const auto colAuto =
+        dvc->AppendTextColumn("A", wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_AUTOSIZE);
+
+    // Add another column because the last one is extended to fill all the
+    // available space.
+    dvc->AppendTextColumn("Last");
+
+    const wxString text("Some text which is too long for the default width");
+    wxVector<wxVariant> data;
+    data.push_back(text);
+    data.push_back(text);
+    data.push_back(wxString());
+    dvc->AppendItem(data);
+
+    dvc->SetSize(1200, 200);
+    dvc->Layout();
+    dvc->Refresh();
+    dvc->Update();
+
+    const int widthDefault = dvc->FromDIP(80);
+
+    const auto hasDefaultWidth = [=]()
+    {
+        return colDefault->GetWidth() == widthDefault;
+    };
+
+    // Use WaitFor() because the native GTK control only updates the widths when
+    // it's laid out.
+    CHECK( WaitFor("default width", hasDefaultWidth) );
+    CHECK( WaitFor("auto width", [=]() {
+        return colAuto->GetWidth() > widthDefault;
+    }) );
+
+    // Check that it's possible to switch between the different kinds of widths.
+    colDefault->SetWidth(wxCOL_WIDTH_AUTOSIZE);
+    CHECK( WaitFor("switching to auto width", [=]() {
+        return colDefault->GetWidth() > widthDefault;
+    }) );
+
+    colDefault->SetWidth(40);
+    CHECK( WaitFor("switching to explicit width", [=]() {
+        return colDefault->GetWidth() == 40;
+    }) );
+
+    colDefault->SetWidth(wxCOL_WIDTH_DEFAULT);
+    CHECK( WaitFor("switching to default width", hasDefaultWidth) );
+}
 
 #if wxUSE_UIACTIONSIMULATOR
 

@@ -3082,7 +3082,14 @@ bool wxDataViewTreeCtrl::Create( wxWindow *parent, wxWindowID id,
         wxString(),                 // no label (header is not shown anyhow)
         0,                          // the only model column
         wxDATAVIEW_CELL_EDITABLE,
-        -1,                         // default width
+#if defined(__WXGTK__) && !defined(wxHAS_GENERIC_DATAVIEWCTRL)
+        // Make the column as wide as its longest item, even if it's wider than
+        // the control itself: this makes the control horizontally scrollable,
+        // while long items would be just truncated with a fixed width column.
+        wxCOL_WIDTH_AUTOSIZE,
+#else
+        wxCOL_WIDTH_DEFAULT,
+#endif
         wxALIGN_NOT,                //  and alignment
         0                           // not resizable
     );
