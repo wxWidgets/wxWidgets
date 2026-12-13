@@ -410,13 +410,13 @@ WXSCINTILLA_CXXFLAGS = $(__wxscintilla_glib_define_p) $(__wx) \
 	-DNDEBUG -I$(top_srcdir)/src/stc/scintilla/include \
 	-I$(top_srcdir)/src/stc/scintilla/src $(__wxscintilla_osx_include_dir_p) \
 	$(__wxscintilla_platform_define_p) $(wxscintilla_deprecated_flags) \
-	$(WX_CXXFLAGS) $(____SHARED) $(wxscintilla_osx_arc_flags) \
-	-Wno-unused-parameter $(CPPFLAGS) $(CXXFLAGS)
+	$(WX_CXXFLAGS) $(____SHARED) -Wno-unused-parameter $(CPPFLAGS) $(CXXFLAGS)
 WXSCINTILLA_OBJCXXFLAGS = $(__wxscintilla_glib_define_p) $(__wx) \
 	-D__WX$(TOOLKIT)__ $(__WXUNIV_DEFINE_p) $(__DEBUG_DEFINE_p) $(WX_CPPFLAGS) \
 	-DNDEBUG -I$(top_srcdir)/src/stc/scintilla/include \
 	-I$(top_srcdir)/src/stc/scintilla/src $(__wxscintilla_osx_include_dir_p) \
-	$(__wxscintilla_platform_define_p) $(____SHARED) $(CPPFLAGS) $(OBJCXXFLAGS)
+	$(__wxscintilla_platform_define_p) -fobjc-arc $(____SHARED) $(CPPFLAGS) \
+	$(OBJCXXFLAGS)
 WXSCINTILLA_OBJECTS =  \
 	wxscintilla_AutoComplete.o \
 	wxscintilla_AutoComplete.o \
@@ -1281,8 +1281,7 @@ MONODLL_CXXFLAGS = $(__monodll_PCH_INC) $(__INC_TIFF_BUILD_p) $(__INC_TIFF_p) \
 	-I$(top_srcdir)/src/stc/scintilla/src \
 	$(__webview_additional_include_wrl_p) $(__webview_additional_include_p) \
 	-DwxUSE_BASE=1 -DWXMAKINGDLL $(PIC_FLAG) $(WX_CXXFLAGS) \
-	$(wxscintilla_osx_arc_flags) $(webview_edge_pragma_warning) $(CPPFLAGS) \
-	$(CXXFLAGS)
+	$(webview_edge_pragma_warning) $(CPPFLAGS) $(CXXFLAGS)
 MONODLL_OBJCXXFLAGS = $(__monodll_PCH_INC) $(__INC_TIFF_BUILD_p) \
 	$(__INC_TIFF_p) $(__INC_JPEG_p) $(__INC_PNG_p) $(__INC_WEBP_p) \
 	$(__INC_LUNASVG_p) $(__INC_ZLIB_p) $(__INC_REGEX_p) $(__INC_EXPAT_p) \
@@ -1440,8 +1439,8 @@ MONOLIB_CXXFLAGS = $(__monolib_PCH_INC) $(__INC_TIFF_BUILD_p) $(__INC_TIFF_p) \
 	-I$(top_srcdir)/src/stc/scintilla/include \
 	-I$(top_srcdir)/src/stc/scintilla/src \
 	$(__webview_additional_include_wrl_p) $(__webview_additional_include_p) \
-	-DwxUSE_BASE=1 $(WX_CXXFLAGS) $(wxscintilla_osx_arc_flags) \
-	$(webview_edge_pragma_warning) $(CPPFLAGS) $(CXXFLAGS)
+	-DwxUSE_BASE=1 $(WX_CXXFLAGS) $(webview_edge_pragma_warning) $(CPPFLAGS) \
+	$(CXXFLAGS)
 MONOLIB_OBJCXXFLAGS = $(__monolib_PCH_INC) $(__INC_TIFF_BUILD_p) \
 	$(__INC_TIFF_p) $(__INC_JPEG_p) $(__INC_PNG_p) $(__INC_WEBP_p) \
 	$(__INC_LUNASVG_p) $(__INC_ZLIB_p) $(__INC_REGEX_p) $(__INC_EXPAT_p) \
@@ -2447,8 +2446,7 @@ STCDLL_CXXFLAGS = $(__stcdll_PCH_INC) $(__INC_TIFF_BUILD_p) $(__INC_TIFF_p) \
 	-I$(top_srcdir)/src/stc/lexilla/include \
 	-I$(top_srcdir)/src/stc/scintilla/include \
 	-I$(top_srcdir)/src/stc/scintilla/src -DWXUSINGDLL -DWXMAKINGDLL_STC \
-	$(PIC_FLAG) $(WX_CXXFLAGS) $(wxscintilla_osx_arc_flags) $(CPPFLAGS) \
-	$(CXXFLAGS)
+	$(PIC_FLAG) $(WX_CXXFLAGS) $(CPPFLAGS) $(CXXFLAGS)
 STCDLL_OBJCXXFLAGS = $(__stcdll_PCH_INC) $(__INC_TIFF_BUILD_p) $(__INC_TIFF_p) \
 	$(__INC_JPEG_p) $(__INC_PNG_p) $(__INC_WEBP_p) $(__INC_LUNASVG_p) \
 	$(__INC_ZLIB_p) $(__INC_REGEX_p) $(__INC_EXPAT_p) $(WX_CPPFLAGS) \
@@ -2482,8 +2480,8 @@ STCLIB_CXXFLAGS = $(__stclib_PCH_INC) $(__INC_TIFF_BUILD_p) $(__INC_TIFF_p) \
 	-I$(top_srcdir)/src/stc/lexilla/lexlib \
 	-I$(top_srcdir)/src/stc/lexilla/include \
 	-I$(top_srcdir)/src/stc/scintilla/include \
-	-I$(top_srcdir)/src/stc/scintilla/src $(WX_CXXFLAGS) \
-	$(wxscintilla_osx_arc_flags) $(CPPFLAGS) $(CXXFLAGS)
+	-I$(top_srcdir)/src/stc/scintilla/src $(WX_CXXFLAGS) $(CPPFLAGS) \
+	$(CXXFLAGS)
 STCLIB_OBJCXXFLAGS = $(__stclib_PCH_INC) $(__INC_TIFF_BUILD_p) $(__INC_TIFF_p) \
 	$(__INC_JPEG_p) $(__INC_PNG_p) $(__INC_WEBP_p) $(__INC_LUNASVG_p) \
 	$(__INC_ZLIB_p) $(__INC_REGEX_p) $(__INC_EXPAT_p) $(WX_CPPFLAGS) \
@@ -2633,7 +2631,6 @@ COND_wxUSE_EXPAT_builtin___wxexpat___depname = \
 @COND_SHARED_0_wxUSE_EXPAT_builtin@	= install_wxexpat
 @COND_SHARED_0_wxUSE_EXPAT_builtin@__uninstall_wxexpat___depname \
 @COND_SHARED_0_wxUSE_EXPAT_builtin@	= uninstall_wxexpat
-@COND_TOOLKIT_OSX_COCOA@wxscintilla_osx_arc_flags = -fobjc-arc
 @COND_TOOLKIT_GTK@wxscintilla_deprecated_flags = \
 @COND_TOOLKIT_GTK@	-Wno-deprecated-declarations
 @COND_TOOLKIT_OSX_COCOA@wxscintilla_deprecated_flags \

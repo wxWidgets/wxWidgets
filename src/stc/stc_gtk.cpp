@@ -18,7 +18,12 @@
     #include "wx/module.h"
 #endif // WX_PRECOMP
 
+wxGCC_WARNING_SUPPRESS(deprecated-declarations)
 #include <gtk/gtk.h>
+wxGCC_WARNING_RESTORE(deprecated-declarations)
+#ifndef GDK_BUTTON_SECONDARY
+#define GDK_BUTTON_SECONDARY 3
+#endif
 
 #include "Scintilla.h"
 #include "ScintillaWidget.h"

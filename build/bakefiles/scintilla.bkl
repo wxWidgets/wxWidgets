@@ -32,9 +32,6 @@
     <set var="wxscintilla_osx_include_dir">
         <if cond="TOOLKIT=='OSX_COCOA'">$(TOP_SRCDIR)src/stc/scintilla/cocoa</if>
     </set>
-    <set var="wxscintilla_osx_arc_flags">
-        <if cond="TOOLKIT=='OSX_COCOA'">-fobjc-arc</if>
-    </set>
     <set var="wxscintilla_platform_define">
         <if cond="TOOLKIT=='GTK'">GTK</if>
     </set>
@@ -43,7 +40,6 @@
         <include>$(TOP_SRCDIR)src/stc/scintilla/include</include>
         <include>$(TOP_SRCDIR)src/stc/scintilla/src</include>
         <include>$(wxscintilla_osx_include_dir)</include>
-        <cxxflags>$(wxscintilla_osx_arc_flags)</cxxflags>
         <define>$(wxscintilla_platform_define)</define>
     </template>
 
@@ -138,6 +134,7 @@
             <include>$(TOP_SRCDIR)include</include>
         </if>
         <cxxflags>$(wxscintilla_deprecated_flags)</cxxflags>
+        <objcxxflags>-fobjc-arc</objcxxflags>
         <define>$(wxscintilla_glib_define)</define>
         <define>$(wxscintilla_usingdll)</define>
         <define>__WX$(TOOLKIT)__</define>
