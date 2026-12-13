@@ -497,6 +497,8 @@ public:
         time zone. For example, in the CET time zone the DST started on
         2013-03-31T02:00:00 in 2013 and so setting the object to 2:30 at this
         date actually sets the hour to 3, and not 2.
+
+        Use InUTC() to create objects from the date and time in UTC.
     */
     wxDateTime& Set(wxDateTime_t day, Month month,
                     int year = Inv_Year, wxDateTime_t hour = 0,
@@ -1000,9 +1002,44 @@ public:
         be useful to use a space as separator if a more human-readable combined
         date-time representation is needed.
 
+        The returned string uses local time but doesn't indicate it, use
+        FormatISOWithTZ() to include the time zone in the result.
+
         @see FormatISODate(), FormatISOTime(), ParseISOCombined()
     */
     wxString FormatISOCombined(char sep = 'T') const;
+
+    /**
+        Returns the combined date-time representation, including the time zone,
+        in the ISO 8601 format.
+
+        The date and time in the returned string are in the given time zone and
+        are followed by either @c "Z", if its offset from UTC is 0, or this
+        offset in @c "+HH:MM" or @c "-HH:MM" format. For the local time zone,
+        the offset takes DST into account if it's in effect at this date.
+
+        For example:
+        @code
+        const wxDateTime
+            dt = wxDateTime::InUTC(15, wxDateTime::Jul, 2026, 12, 30);
+
+        // Returns "2026-07-15T12:30:00Z".
+        dt.FormatISOWithTZ(wxDateTime::UTC);
+
+        // Returns "2026-07-15T14:30:00+02:00" if local time zone is CET.
+        dt.FormatISOWithTZ(wxDateTime::Local);
+        @endcode
+
+        The returned string can be parsed using ParseISOCombined().
+
+        @param tz
+            The time zone to use, can be wxDateTime::Local.
+        @param sep
+            The separator between the date and time, see FormatISOCombined().
+
+        @since 3.9.0
+    */
+    wxString FormatISOWithTZ(const TimeZone& tz, char sep = 'T') const;
 
     /**
         This function returns the date representation in the ISO 8601 format
@@ -1123,8 +1160,16 @@ public:
         the date and time parts must be equal to @a sep for the function to
         succeed.
 
+        Since wxWidgets 3.9.0, the time may be immediately followed by the time
+        zone in one of the formats defined by ISO 8601, i.e. either @c "Z" for
+        UTC or the offset from UTC as @c "+HH:MM", @c "+HHMM" or @c "+HH" (or
+        the same with a minus sign). If the time zone is not specified, the
+        date and time are supposed to be in the local time zone.
+
         @return @true if the entire string was parsed successfully, @false
                  otherwise.
+
+        @see FormatISOCombined(), FormatISOWithTZ()
     */
     bool ParseISOCombined(const wxString& date, char sep = 'T');
 
@@ -1371,9 +1416,13 @@ public:
         for more information about time zones. Normally, these functions should
         be rarely used.
 
-        Note that all functions in this section always use the current offset
-        for the specified time zone and don't take into account its possibly
-        different historical value at the given date.
+        Note that wxDateTime::TimeZone objects, other than wxDateTime::Local,
+        just represent a fixed offset from UTC and so don't take into account
+        DST or any historical changes to the offset of the corresponding time
+        zone. For the local time zone, the offset at the given date is used if
+        the standard library provides it, but the current standard time offset
+        is used for the dates not supported by it, notably all dates before
+        1970-01-01.
 
         Related functions in other groups: GetBeginDST(), GetEndDST()
     */
@@ -1385,6 +1434,10 @@ public:
         If @a noDST is @true, no DST adjustments will be made.
 
         If @a tz parameter is wxDateTime::Local, no adjustment is performed.
+
+        Note that this function can't be used to create objects corresponding
+        to the times that don't exist in the local time zone due to DST, please
+        use InUTC() if you need to do this.
 
         @return The date adjusted by the different between the given and the
         local time zones.
@@ -1408,11 +1461,15 @@ public:
         zone.
 
         If @a noDST is @true, no DST adjustments will be made.
+
+        @see ToTimezone()
     */
     wxDateTime& MakeTimezone(const TimeZone& tz, bool noDST = false);
 
     /**
         This is the same as calling MakeTimezone() with the argument @c GMT0.
+
+        @see ToTimezone()
     */
     wxDateTime& MakeUTC(bool noDST = false);
 
@@ -1423,7 +1480,19 @@ public:
 
         If @a tz parameter is wxDateTime::Local, no adjustment is performed.
 
-        @return The date adjusted by the different between the local and the
+        Note that the returned object still uses the local time zone, i.e. it
+        represents the moment at which the local time is the same as the time
+        in the given time zone at the moment represented by this object. If
+        there is no such moment because this local time is skipped when DST
+        starts, the returned time is moved forward, as in Set(). For example,
+        in the CET time zone, converting 4:30 at 2026-03-29, i.e. 2:30 UTC, to
+        UTC returns 3:30, as 2:30 doesn't exist in this time zone on that day.
+
+        Because of this, prefer passing the time zone to GetTm() or Format()
+        if you only need to get the date components or the string in another
+        time zone, as this always works correctly.
+
+        @return The date adjusted by the difference between the local and the
         given time zones.
     */
     wxDateTime ToTimezone(const TimeZone& tz, bool noDST = false) const;
@@ -1708,6 +1777,58 @@ public:
         @see Now(), wxGetUTCTimeMillis()
     */
     static wxDateTime UNow();
+
+    /**
+        Returns the object corresponding to the given date and time in UTC.
+
+        This function should be used instead of constructing the object from
+        the same values and then calling FromUTC() on it, as that doesn't work
+        for the times that don't exist in the local time zone because they are
+        skipped when DST starts. For example, 2:30 UTC at 2026-03-29 can't be
+        created in this way if the local time zone is CET as the time skips
+        from 1:59 to 3:00 in this zone on that day.
+
+        It can also be used for creating objects corresponding to the given
+        time in any other time zone by subtracting its offset from UTC:
+        @code
+        // Create the object corresponding to 2:30 in UTC+5 time zone.
+        const wxDateTime::TimeZone tz(wxDateTime::GMT5);
+        const wxDateTime
+            dt = wxDateTime::InUTC(29, wxDateTime::Mar, 2026, 2, 30)
+                    - wxTimeSpan::Seconds(tz.GetOffset());
+        @endcode
+
+        Note that FromTimezone() and ToTimezone() can't be used for this
+        because they suppose that the object was created using local time, as
+        is the case when it's created in any way other than using this function.
+
+        If the parameters are invalid, e.g. @a month is February and @a day is
+        30, an assertion failure is triggered and an invalid object is
+        returned.
+
+        To perform the conversion in the other direction, use GetTm() with
+        wxDateTime::UTC argument.
+
+        @param day
+            Day of the month, starting from 1.
+        @param month
+            The month, must be valid.
+        @param year
+            The year, must be specified, unlike in the constructor.
+        @param hour
+            The hour, from 0 to 23.
+        @param minute
+            The minute, from 0 to 59.
+        @param second
+            The second, from 0 to 60 (to allow for leap seconds).
+        @param millisec
+            The millisecond, from 0 to 999.
+
+        @since 3.9.0
+    */
+    static wxDateTime InUTC(wxDateTime_t day, Month month, int year,
+                            wxDateTime_t hour = 0, wxDateTime_t minute = 0,
+                            wxDateTime_t second = 0, wxDateTime_t millisec = 0);
 };
 
 /**

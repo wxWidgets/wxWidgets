@@ -234,6 +234,21 @@ wxDateTime::wxDateTime_t GetNumOfDaysInMonth(int year, wxDateTime::Month month)
     return daysInMonth[wxDateTime::IsLeapYear(year)][month];
 }
 
+// check that all date and time components are valid
+static bool AreValidComponents(wxDateTime::wxDateTime_t day,
+                               wxDateTime::Month month,
+                               int year,
+                               wxDateTime::wxDateTime_t hour,
+                               wxDateTime::wxDateTime_t minute,
+                               wxDateTime::wxDateTime_t second,
+                               wxDateTime::wxDateTime_t millisec)
+{
+    if ( hour >= 24 || second >= 61 || minute >= 60 || millisec >= 1000 )
+        return false;
+
+    return day != 0 && day <= wxDateTime::GetNumberOfDays(month, year);
+}
+
 // return the integral part of the JDN for the midnight of the given date (to
 // get the real JDN you need to add 0.5, this is, in fact, JDN of the
 // noon of the previous day)
@@ -354,11 +369,14 @@ static int GetDSTOffset(wxLongLong t)
     switch ( wxDateTime::GetCountry() )
     {
         case wxDateTime::UK:
-            // We don't need to check for the end value in 1971 as this is
-            // inside the standard range, so check just for beginning of the
-            // permanent BST period in UK, see IsDST().
-            if ( t < 0 &&
-                    t >= wxDateTime(27, wxDateTime::Oct, 1968).GetValue() )
+            // UK was permanently on BST when the Epoch started, see IsDST(),
+            // so the first hour of 1970-01-01 is before it there. All earlier
+            // dates are created without using DST, so don't use it for them.
+            //
+            // Also check the offset because Ireland is detected as UK too, but
+            // uses UTC+1 as its standard time and so doesn't need this.
+            if ( t < 0 && t >= -wxDateTime::DST_OFFSET*1000L &&
+                    wxGetTimeZone() == 0 )
                 isDST = true;
             break;
 
@@ -1163,19 +1181,33 @@ wxDateTime& wxDateTime::Set(const struct tm& tm)
     struct tm tm2(tm);
     time_t timet = mktime(&tm2);
 
+    // The beginning of 1970-01-01 is before the Epoch in the time zones to the
+    // east of UTC and mktime() may either fail for it or return a negative
+    // value computed using the offset of the local time zone at that time. But
+    // GetTm() uses the current offset for all dates before the Epoch, so we
+    // need to use it here too, instead of the value returned by mktime().
+    if ( timet < 0 &&
+            tm.tm_year == 70 && tm.tm_mon == 0 && tm.tm_mday == 1 )
+    {
+        const long secs = wxGetTimeZone() +
+                          tm.tm_hour * MIN_PER_HOUR * SEC_PER_MIN +
+                          tm.tm_min * SEC_PER_MIN +
+                          tm.tm_sec;
+
+        // If this time is not before the Epoch when using the current offset,
+        // we can only use it if we don't have anything better.
+        if ( secs < 0 || timet == (time_t)-1 )
+        {
+            // Don't use Set(time_t) as -1 is a valid value here.
+            m_time = secs;
+            m_time *= TIME_T_FACTOR;
+
+            return *this;
+        }
+    }
+
     if ( timet == (time_t)-1 )
     {
-        // mktime() rather unintuitively fails for Jan 1, 1970 if the hour is
-        // less than timezone - try to make it work for this case
-        if ( tm2.tm_year == 70 && tm2.tm_mon == 0 && tm2.tm_mday == 1 )
-        {
-            return Set((time_t)(
-                       wxGetTimeZone() +
-                       tm2.tm_hour * MIN_PER_HOUR * SEC_PER_MIN +
-                       tm2.tm_min * SEC_PER_MIN +
-                       tm2.tm_sec));
-        }
-
         wxFAIL_MSG( wxT("mktime() failed") );
 
         *this = wxInvalidDateTime;
@@ -1279,12 +1311,9 @@ bool wxDateTime::SetIfValid(wxDateTime_t day,
                             wxDateTime_t second,
                             wxDateTime_t millisec)
 {
-    if ( hour >= 24 || second >= 61 || minute >= 60 || millisec >= 1000 )
-        return false;
-
     ReplaceDefaultYearMonthWithCurrent(&year, &month);
 
-    if ( day == 0 || day > GetNumberOfDays(month, year) )
+    if ( !AreValidComponents(day, month, year, hour, minute, second, millisec) )
         return false;
 
     // Check if we can use the standard library implementation: this only works
@@ -1326,19 +1355,65 @@ bool wxDateTime::SetIfValid(wxDateTime_t day,
     }
     else
     {
-        // do time calculations ourselves: we want to calculate the number of
-        // milliseconds between the given date and the epoch
+        if ( !SetUTCIfValid(day, month, year, hour, minute, second, millisec) )
+            return false;
 
-        // get the JDN for the midnight of this day
-        m_time = GetTruncatedJDN(day, month, year);
-        m_time -= EPOCH_JDN;
-        m_time *= SECONDS_PER_DAY * TIME_T_FACTOR;
-
-        // JDN corresponds to GMT, we take localtime
-        Add(wxTimeSpan(hour, minute, second + wxGetTimeZone(), millisec));
+        // the components are in local time and not in UTC
+        Add(wxTimeSpan::Seconds(wxGetTimeZone()));
     }
 
     return true;
+}
+
+bool wxDateTime::SetUTCIfValid(wxDateTime_t day,
+                               Month        month,
+                               int          year,
+                               wxDateTime_t hour,
+                               wxDateTime_t minute,
+                               wxDateTime_t second,
+                               wxDateTime_t millisec)
+{
+    if ( !AreValidComponents(day, month, year, hour, minute, second, millisec) )
+        return false;
+
+    // we want to calculate the number of milliseconds between the given date
+    // and the epoch
+
+    // get the JDN for the midnight of this day
+    m_time = GetTruncatedJDN(day, month, year);
+    m_time -= EPOCH_JDN;
+    m_time *= SECONDS_PER_DAY * TIME_T_FACTOR;
+
+    Add(wxTimeSpan(hour, minute, second, millisec));
+
+    return true;
+}
+
+/* static */
+wxDateTime wxDateTime::InUTC(wxDateTime_t day,
+                             Month        month,
+                             int          year,
+                             wxDateTime_t hour,
+                             wxDateTime_t minute,
+                             wxDateTime_t second,
+                             wxDateTime_t millisec)
+{
+    wxDateTime dt;
+    if ( !dt.SetUTCIfValid(day, month, year, hour, minute, second, millisec) )
+    {
+        wxFAIL_MSG
+        (
+            wxString::Format
+            (
+                "Invalid date %04d-%02d-%02d %02d:%02d:%02d:%03d "
+                "in wxDateTime::InUTC()",
+                year, month + 1, day, hour, minute, second, millisec
+            )
+        );
+        return wxInvalidDateTime;
+    }
+
+    return dt;
 }
 
 wxDateTime& wxDateTime::Set(double jdn)
@@ -1462,6 +1537,42 @@ unsigned long wxDateTime::GetAsDOS() const
 // ----------------------------------------------------------------------------
 // time_t <-> broken down time conversions
 // ----------------------------------------------------------------------------
+
+// Return the offset of the local time from UTC, in seconds, at the given
+// moment, i.e. including the DST offset if DST is in effect at that moment.
+long wxGetLocalUTCOffset(const wxDateTime& dt)
+{
+    const time_t t = dt.GetTicks();
+    if ( t != (time_t)-1 )
+    {
+        struct tm tmLocal;
+        if ( wxLocaltime_r(&t, &tmLocal) )
+        {
+#ifdef WX_GMTOFF_IN_TM
+            return tmLocal.tm_gmtoff;
+#else // !WX_GMTOFF_IN_TM
+            struct tm tmUTC;
+            if ( wxGmtime_r(&t, &tmUTC) )
+            {
+                // The local date can differ from UTC one by at most one day.
+                int days;
+                if ( tmLocal.tm_year != tmUTC.tm_year )
+                    days = tmLocal.tm_year > tmUTC.tm_year ? 1 : -1;
+                else
+                    days = tmLocal.tm_yday - tmUTC.tm_yday;
+
+                return ((days*24L + tmLocal.tm_hour - tmUTC.tm_hour)*MIN_PER_HOUR
+                            + tmLocal.tm_min - tmUTC.tm_min)*SEC_PER_MIN
+                            + tmLocal.tm_sec - tmUTC.tm_sec;
+            }
+#endif // WX_GMTOFF_IN_TM/!WX_GMTOFF_IN_TM
+        }
+    }
+
+    // For the dates outside of the range supported by the standard library we
+    // must use the same offset as GetTm(), which doesn't use DST for them.
+    return -wxGetTimeZone() + GetDSTOffset(dt.GetValue());
+}
 
 const tm* wxTryGetTm(tm& tmstruct, time_t t, const wxDateTime::TimeZone& tz)
 {
@@ -2147,31 +2258,53 @@ int wxDateTime::IsDST(wxDateTime::Country country) const
 
 wxDateTime& wxDateTime::MakeTimezone(const TimeZone& tz, bool noDST)
 {
-    long secDiff = wxGetTimeZone() + tz.GetOffset();
+    if ( tz.IsLocal() )
+        return *this;
 
-    // We are converting from the local time to some other time zone, but local
-    // time zone does not include the DST offset (as it varies depending on the
-    // date), so we have to handle DST manually, unless a special flag
-    // inhibiting this was specified.
-    if ( !noDST && (IsDST() == 1) && !tz.IsLocal() )
+    const long offset = tz.GetOffset();
+
+    // Ignoring DST is simple as the local time offset is the same for all
+    // dates then.
+    if ( noDST )
+        return Add(wxTimeSpan::Seconds(wxGetTimeZone() + offset));
+
+    // We need to find the moment at which the local time is the same as the
+    // time in the given time zone now, so we need to use the local time offset
+    // at the moment of the result and not now: try using the current offset
+    // first and correct the result if it turns out to be different, which may
+    // happen if there is a DST transition between the two moments.
+    const long localOffsetNow = wxGetLocalUTCOffset(*this);
+
+    wxDateTime dt = *this + wxTimeSpan::Seconds(offset - localOffsetNow);
+    const long localOffset = wxGetLocalUTCOffset(dt);
+    if ( localOffset != localOffsetNow )
     {
-        secDiff -= DST_OFFSET;
+        const wxDateTime
+            dt2 = *this + wxTimeSpan::Seconds(offset - localOffset);
+
+        // If the offset is still different, there is no such local time at all
+        // because it is skipped by the DST transition: always use the later of
+        // the two possible moments in this case, for consistency.
+        if ( dt2 > dt || wxGetLocalUTCOffset(dt2) == localOffset )
+            dt = dt2;
     }
 
-    return Add(wxTimeSpan::Seconds(secDiff));
+    *this = dt;
+
+    return *this;
 }
 
 wxDateTime& wxDateTime::MakeFromTimezone(const TimeZone& tz, bool noDST)
 {
-    long secDiff = wxGetTimeZone() + tz.GetOffset();
+    if ( tz.IsLocal() )
+        return *this;
 
-    // See comment in MakeTimezone() above, the logic here is exactly the same.
-    if ( !noDST && (IsDST() == 1) && !tz.IsLocal() )
-    {
-        secDiff -= DST_OFFSET;
-    }
+    // Unlike in MakeTimezone(), the local time corresponds to the current
+    // moment, so just use the offset at it.
+    const long localOffset = noDST ? -wxGetTimeZone()
+                                   : wxGetLocalUTCOffset(*this);
 
-    return Subtract(wxTimeSpan::Seconds(secDiff));
+    return Subtract(wxTimeSpan::Seconds(tz.GetOffset() - localOffset));
 }
 
 void wxDateTime::UseEffectiveWeekDayFlags(WeekFlags &flags) const

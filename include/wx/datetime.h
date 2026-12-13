@@ -285,9 +285,10 @@ public:
         Sunday_First     // week starts with a Sunday
     };
 
-    // Currently we assume that DST is always shifted by 1 hour, this seems to
-    // be always true in practice. If this ever needs to change, search for all
-    // places using DST_OFFSET and update them.
+    // DST is usually shifted by 1 hour, but not always, so this constant is
+    // only used when the real DST offset can't be determined because the date
+    // is outside of the range supported by the standard library and is also
+    // kept for compatibility. Avoid using it in your own code.
     enum
     {
         DST_OFFSET = 3600
@@ -483,6 +484,17 @@ public:
         // return the wxDateTime object for the current time with millisecond
         // precision (if available on this platform)
     static wxDateTime UNow();
+
+        // return the wxDateTime object corresponding to the given date and
+        // time in UTC: unlike wxDateTime(...).FromUTC(), this works for all
+        // dates, including those that don't exist in the local time zone
+    static wxDateTime InUTC(wxDateTime_t day,
+                            Month        month,
+                            int          year,
+                            wxDateTime_t hour = 0,
+                            wxDateTime_t minute = 0,
+                            wxDateTime_t second = 0,
+                            wxDateTime_t millisec = 0);
 
         // return the wxDateTime object for today midnight: i.e. as Now() but
         // with time set to 0
@@ -1020,11 +1032,20 @@ public:
         return ParseFormat(time, wxS("%H:%M:%S"), &end) && end == time.end();
     }
 
+        // the time zone may be optionally specified at the end of the string
     bool ParseISOCombined(const wxString& datetime, char sep = 'T')
     {
         wxString::const_iterator end;
         const wxString fmt = wxS("%Y-%m-%d") + wxString(sep) + wxS("%H:%M:%S");
-        return ParseFormat(datetime, fmt, &end) && end == datetime.end();
+        if ( !ParseFormat(datetime, fmt, &end) )
+            return false;
+
+        if ( end == datetime.end() )
+            return true;
+
+        // the only thing that can follow the time is the time zone
+        return ParseFormat(datetime, fmt + wxS("%z"), &end) &&
+                end == datetime.end();
     }
 
         // parse a string containing the date/time in "free" format, this
@@ -1063,6 +1084,9 @@ public:
         // can also be useful to set it to ' '
     wxString FormatISOCombined(char sep = 'T') const
         { return FormatISODate() + sep + FormatISOTime(); }
+        // same as above but return the date and time in the given time zone
+        // and append this time zone, as "Z" or "+HH:MM", to the result
+    wxString FormatISOWithTZ(const TimeZone& tz, char sep = 'T') const;
 
 
     // backwards compatible versions of the parsing functions: they return an
@@ -1203,12 +1227,26 @@ private:
                     wxDateTime_t second,
                     wxDateTime_t millisec);
 
+    // same as SetIfValid() but the date components are in UTC and not in the
+    // local time: this must be used instead of SetIfValid() followed by
+    // MakeFromUTC() because some times valid in UTC don't exist in the local
+    // time zone if they're skipped when DST starts.
+    bool SetUTCIfValid(wxDateTime_t day,
+                       Month        month,
+                       int          year,
+                       wxDateTime_t hour,
+                       wxDateTime_t minute,
+                       wxDateTime_t second,
+                       wxDateTime_t millisec);
+
     // assign the preferred first day of a week to flags, if necessary
     void UseEffectiveWeekDayFlags(WeekFlags &flags) const;
 
-    // parse time zone (e.g. "+0100") between [iterator,dateEnd)
-    bool ParseRFC822TimeZone(wxString::const_iterator* iterator,
-                             const wxString::const_iterator& dateEnd);
+    // parse time zone (e.g. "+0100") between [iterator,dateEnd) and return its
+    // offset from UTC in minutes
+    static bool ParseRFC822TimeZone(wxString::const_iterator* iterator,
+                                    const wxString::const_iterator& dateEnd,
+                                    int* offsetInMinutes);
 
     // the internal representation of the time is the amount of milliseconds
     // elapsed since the origin which is set by convention to the UNIX/C epoch
