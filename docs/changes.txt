@@ -353,6 +353,11 @@ wxGTK:
 wxMSW:
 
 - Fix reading wxStyledTextCtrl contents with JAWS (André Polykanine, #27513).
+
+wxOSX:
+
+- Allow disabling wxUSE_WEBREQUEST_URLSESSION when building (#26471).
+
 wxQt:
 
 - Allow disabling wxMenuItem before attaching it to a menu.

@@ -461,13 +461,16 @@ if(wxUSE_GUI)
 
     # Direct2D check
     if(WIN32 AND wxUSE_GRAPHICS_DIRECT2D)
-        check_include_file(d2d1.h HAVE_D2D1_H)
-        if (NOT HAVE_D2D1_H)
-            wx_option_force_value(wxUSE_GRAPHICS_DIRECT2D OFF)
+        if(NOT wxUSE_GRAPHICS_CONTEXT)
+            # Don't change the cached value, so that Direct2D is used again if
+            # wxUSE_GRAPHICS_CONTEXT is turned back on later.
+            set(wxUSE_GRAPHICS_DIRECT2D OFF)
+        elseif(NOT MSVC) # MSVC is known to always have it
+            check_include_file(d2d1.h HAVE_D2D1_H)
+            if (NOT HAVE_D2D1_H)
+                wx_option_force_value(wxUSE_GRAPHICS_DIRECT2D OFF)
+            endif()
         endif()
-    endif()
-    if(MSVC) # match setup.h
-        wx_option_force_value(wxUSE_GRAPHICS_DIRECT2D ${wxUSE_GRAPHICS_CONTEXT})
     endif()
 
     # WXQT checks
