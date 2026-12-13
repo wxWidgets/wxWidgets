@@ -79,6 +79,40 @@
         impl->InvalidateLayoutInset();
 }
 
+// A button's mnemonic is also its key equivalent, see SetAcceleratorFromLabel()
+// below, and AppKit offers key equivalents to a window's buttons before its
+// focused control. So a button whose mnemonic is A, C, V or X would take the
+// standard editing shortcuts away from the text or list control that has the
+// focus. Offer these shortcuts to the focused control first, and only let the
+// button have them if it can't use them.
+- (BOOL)performKeyEquivalent:(NSEvent *)event
+{
+    NSWindow* const window = [self window];
+    NSResponder* const focus = [window firstResponder];
+    const NSEventModifierFlags modifiers = [event modifierFlags] &
+        (NSShiftKeyMask | NSControlKeyMask | NSAlternateKeyMask | NSCommandKeyMask);
+
+    if ( focus && focus != self && modifiers == NSCommandKeyMask &&
+            [[self keyEquivalent] length] &&
+            [[event charactersIgnoringModifiers] caseInsensitiveCompare:[self keyEquivalent]] == NSOrderedSame )
+    {
+        SEL action = nil;
+        const unichar key = [[self keyEquivalent] characterAtIndex:0];
+        switch ( key )
+        {
+            case 'a': action = @selector(selectAll:); break;
+            case 'c': action = @selector(copy:); break;
+            case 'v': action = @selector(paste:); break;
+            case 'x': action = @selector(cut:); break;
+        }
+
+        if ( action && [focus tryToPerform:action with:nil] )
+            return YES;
+    }
+
+    return [super performKeyEquivalent:event];
+}
+
 - (void) setTrackingTag: (NSTrackingRectTag)tag
 {
     rectTag = tag;
