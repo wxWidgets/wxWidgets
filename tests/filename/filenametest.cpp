@@ -22,6 +22,7 @@
 #include "wx/stdpaths.h"
 #include "wx/scopeguard.h"
 #include "wx/sckipc.h"
+#include "wx/thread.h"
 
 #include "wx/private/localeset.h"
 
@@ -35,6 +36,9 @@
 #ifdef __UNIX__
     #include <unistd.h>
 #endif // __UNIX__
+
+#include <memory>
+#include <vector>
 
 #include "testfile.h"
 
@@ -1001,6 +1005,95 @@ TEST_CASE("wxFileName::Mkdir", "[filename]")
         CHECK( fn.Rmdir() );
     }
     //else: creating the directory may fail because of permissions
+}
+
+TEST_CASE("wxFileName::MkdirFull", "[filename]")
+{
+    TempDir tempdir("wxmkdirfull");
+    tempdir.RequireOk();
+
+    const wxString sep = wxFileName::GetPathSeparator();
+    const wxString base = tempdir.GetName() + sep;
+
+    SECTION("Existing directory")
+    {
+        const wxString dir = base + "a" + sep + "b";
+
+        CHECK( wxFileName::Mkdir(dir, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL) );
+        CHECK( wxFileName::DirExists(dir) );
+
+        // Creating it again is not an error.
+        CHECK( wxFileName::Mkdir(dir, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL) );
+    }
+
+    SECTION("Existing file")
+    {
+        // But it is an error if there is a file with the same name.
+        const wxString file = base + "file";
+        REQUIRE( wxFile().Create(file) );
+
+        wxLogNull noLog;
+
+        CHECK_FALSE( wxFileName::Mkdir(file, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL) );
+        CHECK_FALSE( wxFileName::Mkdir(file + sep + "subdir",
+                                       wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL) );
+        CHECK( wxFileName::FileExists(file) );
+    }
+
+#if wxUSE_THREADS
+    // Creating the same directory from several threads at once must succeed in
+    // all of them, whichever one of them really creates it.
+    SECTION("Concurrent creation")
+    {
+        class MkdirThread : public wxThread
+        {
+        public:
+            explicit MkdirThread(const wxString& base)
+                : wxThread(wxTHREAD_JOINABLE),
+                  m_base(base)
+            {
+            }
+
+        protected:
+            virtual ExitCode Entry() override
+            {
+                wxLogNull noLog;
+
+                const wxString sep = wxFileName::GetPathSeparator();
+
+                wxUIntPtr failures = 0;
+                for ( int n = 0; n < 100; ++n )
+                {
+                    wxString dir = m_base + wxString::Format("%d", n);
+                    for ( int depth = 0; depth < 5; ++depth )
+                        dir += sep + "sub";
+
+                    if ( !wxFileName::Mkdir(dir, wxS_DIR_DEFAULT,
+                                            wxPATH_MKDIR_FULL) )
+                        ++failures;
+                }
+
+                return reinterpret_cast<ExitCode>(failures);
+            }
+
+        private:
+            const wxString m_base;
+        };
+
+        std::vector<std::unique_ptr<MkdirThread>> threads;
+        for ( int n = 0; n < 4; ++n )
+        {
+            threads.emplace_back(new MkdirThread(base));
+            REQUIRE( threads.back()->Create() == wxTHREAD_NO_ERROR );
+        }
+
+        for ( auto& thread : threads )
+            CHECK( thread->Run() == wxTHREAD_NO_ERROR );
+
+        for ( auto& thread : threads )
+            CHECK( reinterpret_cast<wxUIntPtr>(thread->Wait()) == 0 );
+    }
+#endif // wxUSE_THREADS
 }
 
 TEST_CASE("wxFileName::RmdirParents", "[filename]")

@@ -2052,7 +2052,12 @@ bool wxTopLevelWindowGTK::IsMaximized() const
 
 void wxTopLevelWindowGTK::Restore()
 {
-    // "Present" seems similar enough to "restore"
+    // Restoring an iconized window should return it to its previous state,
+    // which may be maximized, so only unmaximize it if it's not iconized.
+    if ( !IsIconized() )
+        gtk_window_unmaximize( GTK_WINDOW( m_widget ) );
+
+    // Uniconize the window if necessary and show and raise it.
     gtk_window_present( GTK_WINDOW( m_widget ) );
 }
 

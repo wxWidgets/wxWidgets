@@ -519,6 +519,23 @@ TEST_CASE_METHOD(MenuTestCase, "Menu::RemoveAdd", "[menu]")
     menu0->Delete(item);
 }
 
+TEST_CASE_METHOD(MenuTestCase, "Menu::EnableBeforeAttach", "[menu]")
+{
+    wxMenu* menu = m_frame->GetMenuBar()->GetMenu(0);
+
+    // Check that disabling an item not attached to any menu yet doesn't assert
+    // and that it remains disabled after attaching it.
+    wxMenuItem* item = new wxMenuItem(menu, MenuTestCase_Foo + 100, "Disabled");
+    item->Enable(false);
+    CHECK( !item->IsEnabled() );
+
+    menu->Append(item);
+    CHECK( !item->IsEnabled() );
+
+    item->Enable();
+    CHECK( item->IsEnabled() );
+}
+
 TEST_CASE_METHOD(MenuTestCase, "Menu::ChangeBitmap", "[menu]")
 {
     wxMenu *menu = new wxMenu;

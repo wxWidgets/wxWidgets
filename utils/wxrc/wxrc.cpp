@@ -1000,7 +1000,9 @@ GetNodeContentsKind(wxXmlNode& node, const wxString& contents)
          node.GetName() == wxT("defaultfilename") ||
          node.GetName() == wxT("defaultfolder") ||
          node.GetName() == wxT("filter") ||
-         node.GetName() == wxT("caption") )
+         node.GetName() == wxT("caption") ||
+         node.GetName() == wxT("text") ||
+         node.GetName() == wxT("checkboxlabel") )
     {
         return Contents_Text;
     }

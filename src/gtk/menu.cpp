@@ -642,9 +642,18 @@ void wxMenuItem::SetMenuItem(GtkWidget* menuItem)
     if (m_menuItem)
         g_object_unref(m_menuItem);
     m_menuItem = menuItem;
-    if (menuItem)
-        g_object_ref(menuItem);
-    if (m_menuItem && m_parentMenu && m_parentMenu->GetWindow())
+    if (!m_menuItem)
+        return;
+
+    g_object_ref(m_menuItem);
+
+    if (!IsEnabled())
+    {
+        // We couldn't do it when Enable(false) was called, so do it now.
+        gtk_widget_set_sensitive( m_menuItem, FALSE );
+    }
+
+    if (m_parentMenu && m_parentMenu->GetWindow())
         SetupBitmaps(m_parentMenu->GetWindow());
 }
 
@@ -777,10 +786,10 @@ void wxMenuItem::Check( bool check )
 
 void wxMenuItem::Enable( bool enable )
 {
-    wxCHECK_RET( m_menuItem, wxT("invalid menu item") );
-
-    gtk_widget_set_sensitive( m_menuItem, enable );
     wxMenuItemBase::Enable( enable );
+
+    if ( m_menuItem )
+        gtk_widget_set_sensitive( m_menuItem, enable );
 }
 
 bool wxMenuItem::IsChecked() const

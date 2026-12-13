@@ -509,6 +509,27 @@ void ScintillaWX::NotifyParent(SCNotification scn) {
     }
 #endif // wxHAS_TEXT_INPUT_CLIENT
 
+#ifdef __WXMSW__
+    // Native Scintilla sends its notifications to the parent window as
+    // WM_NOTIFY, and some programs, notably screen readers, rely on them to
+    // keep track of the caret position in Scintilla windows, so do the same
+    // thing for compatibility.
+    //
+    // Do it before generating the wx event, as the control could be destroyed
+    // by its handler. Note that if the parent is a wx window, it just passes
+    // this message to our MSWOnNotify(), which doesn't handle SCN_XXX codes.
+    const HWND hwnd = GetHwndOf(stc);
+    const HWND hwndParent = ::GetParent(hwnd);
+    if ( hwndParent )
+    {
+        SCNotification scnNative = scn;
+        scnNative.nmhdr.hwndFrom = hwnd;
+        scnNative.nmhdr.idFrom = ::GetDlgCtrlID(hwnd);
+        ::SendMessage(hwndParent, WM_NOTIFY, scnNative.nmhdr.idFrom,
+                      reinterpret_cast<LPARAM>(&scnNative));
+    }
+#endif // __WXMSW__
+
     stc->NotifyParent(&scn);
 }
 
@@ -1772,8 +1793,16 @@ int  ScintillaWX::DoKeyDown(const wxKeyEvent& evt, bool* consumed)
 
     if (key)
         return rv;
-    else
-        return 1;
+
+#ifdef __WXMSW__
+    // Let DefWindowProc() get Alt pressed on its own: when Alt is released, it
+    // activates the menu bar only if it got the key down message too. Native
+    // Scintilla passes it on in the same way.
+    if (evt.GetKeyCode() == WXK_ALT)
+        return 0;
+#endif // __WXMSW__
+
+    return 1;
 }
 
 
