@@ -1257,26 +1257,10 @@ void wxWindowQt::DoSetClientSize(int width, int height)
     DoGetPosition(&x, &y);
     DoMoveWindow(x, y, width, height);
 
-    // Ensure that this window is correctly positioned in RTL layout.
-
     QRect geometry = qtWidget->geometry();
-    const int dx = width - geometry.width();
     geometry.setWidth( width );
     geometry.setHeight( height );
     qtWidget->setGeometry( geometry );
-
-    if ( GetLayoutDirection() == wxLayout_RightToLeft )
-    {
-        for ( const auto child : GetChildren() )
-        {
-            if ( child->IsTopLevel() )
-                continue;
-
-            wxPoint pos = child->GetPosition();
-            pos.x -= dx;
-            child->SetPosition(pos);
-        }
-    }
 }
 
 void wxWindowQt::DoMoveWindow(int x, int y, int width, int height)
