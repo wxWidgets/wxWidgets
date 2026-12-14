@@ -1104,7 +1104,7 @@ wxWebViewWebKit::~wxWebViewWebKit()
 {
     if (m_web_view)
     {
-         GTKDisconnect(m_web_view);
+        GTKDisconnect(m_web_view);
         GTKDisconnect(webkit_web_view_get_context(m_web_view));
 
         // The user content manager may outlive this object, so ensure that
