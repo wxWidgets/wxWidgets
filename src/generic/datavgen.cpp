@@ -1301,6 +1301,8 @@ bool wxDataViewTextRenderer::Render(wxRect rect, wxDC *dc, int state)
         int flags = 0;
         if ( state & wxDATAVIEW_CELL_SELECTED )
             flags |= wxCONTROL_SELECTED;
+        if ( state & wxDATAVIEW_CELL_FOCUSED )
+            flags |= wxCONTROL_FOCUSED;
         m_markupText->Render(GetView(), *dc, rect, flags, GetEllipsizeMode());
     }
     else
@@ -2889,6 +2891,8 @@ void wxDataViewMainWindow::OnPaint( wxPaintEvent &WXUNUSED(event) )
             int state = 0;
             if (selected)
                 state |= wxDATAVIEW_CELL_SELECTED;
+            if ( m_hasFocus )
+                state |= wxDATAVIEW_CELL_FOCUSED;
 
             cell->SetState(state);
             const bool hasValue = cell->PrepareForItem(model, dataitem, col->GetModelColumn());
