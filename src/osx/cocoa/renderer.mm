@@ -591,6 +591,7 @@ wxRendererMac::DrawItemText(wxWindow* win,
     wxDCTextColourChanger colourChanger(dc);
     if ( flags & wxCONTROL_SELECTED )
     {
+        colourChanger.Set(dc.GetTextForeground());
         // Choose the text colour for good contrast with the colour used by DrawItemSelectionRect().
         wxColour bgCol = GetSelectionColour(flags);
         wxColour textCol = bgCol.GetLuminance() < 0.5 ? *wxWHITE : *wxBLACK;
