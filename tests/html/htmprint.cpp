@@ -74,6 +74,27 @@ TEST_CASE("wxHtmlDCRenderer::BodyBgColour", "[html][print]")
     CHECK(actual == bg);
 }
 
+TEST_CASE("wxHtmlDCRenderer::NegativeCellSpacing", "[html][print]")
+{
+    wxBitmap bmp(200, 200);
+    wxMemoryDC dc(bmp);
+
+    wxHtmlDCRenderer renderer;
+    renderer.SetDC(&dc);
+    renderer.SetSize(bmp.GetWidth(), bmp.GetHeight());
+
+    renderer.SetHtmlText("<table><tr><td>cell</td></tr></table>");
+    const int height = renderer.GetTotalHeight();
+    REQUIRE( height > 0 );
+
+    // A negative CELLSPACING must be ignored instead of being used as the
+    // vertical position of the first row, as this results in reading the
+    // element before the start of the array of the row positions.
+    renderer.SetHtmlText("<table cellspacing=\"-1\">"
+                         "<tr><td>cell</td></tr></table>");
+    CHECK( renderer.GetTotalHeight() == height );
+}
+
 TEST_CASE("wxHtmlPrintout::HeaderDoesNotEraseBody", "[html][print]")
 {
     // Mirror the dimensions and scaling used by print preview and verify that
