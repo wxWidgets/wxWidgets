@@ -276,6 +276,16 @@ protected:
     virtual long DoInsertColumn(long col, const wxListItem& info) override;
     void DoUpdateImages(int which) override;
 
+    // The client area of wxListCtrl includes the header and its coordinates
+    // are relative to the main widget, not to its viewport, which is below
+    // the header (see GetItemRect(), GetSubItemRect() and HitTest(), which
+    // add or remove the header height by hand). So we can't use the default
+    // implementation, which maps from the viewport, as this would count the
+    // header height twice and e.g. make the position of an item converted
+    // to the screen coordinates wrong by this amount.
+    virtual void DoClientToScreen(int* x, int* y) const override;
+    virtual void DoScreenToClient(int* x, int* y) const override;
+
     bool m_hasCheckBoxes = false;
 
 private:
