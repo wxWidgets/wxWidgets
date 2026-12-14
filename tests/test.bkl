@@ -285,6 +285,7 @@
             validators/valtext.cpp
             window/clientsize.cpp
             window/setsize.cpp
+            window/rtl_all_widgets.cpp
             xml/xrctest.cpp
         </sources>
         <!--

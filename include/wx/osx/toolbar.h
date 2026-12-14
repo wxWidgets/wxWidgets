@@ -52,6 +52,10 @@ public:
 #endif
     virtual bool Realize() override;
 
+#ifndef __WXOSX_IPHONE__
+    virtual void SetLayoutDirection(wxLayoutDirection dir) override;
+#endif
+
     virtual wxSize GetToolSize() const override;
 
     virtual void SetRows(int nRows) override;

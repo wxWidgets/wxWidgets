@@ -1038,6 +1038,11 @@ public:
     /**
         Return the layout direction for the current locale or @c wxLayout_Default
         if it's unknown.
+
+        In debug builds of wxWidgets, this function returns
+        @c wxLayout_RightToLeft, independently of the current locale, if the
+        @c WXDEBUG_FORCE_LAYOUT_RTL environment variable is set to @c 1, see
+        @ref overview_envvars.
     */
     virtual wxLayoutDirection GetLayoutDirection() const;
 

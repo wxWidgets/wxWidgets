@@ -222,6 +222,14 @@ wxVideoMode wxAppBase::GetDisplayMode() const
 
 wxLayoutDirection wxAppBase::GetLayoutDirection() const
 {
+#if wxDEBUG_LEVEL && !defined(NDEBUG)
+    // In debug builds, allow forcing right-to-left layout for testing any
+    // program, including the samples, without changing its code.
+    wxString forceRTL;
+    if ( wxGetEnv("WXDEBUG_FORCE_LAYOUT_RTL", &forceRTL) && forceRTL == "1" )
+        return wxLayout_RightToLeft;
+#endif // wxDEBUG_LEVEL && !NDEBUG
+
 #if wxUSE_INTL
     return wxUILocale::GetCurrent().GetLayoutDirection();
 #else

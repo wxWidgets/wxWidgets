@@ -142,6 +142,9 @@ public :
     virtual void            UpdateLine( unsigned int n, wxListWidgetColumn* col = nullptr ) override ;
     virtual void            UpdateLineToEnd( unsigned int n) override;
 
+    // The text is right aligned in right-to-left, as under MSW.
+    virtual void            SetLayoutDirection( wxLayoutDirection dir ) override;
+
     virtual void            controlDoubleAction(WXWidget slf, void* _cmd, void *sender) override;
 
 
@@ -384,7 +387,11 @@ wxListWidgetColumn* wxListWidgetCocoaImpl::InsertTextColumn( unsigned pos, const
 
     wxListBox *list = static_cast<wxListBox*> ( GetWXPeer());
     if ( list != nullptr )
+    {
         [[col1 dataCell] setFont:list->GetFont().OSXGetNSFont()];
+        if ( list->GetLayoutDirection() == wxLayout_RightToLeft )
+            [[col1 dataCell] setAlignment:NSRightTextAlignment];
+    }
 
     wxCocoaTableColumn* wxcol = new wxCocoaTableColumn( col1, editable );
     [col1 setColumn:wxcol];
@@ -601,6 +608,22 @@ int wxListWidgetCocoaImpl::ListGetCountPerPage() const
     return (int) (visibleRect.size.height / [m_tableView rowHeight]);
 }
 
+void wxListWidgetCocoaImpl::SetLayoutDirection( wxLayoutDirection dir )
+{
+    wxWidgetCocoaImpl::SetLayoutDirection(dir);
+
+    const NSTextAlignment align = dir == wxLayout_RightToLeft ? NSRightTextAlignment
+                                                              : NSLeftTextAlignment;
+    for ( NSTableColumn* col in [m_tableView tableColumns] )
+    {
+        // only the text, not the check boxes of a wxCheckListBox
+        NSCell* const cell = [col dataCell];
+        if ( [cell isKindOfClass:[NSTextFieldCell class]] )
+            [cell setAlignment:align];
+    }
+    [m_tableView setNeedsDisplay:YES];
+}
+
 void wxListWidgetCocoaImpl::UpdateLine( unsigned int WXUNUSED(n), wxListWidgetColumn* WXUNUSED(col) )
 {
     // TODO optimize
@@ -637,7 +660,7 @@ wxWidgetImplType* wxWidgetImpl::CreateListBox( wxWindowMac* wxpeer,
                                     long WXUNUSED(extraStyle))
 {
     NSRect r = wxOSXGetFrameForControl( wxpeer, pos , size ) ;
-    NSScrollView* scrollview = [[NSScrollView alloc] initWithFrame:r];
+    NSScrollView* scrollview = [[wxNSScrollView alloc] initWithFrame:r];
 
     // use same scroll flags logic as msw
 

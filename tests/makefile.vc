@@ -255,6 +255,7 @@ TEST_GUI_OBJECTS =  \
 	$(OBJS)\test_gui_valtext.obj \
 	$(OBJS)\test_gui_clientsize.obj \
 	$(OBJS)\test_gui_setsize.obj \
+	$(OBJS)\test_gui_rtl_all_widgets.obj \
 	$(OBJS)\test_gui_xrctest.obj
 TEST_GUI_RESOURCES =  \
 	$(OBJS)\test_gui_test.res
@@ -1460,6 +1461,9 @@ $(OBJS)\test_gui_clientsize.obj: .\window\clientsize.cpp
 
 $(OBJS)\test_gui_setsize.obj: .\window\setsize.cpp
 	$(CXX) /c /nologo /TP /Fo$@ $(TEST_GUI_CXXFLAGS) .\window\setsize.cpp
+
+$(OBJS)\test_gui_rtl_all_widgets.obj: .\window\rtl_all_widgets.cpp
+	$(CXX) /c /nologo /TP /Fo$@ $(TEST_GUI_CXXFLAGS) .\window\rtl_all_widgets.cpp
 
 $(OBJS)\test_gui_xrctest.obj: .\xml\xrctest.cpp
 	$(CXX) /c /nologo /TP /Fo$@ $(TEST_GUI_CXXFLAGS) .\xml\xrctest.cpp

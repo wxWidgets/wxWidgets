@@ -436,6 +436,32 @@ bool wxToolBarTool::Enable( bool enable )
     return true;
 }
 
+namespace
+{
+
+// Return the x position of the given tool view in its toolbar: in a
+// right-to-left toolbar, the tools, which are not wx windows and so are not
+// mirrored by Move(), must be placed from its right edge. Native toolbars lay
+// out their items themselves.
+int wxOSXGetToolViewX(wxToolBar* toolbar, NSView* toolView, int x)
+{
+    if ( toolbar->GetLayoutDirection() != wxLayout_RightToLeft )
+        return x;
+
+#if wxOSX_USE_NATIVE_TOOLBAR
+    if ( toolbar->MacWantsNativeToolbar() )
+        return x;
+#endif
+
+    NSView* const superview = [toolView superview];
+    if ( !superview )
+        return x;
+
+    return wxRound([superview bounds].size.width - x - [toolView frame].size.width);
+}
+
+} // anonymous namespace
+
 void wxToolBarTool::SetPosition( const wxPoint& position )
 {
     m_x = position.x;
@@ -447,9 +473,10 @@ void wxToolBarTool::SetPosition( const wxPoint& position )
     if ( IsButton() )
     {
         NSRect frame = [m_controlHandle frame];
-        if ( frame.origin.x != mac_x || frame.origin.y != mac_y )
+        const int x = wxOSXGetToolViewX((wxToolBar*)GetToolBar(), m_controlHandle, mac_x);
+        if ( frame.origin.x != x || frame.origin.y != mac_y )
         {
-            frame.origin.x = mac_x;
+            frame.origin.x = x;
             frame.origin.y = mac_y;
             [m_controlHandle setFrame:frame];
         }
@@ -467,9 +494,10 @@ void wxToolBarTool::SetPosition( const wxPoint& position )
     else
     {
         NSRect frame = [m_controlHandle frame];
-        if ( frame.origin.x != mac_x || frame.origin.y != mac_y )
+        const int x = wxOSXGetToolViewX((wxToolBar*)GetToolBar(), m_controlHandle, mac_x);
+        if ( frame.origin.x != x || frame.origin.y != mac_y )
         {
-            frame.origin.x = mac_x;
+            frame.origin.x = x;
             frame.origin.y = mac_y;
             [m_controlHandle setFrame:frame];
         }
@@ -1204,6 +1232,14 @@ bool wxToolBar::Realize()
     SendSizeEventToParent();
 
     return true;
+}
+
+void wxToolBar::SetLayoutDirection(wxLayoutDirection dir)
+{
+    wxToolBarBase::SetLayoutDirection(dir);
+
+    // the tools are placed according to the direction
+    DoLayout();
 }
 
 void wxToolBar::DoSetSize(int x, int y, int width, int height, int sizeFlags)
