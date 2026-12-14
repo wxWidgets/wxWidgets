@@ -721,6 +721,20 @@ static wxString ColourToHexString(const wxColour& col)
     return hex;
 }
 
+// Escape the characters which are special in HTML, as the strings taken from
+// the document can't be used as markup directly.
+static wxString HTMLEscape(const wxString& str)
+{
+    wxString escaped(str);
+
+    escaped.Replace(wxT("&"), wxT("&amp;"));
+    escaped.Replace(wxT("<"), wxT("&lt;"));
+    escaped.Replace(wxT(">"), wxT("&gt;"));
+    escaped.Replace(wxT("\""), wxT("&quot;"));
+
+    return escaped;
+}
+
 /// Creates a suitable HTML fragment for a definition
 wxString wxRichTextStyleListBox::CreateHTML(wxRichTextStyleDefinition* def) const
 {
@@ -836,7 +850,7 @@ wxString wxRichTextStyleListBox::CreateHTML(wxRichTextStyleDefinition* def) cons
     str << wxT(" size=") << size;
 
     if (!attr.GetFontFaceName().IsEmpty())
-        str << wxT(" face=\"") << attr.GetFontFaceName() << wxT("\"");
+        str << wxT(" face=\"") << HTMLEscape(attr.GetFontFaceName()) << wxT("\"");
 
     if (attr.GetTextColour().IsOk() && attr.GetTextColour() != attr.GetBackgroundColour() && !(!attr.HasBackgroundColour() && attr.GetTextColour() == *wxWHITE))
         str << wxT(" color=\"#") << ColourToHexString(attr.GetTextColour()) << wxT("\"");
@@ -868,7 +882,7 @@ wxString wxRichTextStyleListBox::CreateHTML(wxRichTextStyleDefinition* def) cons
     if (attr.HasTextEffects() && (attr.GetTextEffects() & (wxTEXT_ATTR_EFFECT_CAPITALS|wxTEXT_ATTR_EFFECT_SMALL_CAPITALS)))
         name = name.Upper();
 
-    str += name;
+    str += HTMLEscape(name);
 
     if (hasUnderline)
         str << wxT("</u>");
