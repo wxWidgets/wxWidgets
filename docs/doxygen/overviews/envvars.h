@@ -58,6 +58,16 @@ wxWidgets programs.
          href="https://www.gnu.org/software/gettext/manual/html_node/The-LANGUAGE-variable.html">LANGUAGE</a>
          variable: a colon-separated list of language tags (which are, in their
          simplest form, just the language names).}
+@itemdef{WXDEBUG_FORCE_LAYOUT_RTL,
+         (Debug builds only.)
+         If set to @c 1, wxApp::GetLayoutDirection() returns
+         @c wxLayout_RightToLeft, whatever the current locale is, so that all
+         windows without a parent use right-to-left layout. Any other value is
+         ignored. This is useful for testing programs, including wxWidgets
+         samples, in right-to-left layout. The variable is only honoured if
+         wxWidgets itself was built with debugging support enabled (i.e.
+         @c wxDEBUG_LEVEL is not 0) and without @c NDEBUG defined. This variable
+         is only used since wxWidgets 3.9.0.}
 @endDefList
 
 */
