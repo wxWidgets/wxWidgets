@@ -367,6 +367,8 @@ wxTempFFile::~wxTempFFile()
 
 bool wxTempFFile::Commit()
 {
+    wxCHECK( IsOpened(), false );
+
     // Ensure that the data really reaches the disk, see the comment in
     // wxTempFile::Commit().
     const bool flushed = m_file.FlushAndSync();

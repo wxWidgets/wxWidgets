@@ -570,6 +570,8 @@ wxTempFile::~wxTempFile()
 
 bool wxTempFile::Commit()
 {
+    wxCHECK( IsOpened(), false );
+
     // Ensure that the data really reaches the disk before replacing the old
     // file with this one: otherwise a crash just after the rename could leave
     // us with neither the old nor the new contents.
