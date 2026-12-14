@@ -1405,6 +1405,40 @@ wxQtListTreeWidget* wxListCtrl::GetQListTreeWidget() const
     return static_cast<wxQtListTreeWidget*>(m_qtWindow);
 }
 
+// Map from the main widget instead of the viewport, see the comment in the
+// header.
+void wxListCtrl::DoClientToScreen(int* x, int* y) const
+{
+    if ( GetLayoutDirection() == wxLayout_RightToLeft )
+    {
+        // The origin is the right edge of the main widget, including the
+        // vertical scrollbar, as the client area is measured from it.
+        int width;
+        DoGetSize(&width, nullptr);
+        *x = width - *x;
+    }
+
+    const QPoint screenPosition = GetHandle()->mapToGlobal(QPoint(*x, *y));
+
+    *x = screenPosition.x();
+    *y = screenPosition.y();
+}
+
+void wxListCtrl::DoScreenToClient(int* x, int* y) const
+{
+    QPoint clientPosition = GetHandle()->mapFromGlobal(QPoint(*x, *y));
+
+    if ( GetLayoutDirection() == wxLayout_RightToLeft )
+    {
+        int width;
+        DoGetSize(&width, nullptr);
+        clientPosition.setX(width - clientPosition.x());
+    }
+
+    *x = clientPosition.x();
+    *y = clientPosition.y();
+}
+
 bool wxListCtrl::SetForegroundColour(const wxColour& col)
 {
     return wxListCtrlBase::SetForegroundColour(col);
