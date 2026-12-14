@@ -2112,9 +2112,11 @@ bool wxWindowMac::MacDoRedraw( long time )
     wxRegion formerUpdateRgn = m_updateRegion;
 
     // In a right-to-left window, the native update region is mirrored to the
-    // coordinates the program sees, as its drawing is mirrored back.
+    // coordinates the program sees, as its drawing is mirrored back. An empty
+    // region is used as is: mirroring it wouldn't change it, and building it
+    // from no rectangles would leave updateRgn invalid.
     wxRegion updateRgn;
-    if ( m_layoutDirection == wxLayout_RightToLeft )
+    if ( m_layoutDirection == wxLayout_RightToLeft && !formerUpdateRgn.IsEmpty() )
     {
         for ( wxRegionIterator it(formerUpdateRgn); it; ++it )
         {
