@@ -269,6 +269,43 @@ private:
     void QtApplyFrameBorder(); // Apply border style like wxBORDER_SIMPLE to this window
     bool QtSetBackgroundStyle();
 
+    // Recompute the Qt position of this window from m_qtLogicalX and the
+    // current client width of its parent.
+    //
+    // This only changes anything for the windows mirrored in their parent,
+    // i.e. when the parent uses RTL layout, as Qt positions the children from
+    // the left edge of their parent in any case. It is idempotent and only
+    // changes the horizontal position, so it can be called whenever the
+    // parent width might have changed.
+    void QtPlaceInParent();
+
+    // Call QtPlaceInParent() for all children of this window which live in
+    // its client area.
+    //
+    // This must be called whenever the client width of an RTL window changes,
+    // so that its children keep their distance from the right edge, and also
+    // when its layout direction changes. It is done from the resize event
+    // handler, and not from DoMoveWindow(), because this handler is the only
+    // place which is also called for the windows resized while they are
+    // hidden (Qt sends them a deferred resize event when they are shown) and
+    // for the windows resized by Qt itself, e.g. when the user drags the
+    // frame border.
+    void QtPlaceChildren();
+
+    // The x coordinate of this window's position in its parent, as seen by
+    // wx code, i.e. relative to the left edge of the parent client area in
+    // LTR layout and to its right edge in RTL one.
+    //
+    // Qt always positions child widgets from the left edge of the parent,
+    // so in RTL layout the Qt position is the mirrored one, computed from
+    // the parent width at the time of the last DoMoveWindow() call, and it
+    // becomes stale as soon as the parent is resized (possibly while it's
+    // still hidden, in which case the resize event is deferred until it's
+    // shown). We keep the logical value here to be able to recompute the Qt
+    // position from it, see QtPlaceChildren(), and to return the correct
+    // position from DoGetPosition() even before this happens.
+    int m_qtLogicalX = 0;
+
     std::unique_ptr<QPicture> m_qtPicture;                   // owned by this window
     std::unique_ptr<QPainter> m_qtPainter;                   // always allocated
 

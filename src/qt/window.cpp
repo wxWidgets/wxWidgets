@@ -594,6 +594,59 @@ bool wxWindowQt::Reparent( wxWindowBase *parent )
     return true;
 }
 
+namespace
+{
+// Returns true if the position of the given window inside its parent must be
+// mirrored, i.e. if the parent's client area is laid out right-to-left.
+// Top-level windows are positioned in screen coordinates and never mirrored.
+inline bool wxQtIsMirroredInParent(const wxWindowQt* win)
+{
+    if ( win->IsTopLevel() )
+        return false;
+
+    const wxWindow* const parent = win->GetParent();
+    return parent && parent->GetLayoutDirection() == wxLayout_RightToLeft;
+}
+}
+
+// Note that the parent client size, and not its Qt widget size, is used here
+// because the former takes the size set while the parent was hidden into
+// account (see m_pendingClientSize).
+void wxWindowQt::QtPlaceInParent()
+{
+    QWidget* const qtWidget = GetHandle();
+
+    int x = m_qtLogicalX;
+
+    if ( wxQtIsMirroredInParent(this) )
+    {
+        int w;
+        GetParent()->GetClientSize(&w, nullptr);
+        x = w - (x + qtWidget->width());
+    }
+
+    qtWidget->move(x, qtWidget->y());
+}
+
+// Only the children living in our client area are placed here, but not the
+// ones managed by Qt itself, such as the tool bar or the status bar of a
+// frame, nor the top level windows owned by this one.
+void wxWindowQt::QtPlaceChildren()
+{
+    QWidget* const clientWidget = QtGetClientWidget();
+
+    for ( auto child : GetChildren() )
+    {
+        if ( child->IsTopLevel() )
+            continue;
+
+        QWidget* const qtChild = child->GetHandle();
+        if ( qtChild && qtChild->parentWidget() == clientWidget )
+        {
+            child->QtPlaceInParent();
+        }
+    }
+}
 
 void wxWindowQt::Raise()
 {
@@ -896,37 +949,28 @@ void wxWindowQt::ScrollWindow( int dx, int dy, const wxRect *rect )
 
 void wxWindowQt::SetLayoutDirection(wxLayoutDirection dir)
 {
+    QWidget* const qtWidget = GetHandle();
+    wxCHECK_RET( qtWidget, "window must be created" );
+
     if ( dir == wxLayout_Default )
     {
         const wxWindow* const parent = GetParent();
-        if ( parent )
-        {
-            // inherit layout from parent.
-            dir = parent->GetLayoutDirection();
-        }
-        else // no parent, use global default layout
-        {
-            dir = wxTheApp->GetLayoutDirection();
-        }
+        dir = parent ? parent->GetLayoutDirection()
+                     : wxTheApp->GetLayoutDirection();
     }
 
-    Qt::LayoutDirection qtDir = Qt::LeftToRight;
+    const Qt::LayoutDirection qtDir = dir == wxLayout_RightToLeft
+                                        ? Qt::RightToLeft
+                                        : Qt::LeftToRight;
 
-    switch ( dir )
-    {
-    case wxLayout_Default:
-        break;
+    if ( qtWidget->layoutDirection() == qtDir )
+        return;
 
-    case wxLayout_LeftToRight:
-        qtDir = Qt::LeftToRight;
-        break;
+    qtWidget->setLayoutDirection(qtDir);
 
-    case wxLayout_RightToLeft:
-        qtDir = Qt::RightToLeft;
-        break;
-    }
-
-    GetHandle()->setLayoutDirection(qtDir);
+    // Existing children were placed in coordinates mirrored (or not) for
+    // the old direction; flip them so they keep their logical position.
+    QtPlaceChildren();
 }
 
 wxLayoutDirection wxWindowQt::GetLayoutDirection() const
@@ -1114,16 +1158,11 @@ void wxWindowQt::DoThaw()
 void wxWindowQt::DoGetPosition(int *x, int *y) const
 {
     QWidget *qtWidget = GetHandle();
-    *x = qtWidget->x();
+
+    // The Qt position is stale until the parent gets its resize event,
+    // so use the logical one if it's mirrored (in RTL layout).
+    *x = wxQtIsMirroredInParent(this) ? m_qtLogicalX : qtWidget->x();
     *y = qtWidget->y();
-
-    if ( GetLayoutDirection() == wxLayout_RightToLeft && GetParent() )
-    {
-        int w;
-        GetParent()->GetClientSize(&w, nullptr);
-
-        *x = w - (*x + qtWidget->width());
-    }
 }
 
 namespace
@@ -1244,6 +1283,8 @@ void wxWindowQt::DoMoveWindow(int x, int y, int width, int height)
 {
     QWidget *qtWidget = GetHandle();
 
+    m_qtLogicalX = x;
+
     const auto clientSize = wxQtSetClientSize(qtWidget, width, height);
 
     if ( qtWidget->testAttribute(Qt::WA_PendingResizeEvent) )
@@ -1251,15 +1292,11 @@ void wxWindowQt::DoMoveWindow(int x, int y, int width, int height)
         m_pendingClientSize = clientSize;
     }
 
-    if ( GetLayoutDirection() == wxLayout_RightToLeft && !IsTopLevel() )
+    if ( wxQtIsMirroredInParent(this) )
     {
-        const auto parent = GetParent();
-        if ( parent )
-        {
-            int w;
-            parent->GetClientSize(&w, nullptr);
-            x = w - (x + width);
-        }
+        int w;
+        GetParent()->GetClientSize(&w, nullptr);
+        x = w - (x + width);
     }
 
     qtWidget->move( x, y );
@@ -1627,6 +1664,11 @@ bool wxWindowQt::QtHandlePaintEvent ( QWidget *handler, QPaintEvent *event )
 
 bool wxWindowQt::QtHandleResizeEvent ( QWidget *WXUNUSED( handler ), QResizeEvent *event )
 {
+    if ( GetLayoutDirection() == wxLayout_RightToLeft )
+    {
+        QtPlaceChildren();
+    }
+
     m_pendingClientSize = wxDefaultSize;
 
     wxSizeEvent e( wxQtConvertSize( event->size() ) );
