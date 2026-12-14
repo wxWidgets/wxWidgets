@@ -72,6 +72,8 @@ public:
         Validate changes: deletes the old file of name m_strName and renames the new
         file to the old name. Returns @true if both actions succeeded.
 
+        It is a logic error to Commit() after a previous Commit() or Discard().
+
         If @false is returned it may unfortunately mean two quite different things:
         either that the old file couldn't be deleted or that the new file
         couldn't be renamed to the old name.

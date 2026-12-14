@@ -153,13 +153,35 @@ TEMPLATE_TEST_CASE("wxTempFile", "[file][temp]", wxTempFile)
         CheckFileContents(name, dataOld);
     }
 
+    {
+        TestType discarded(name);
+        CHECK( discarded.Write(dataNew) );
+        discarded.Discard();
+        CHECK( !discarded.IsOpened() );
+        WX_ASSERT_FAILS_WITH_ASSERT( discarded.Commit() );
+    }
+
+    if ( !hasOldFile )
+    {
+        // The file shouldn't have been created.
+        CHECK( !wxFile::Exists(name) );
+    }
+    else
+    {
+        // Check that the old file is still there with the old contents.
+        CheckFileContents(name, dataOld);
+    }
+
     // Next check that committing it does.
     TestType tmpFile;
     CHECK( tmpFile.Open(name) );
     CHECK( tmpFile.Write(dataNew) );
     CHECK( tmpFile.Commit() );
+    CHECK( !tmpFile.IsOpened() );
 
     CheckFileContents(name, dataNew);
+
+    WX_ASSERT_FAILS_WITH_ASSERT( tmpFile.Commit() );
 }
 
 // Check that replacing an existing file preserves its attributes: this is
