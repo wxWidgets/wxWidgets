@@ -1027,17 +1027,26 @@ void wxWindowQt::SetExtraStyle( long exStyle )
 
 void wxWindowQt::DoClientToScreen( int *x, int *y ) const
 {
+    // The client origin must be the origin of the widget we paint on and
+    // which receives the mouse events, i.e. the viewport for the scroll areas
+    // (so that neither their frame nor scrollbars are included, and this is
+    // where their children are placed) and the main widget otherwise.
+    //
+    // Notice that this is different from QtGetClientWidget(): for wxFrame
+    // the latter returns the central widget, which is below the menu bar and
+    // the tool bars, but wxFrame is painted and gets its mouse events in the
+    // QMainWindow coordinates, so using it here would make the positions
+    // used by e.g. wxAuiManager for drawing and hit testing inconsistent.
+    QWidget* const qtWidget = wxQtGetDrawingWidget(m_qtContainer, GetHandle());
+
     if ( GetLayoutDirection() == wxLayout_RightToLeft )
     {
-        // For non-TLWs we use GetSize() instead of GetClientSize()
-        // to account for the vertical scrollbar if any.
         int width;
-        IsTopLevel() ? DoGetClientSize(&width, nullptr)
-                     : DoGetSize(&width, nullptr);
+        DoGetClientSize(&width, nullptr);
         *x = width - *x;
     }
 
-    QPoint screenPosition = GetHandle()->mapToGlobal( QPoint( *x, *y ));
+    QPoint screenPosition = qtWidget->mapToGlobal( QPoint( *x, *y ));
     *x = screenPosition.x();
     *y = screenPosition.y();
 }
@@ -1045,15 +1054,15 @@ void wxWindowQt::DoClientToScreen( int *x, int *y ) const
 
 void wxWindowQt::DoScreenToClient( int *x, int *y ) const
 {
-    QPoint clientPosition = GetHandle()->mapFromGlobal( QPoint( *x, *y ));
+    // See DoClientToScreen() for the choice of the widget.
+    QWidget* const qtWidget = wxQtGetDrawingWidget(m_qtContainer, GetHandle());
+
+    QPoint clientPosition = qtWidget->mapFromGlobal( QPoint( *x, *y ));
 
     if ( GetLayoutDirection() == wxLayout_RightToLeft )
     {
-        // For non-TLWs we use GetSize() instead of GetClientSize()
-        // to account for the vertical scrollbar if any.
         int width;
-        IsTopLevel() ? DoGetClientSize(&width, nullptr)
-                     : DoGetSize(&width, nullptr);
+        DoGetClientSize(&width, nullptr);
         clientPosition.setX(width - clientPosition.x());
     }
 
