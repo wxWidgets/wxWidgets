@@ -135,9 +135,14 @@ wxHtmlTableCell::wxHtmlTableCell(wxHtmlContainerCell *parent, const wxHtmlTag& t
     if (tag.GetParamAsColour(wxT("BGCOLOR"), &m_tBkg))
         SetBackgroundColour(m_tBkg);
     m_tValign = tag.GetParam(wxT("VALIGN"));
-    if (!tag.GetParamAsInt(wxT("CELLSPACING"), &m_Spacing))
+    // Both of these attributes are non-negative lengths and the layout code
+    // relies on this, so ignore a negative value and use the default instead:
+    // Layout() below prefills ypos with -1 to mark the rows whose position
+    // hasn't been computed yet and a negative spacing can make the position of
+    // the first row equal to it, resulting in a read of ypos[-1] there.
+    if (!tag.GetParamAsInt(wxT("CELLSPACING"), &m_Spacing) || m_Spacing < 0)
         m_Spacing = 2;
-    if (!tag.GetParamAsInt(wxT("CELLPADDING"), &m_Padding))
+    if (!tag.GetParamAsInt(wxT("CELLPADDING"), &m_Padding) || m_Padding < 0)
         m_Padding = 3;
     m_Spacing = (int)(m_PixelScale * (double)m_Spacing);
     m_Padding = (int)(m_PixelScale * (double)m_Padding);
