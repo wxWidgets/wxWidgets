@@ -279,11 +279,12 @@ void ScintillaWX::Initialise() {
     stc->SetDropTarget(dropTarget);
 #endif // wxUSE_DRAG_AND_DROP
 
-    // Set up default OS X key mappings. Remember that SCI_CTRL stands for
-    // "Cmd" key here, as elsewhere in wx API, while SCI_ALT is the "Option"
-    // key (and "Ctrl" key, if we ever need it, should be represented by
-    // SCI_META).
 #ifdef __WXMAC__
+    // On macOS SCI_CTRL is Command, SCI_ALT is Option and SCI_META is Control.
+    kmap.AssignCmdKey('A', SCI_META, SCI_HOME);
+    kmap.AssignCmdKey('E', SCI_META, SCI_LINEEND);
+    kmap.AssignCmdKey('A', SCI_META | SCI_SHIFT, SCI_HOMEEXTEND);
+    kmap.AssignCmdKey('E', SCI_META | SCI_SHIFT, SCI_LINEENDEXTEND);
     kmap.AssignCmdKey(SCK_LEFT, SCI_CTRL, SCI_VCHOME);
     kmap.AssignCmdKey(SCK_RIGHT, SCI_CTRL, SCI_LINEEND);
     kmap.AssignCmdKey(SCK_LEFT, SCI_ALT, SCI_WORDLEFT);

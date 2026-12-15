@@ -67,6 +67,46 @@ TEST_CASE("wxStyledTextCtrl::GetCurLine", "[wxStyledTextCtrl]")
     CHECK( pos == 3 );
 }
 
+#ifdef __WXOSX_COCOA__
+
+TEST_CASE("wxStyledTextCtrl::ControlAE", "[wxStyledTextCtrl]")
+{
+    wxStyledTextCtrl stc(wxTheApp->GetTopWindow(), wxID_ANY);
+    const wxString text = "one\n  hello\nend";
+    stc.SetText(text);
+
+    const auto checkMove = [&](int key, bool shift, int dest)
+    {
+        INFO("key=" << key << ", shift=" << shift);
+        stc.GotoPos(8);
+        wxKeyEvent event(wxEVT_KEY_DOWN);
+        event.m_keyCode = key;
+        event.SetRawControlDown(true);
+        event.SetShiftDown(shift);
+
+        // An unhandled key down would let Cocoa send the control character.
+        CHECK( stc.ProcessWindowEvent(event) );
+        CHECK( stc.GetCurrentPos() == dest );
+        CHECK( stc.GetAnchor() == (shift ? 8 : dest) );
+    };
+
+    checkMove('A', false, 4);
+    checkMove('E', false, 11);
+    checkMove('A', true, 4);
+    checkMove('E', true, 11);
+    checkMove(WXK_CONTROL_A, false, 4);
+    checkMove(WXK_CONTROL_E, false, 11);
+    CHECK( stc.GetText() == text );
+
+    wxKeyEvent cmdA(wxEVT_KEY_DOWN);
+    cmdA.m_keyCode = 'A';
+    cmdA.SetControlDown(true);
+    CHECK( stc.ProcessWindowEvent(cmdA) );
+    CHECK( stc.GetSelectedText() == text );
+}
+
+#endif // __WXOSX_COCOA__
+
 #if defined(__WXOSX_COCOA__) || defined(__WXMSW__) || defined(__WXGTK__)
 
 class StcPopupWindowsTestCase
