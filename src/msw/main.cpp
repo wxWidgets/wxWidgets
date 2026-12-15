@@ -254,4 +254,19 @@ void wxSetInstance(HINSTANCE hInst)
     wxhInstance = hInst;
 }
 
+static HINSTANCE wxhResourceInstance;
+
+void wxSetResourceInstance(HINSTANCE hInst)
+{
+    wxhResourceInstance = hInst;
+}
+
+HINSTANCE wxGetResourceInstance(LPCWSTR name, LPCWSTR type)
+{
+    if ( !wxhResourceInstance || ::FindResourceW(wxhInstance, name, type) )
+        return wxhInstance;
+
+    return wxhResourceInstance;
+}
+
 #endif // wxUSE_BASE

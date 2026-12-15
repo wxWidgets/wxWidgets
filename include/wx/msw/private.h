@@ -64,6 +64,9 @@ extern "C"
 
 WXDLLIMPEXP_BASE void wxSetInstance(HINSTANCE hInst);
 
+WXDLLIMPEXP_BASE void wxSetResourceInstance(HINSTANCE hInst);
+WXDLLIMPEXP_BASE HINSTANCE wxGetResourceInstance(LPCWSTR name, LPCWSTR type);
+
 // ---------------------------------------------------------------------------
 // define things missing from some compilers' headers
 // ---------------------------------------------------------------------------

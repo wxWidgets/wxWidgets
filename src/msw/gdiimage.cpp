@@ -392,7 +392,7 @@ bool wxBMPResourceHandler::LoadFile(wxBitmap *bitmap,
                                     int WXUNUSED(desiredHeight))
 {
     // TODO: load colourmap.
-    HBITMAP hbmp = ::LoadBitmap(wxGetInstance(), name.t_str());
+    HBITMAP hbmp = ::LoadBitmap(wxGetResourceInstance(name.wc_str(), RT_BITMAP), name.t_str());
     if ( hbmp == nullptr )
     {
         // it's probably not found
@@ -623,7 +623,7 @@ bool wxICOResourceHandler::LoadIcon(wxIcon *icon,
     // try to load the icon from this program first to allow overriding the
     // standard icons (although why one would want to do it considering that
     // we already have wxApp::GetStdIcon() is unclear)
-    hicon = (HICON)::LoadImage(wxGetInstance(), name.t_str(), IMAGE_ICON,
+    hicon = (HICON)::LoadImage(wxGetResourceInstance(name.wc_str(), RT_GROUP_ICON), name.t_str(), IMAGE_ICON,
                                 desiredWidth, desiredHeight,
                                 LR_DEFAULTCOLOR);
 
@@ -689,7 +689,7 @@ bool wxPNGResourceHandler::LoadFile(wxBitmap *bitmap,
     if ( !wxLoadUserResource(&pngData, &pngSize,
                              name,
                              RT_RCDATA,
-                             wxGetInstance()) )
+                             wxGetResourceInstance(name.wc_str(), RT_RCDATA)) )
     {
         // Notice that this message is not translated because only the
         // programmer (and not the end user) can make any use of it.
