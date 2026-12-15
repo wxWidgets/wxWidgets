@@ -428,6 +428,9 @@ void wxGCDCImpl::DoSetDeviceClippingRegion( const wxRegion &region )
 
 void wxGCDCImpl::DestroyClippingRegion()
 {
+    if ( !m_graphicContext )
+        return;
+
     m_graphicContext->ResetClip();
 
     m_graphicContext->SetPen( m_pen );
