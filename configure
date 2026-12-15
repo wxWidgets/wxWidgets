@@ -40606,6 +40606,15 @@ if test "$wxUSE_STC" = "yes"; then
    to fix this." "$LINENO" 5
    fi
 
+   if (test "$wxUSE_MSW" != "yes" && test "$wxUSE_GTK" != "yes" && test "$wxUSE_OSX_COCOA" != "yes") || \
+           test "$wxUSE_UNIVERSAL" = "yes"; then
+       { $as_echo "$as_me:${as_lineno-$LINENO}: WARNING: wxStyledTextCtrl not built, it requires wxMSW, wxGTK or WXOSX_COCOA" >&5
+$as_echo "$as_me: WARNING: wxStyledTextCtrl not built, it requires wxMSW, wxGTK or WXOSX_COCOA" >&2;}
+       wxUSE_STC=no
+   fi
+fi
+
+if test "$wxUSE_STC" = "yes"; then
    $as_echo "#define wxUSE_STC 1" >>confdefs.h
 
    USE_STC=1

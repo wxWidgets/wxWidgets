@@ -3181,8 +3181,6 @@ IMPORTANT: please read docs/tech/tn0016.txt before modifying this file!
 
 <set var="STC_CMN_SRC" hints="files">
     src/stc/stc.cpp
-    src/stc/PlatWX.cpp
-    src/stc/ScintillaWX.cpp
     src/xrc/xh_styledtextctrl.cpp
     src/stc/minimap.cpp
 </set>
@@ -3193,8 +3191,22 @@ IMPORTANT: please read docs/tech/tn0016.txt before modifying this file!
     wx/stc/minimap.h
 </set>
 
+<set var="STC_MSW_SRC" hints="files">
+    src/stc/stc_msw.cpp
+</set>
+
+<set var="STC_MSW_HDR" hints="files">
+</set>
+
+<set var="STC_GTK_SRC" hints="files">
+    src/stc/stc_gtk.cpp
+</set>
+
+<set var="STC_GTK_HDR" hints="files">
+</set>
+
 <set var="STC_OSX_COCOA_SRC" hints="files">
-    src/stc/PlatWXcocoa.mm
+    src/stc/stc_osx.mm
 </set>
 
 <set var="STC_OSX_COCOA_HDR" hints="files">
@@ -3343,9 +3355,13 @@ IMPORTANT: please read docs/tech/tn0016.txt before modifying this file!
 
     <!-- wxSTC files: -->
     <set var="STC_PLATFORM_SRC" hints="files">
+        <if cond="TOOLKIT=='MSW'">$(STC_MSW_SRC)</if>
+        <if cond="TOOLKIT=='GTK'">$(STC_GTK_SRC)</if>
         <if cond="TOOLKIT=='OSX_COCOA'">$(STC_OSX_COCOA_SRC)</if>
     </set>
     <set var="STC_PLATFORM_HDR" hints="files">
+        <if cond="TOOLKIT=='MSW'">$(STC_MSW_HDR)</if>
+        <if cond="TOOLKIT=='GTK'">$(STC_GTK_HDR)</if>
         <if cond="TOOLKIT=='OSX_COCOA'">$(STC_OSX_COCOA_HDR)</if>
     </set>
     <set var="STC_SRC">$(STC_CMN_SRC) $(STC_PLATFORM_SRC)</set>

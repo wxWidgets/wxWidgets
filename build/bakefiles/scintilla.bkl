@@ -29,59 +29,119 @@
         </fragment>
     </if>
 
+    <set var="wxscintilla_osx_include_dir">
+        <if cond="TOOLKIT=='OSX_COCOA'">$(TOP_SRCDIR)src/stc/scintilla/cocoa</if>
+    </set>
+    <set var="wxscintilla_platform_define">
+        <if cond="TOOLKIT=='GTK'">GTK</if>
+    </set>
+
     <template id="wxscintilla_cppflags">
         <include>$(TOP_SRCDIR)src/stc/scintilla/include</include>
         <include>$(TOP_SRCDIR)src/stc/scintilla/src</include>
-        <define>__WX__</define>
+        <include>$(wxscintilla_osx_include_dir)</include>
+        <define>$(wxscintilla_platform_define)</define>
     </template>
 
     <set var="wxscintilla_usingdll">
         <if cond="SHARED=='1' and MONOLITHIC=='0'">WXUSINGDLL</if>
     </set>
 
-    <lib id="wxscintilla" template_append="3rdparty_lib,wxscintilla_cppflags,msvc_setup_h"
+    <set var="SCINTILLA_CMN_SRC" hints="files">
+        src/stc/scintilla/src/AutoComplete.cxx
+        src/stc/scintilla/src/AutoComplete.cxx
+        src/stc/scintilla/src/CallTip.cxx
+        src/stc/scintilla/src/CaseConvert.cxx
+        src/stc/scintilla/src/CaseFolder.cxx
+        src/stc/scintilla/src/CellBuffer.cxx
+        src/stc/scintilla/src/ChangeHistory.cxx
+        src/stc/scintilla/src/CharacterCategoryMap.cxx
+        src/stc/scintilla/src/CharacterType.cxx
+        src/stc/scintilla/src/CharClassify.cxx
+        src/stc/scintilla/src/ContractionState.cxx
+        src/stc/scintilla/src/DBCS.cxx
+        src/stc/scintilla/src/Decoration.cxx
+        src/stc/scintilla/src/Document.cxx
+        src/stc/scintilla/src/EditModel.cxx
+        src/stc/scintilla/src/EditView.cxx
+        src/stc/scintilla/src/Editor.cxx
+        src/stc/scintilla/src/Geometry.cxx
+        src/stc/scintilla/src/Indicator.cxx
+        src/stc/scintilla/src/KeyMap.cxx
+        src/stc/scintilla/src/LineMarker.cxx
+        src/stc/scintilla/src/MarginView.cxx
+        src/stc/scintilla/src/PerLine.cxx
+        src/stc/scintilla/src/PositionCache.cxx
+        src/stc/scintilla/src/RESearch.cxx
+        src/stc/scintilla/src/RunStyles.cxx
+        src/stc/scintilla/src/ScintillaBase.cxx
+        src/stc/scintilla/src/Selection.cxx
+        src/stc/scintilla/src/Style.cxx
+        src/stc/scintilla/src/UndoHistory.cxx
+        src/stc/scintilla/src/UniConversion.cxx
+        src/stc/scintilla/src/UniqueString.cxx
+        src/stc/scintilla/src/ViewStyle.cxx
+        src/stc/scintilla/src/XPM.cxx
+    </set>
+
+    <set var="SCINTILLA_MSW_SRC" hints="files">
+        src/stc/scintilla/win32/HanjaDic.cxx
+        src/stc/scintilla/win32/ListBox.cxx
+        src/stc/scintilla/win32/PlatWin.cxx
+        src/stc/scintilla/win32/ScintillaDLL.cxx
+        src/stc/scintilla/win32/ScintillaWin.cxx
+        src/stc/scintilla/win32/SurfaceD2D.cxx
+        src/stc/scintilla/win32/SurfaceGDI.cxx
+    </set>
+
+    <set var="SCINTILLA_GTK_SRC" hints="files">
+        src/stc/scintilla/gtk/PlatGTK.cxx
+        src/stc/scintilla/gtk/ScintillaGTK.cxx
+        src/stc/scintilla/gtk/ScintillaGTKAccessible.cxx
+        src/stc/scintilla/gtk/scintilla-marshal.c
+    </set>
+
+    <set var="SCINTILLA_OSX_COCOA_SRC" hints="files">
+        src/stc/scintilla/cocoa/InfoBar.mm
+        src/stc/scintilla/cocoa/PlatCocoa.mm
+        src/stc/scintilla/cocoa/ScintillaCocoa.mm
+        src/stc/scintilla/cocoa/ScintillaView.mm
+    </set>
+
+    <set var="SCINTILLA_PLATFORM_SRC" hints="files">
+        <if cond="TOOLKIT=='MSW'">$(SCINTILLA_MSW_SRC)</if>
+        <if cond="TOOLKIT=='GTK'">$(SCINTILLA_GTK_SRC)</if>
+        <if cond="TOOLKIT=='OSX_COCOA'">$(SCINTILLA_OSX_COCOA_SRC)</if>
+    </set>
+
+    <set var="SCINTILLA_SRC" hints="files">
+        $(SCINTILLA_CMN_SRC)
+        $(SCINTILLA_PLATFORM_SRC)
+    </set>
+
+    <set var="wxscintilla_deprecated_flags">
+        <if cond="TOOLKIT=='GTK'">-Wno-deprecated-declarations</if>
+        <if cond="TOOLKIT=='OSX_COCOA'">-Wno-deprecated-declarations</if>
+    </set>
+    <set var="wxscintilla_glib_define">
+        <if cond="TOOLKIT=='GTK'">GLIB_DISABLE_DEPRECATION_WARNINGS</if>
+    </set>
+
+    <lib id="wxscintilla" template_append="3rdparty_lib,wxscintilla_cppflags,msvc_setup_h,3rdparty_no_unused_parameter"
          cond="USE_STC=='1' and BUILDING_LIB=='1'">
         <if cond="FORMAT!='autoconf'">
             <include>$(SETUPHDIR)</include>
             <include>$(TOP_SRCDIR)include</include>
         </if>
+        <cxxflags>$(wxscintilla_deprecated_flags)</cxxflags>
+        <objcxxflags>-fobjc-arc</objcxxflags>
+        <define>$(wxscintilla_glib_define)</define>
         <define>$(wxscintilla_usingdll)</define>
         <define>__WX$(TOOLKIT)__</define>
         <define>$(WXUNIV_DEFINE)</define>
         <define>$(DEBUG_DEFINE)</define>
         <dirname>$(LIBDIRNAME)</dirname>
-        <sources>
-            src/stc/scintilla/src/AutoComplete.cxx
-            src/stc/scintilla/src/CallTip.cxx
-            src/stc/scintilla/src/CaseConvert.cxx
-            src/stc/scintilla/src/CaseFolder.cxx
-            src/stc/scintilla/src/CellBuffer.cxx
-            src/stc/scintilla/src/CharClassify.cxx
-            src/stc/scintilla/src/CharacterCategory.cxx
-            src/stc/scintilla/src/CharacterSet.cxx
-            src/stc/scintilla/src/ContractionState.cxx
-            src/stc/scintilla/src/DBCS.cxx
-            src/stc/scintilla/src/Decoration.cxx
-            src/stc/scintilla/src/Document.cxx
-            src/stc/scintilla/src/EditModel.cxx
-            src/stc/scintilla/src/EditView.cxx
-            src/stc/scintilla/src/Editor.cxx
-            src/stc/scintilla/src/Indicator.cxx
-            src/stc/scintilla/src/KeyMap.cxx
-            src/stc/scintilla/src/LineMarker.cxx
-            src/stc/scintilla/src/MarginView.cxx
-            src/stc/scintilla/src/PerLine.cxx
-            src/stc/scintilla/src/PositionCache.cxx
-            src/stc/scintilla/src/RESearch.cxx
-            src/stc/scintilla/src/RunStyles.cxx
-            src/stc/scintilla/src/ScintillaBase.cxx
-            src/stc/scintilla/src/Selection.cxx
-            src/stc/scintilla/src/Style.cxx
-            src/stc/scintilla/src/UniConversion.cxx
-            src/stc/scintilla/src/UniqueString.cxx
-            src/stc/scintilla/src/ViewStyle.cxx
-            src/stc/scintilla/src/XPM.cxx
-        </sources>
+        <sources>$(SCINTILLA_SRC)</sources>
     </lib>
 
     <!-- used to conditionally link against wxscintilla only if it's enabled -->
