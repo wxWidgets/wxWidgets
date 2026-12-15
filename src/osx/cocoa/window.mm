@@ -4499,15 +4499,26 @@ bool wxWidgetCocoaImpl::DoHandleKeyEvent(NSEvent *event)
 
     if ( HasUserKeyHandling() && [event type] == NSKeyDown)
     {
-        // Don't fire wxEVT_KEY_DOWN here in order to allow IME to intercept
-        // some key events. If the event is not handled by IME, either
-        // insertText: or doCommandBySelector: is called, so we send
-        // wxEVT_KEY_DOWN and wxEVT_CHAR there.
+        NSView* view = m_osxView;
+        if ( [view isKindOfClass:[NSScrollView class]] )
+            view = [(NSScrollView*)view documentView];
 
-        if ( [m_osxView isKindOfClass:[NSScrollView class] ] )
-            [[(NSScrollView*)m_osxView documentView] interpretKeyEvents:[NSArray arrayWithObject:event]];
+        // Unlike interpretKeyEvents:, handleEvent: tells us when the IME
+        // consumes a key without calling back, so we can skip emulating it.
+        // Exclude Command shortcuts as it claims those too (#23671).
+        wxTextInputClient* const client = wxOSXGetTextInputClient(view);
+        NSTextInputContext* const context =
+            client && client->HasMarkedText() && !wxevent.CmdDown()
+                ? [view inputContext] : nil;
+        if ( context )
+        {
+            if ( [context handleEvent:event] )
+                return true;
+        }
         else
-            [m_osxView interpretKeyEvents:[NSArray arrayWithObject:event]];
+        {
+            [view interpretKeyEvents:[NSArray arrayWithObject:event]];
+        }
 
         if ( IsInNativeKeyDown() && !WasKeyDownSent())
         {
