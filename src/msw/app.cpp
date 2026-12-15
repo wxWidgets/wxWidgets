@@ -524,7 +524,7 @@ bool wxApp::Initialize(int& argc_, wxChar **argv_)
             // mandatory, but recommended and could be the simplest way to
             // resolve the problem when not using MSVC.
             wxString maybeNoResources;
-            if ( !::LoadIcon(wxGetInstance(), wxT("wxICON_AAA")) )
+            if ( !::LoadIcon(wxGetResourceInstance(L"wxICON_AAA", RT_GROUP_ICON), wxT("wxICON_AAA")) )
             {
                 maybeNoResources = " (unless you don't include wx/msw/wx.rc "
                     "from your resource file intentionally, you should do it "

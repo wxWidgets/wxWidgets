@@ -176,7 +176,7 @@ wxCursor::wxCursor(const wxString& filename,
     switch ( kind )
     {
         case wxBITMAP_TYPE_CUR_RESOURCE:
-            hcursor = ::LoadCursor(wxGetInstance(), filename.t_str());
+            hcursor = ::LoadCursor(wxGetResourceInstance(filename.wc_str(), RT_GROUP_CURSOR), filename.t_str());
             break;
 
         case wxBITMAP_TYPE_ANI:
@@ -320,13 +320,13 @@ void wxCursor::InitFromStock(wxStockCursor idCursor)
     const StdCursor& stdCursor = stdCursors[idCursor];
     bool deleteLater = !stdCursor.isStd;
 
-    HCURSOR hcursor = ::LoadCursor(stdCursor.isStd ? nullptr : wxGetInstance(),
+    HCURSOR hcursor = ::LoadCursor(stdCursor.isStd ? nullptr : wxGetResourceInstance(stdCursor.name, RT_GROUP_CURSOR),
                                    stdCursor.name);
 
     // IDC_HAND may not be available on some versions of Windows.
     if ( !hcursor && idCursor == wxCURSOR_HAND)
     {
-        hcursor = ::LoadCursor(wxGetInstance(), wxT("WXCURSOR_HAND"));
+        hcursor = ::LoadCursor(wxGetResourceInstance(L"WXCURSOR_HAND", RT_GROUP_CURSOR), wxT("WXCURSOR_HAND"));
         deleteLater = true;
     }
 

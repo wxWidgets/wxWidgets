@@ -2634,7 +2634,7 @@ static wxImage LoadImageFromResource(const wxString &name, wxBitmapType type)
 
     if ( type == wxBITMAP_TYPE_BMP_RESOURCE )
     {
-        hBitmap.Init( ::LoadBitmap(wxGetInstance(), name.t_str()) );
+        hBitmap.Init( ::LoadBitmap(wxGetResourceInstance(name.wc_str(), RT_BITMAP), name.t_str()) );
 
         if ( !hBitmap )
         {
@@ -2643,7 +2643,7 @@ static wxImage LoadImageFromResource(const wxString &name, wxBitmapType type)
     }
     else if ( type == wxBITMAP_TYPE_ICO_RESOURCE )
     {
-        const HICON hIcon = ::LoadIcon(wxGetInstance(), name.t_str());
+        const HICON hIcon = ::LoadIcon(wxGetResourceInstance(name.wc_str(), RT_GROUP_ICON), name.t_str());
 
         if ( !hIcon )
         {
