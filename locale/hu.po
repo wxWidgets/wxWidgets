@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: wxWidgets 3.4\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-16 17:44+0200\n"
-"PO-Revision-Date: 2026-10-17 18:01+0200\n"
+"PO-Revision-Date: 2026-12-16 06:43+0100\n"
 "Last-Translator: Torma Zsolt <torma.zsolt@gmail.com>\n"
 "Language-Team: wxWidgets translators <wx-translators@wxwidgets.org>\n"
 "Language: hu\n"
@@ -6714,9 +6714,8 @@ msgid "failed to evaluate"
 msgstr "Nem sikerült végrehajtani '%s'-t\n"
 
 #: ../src/osx/cocoa/filedlg.mm:344
-#, fuzzy
 msgid "File type:"
-msgstr "Teletype"
+msgstr "Fájltípus:"
 
 #: ../src/osx/cocoa/menu.mm:238 ../src/osx/iphone/menu.mm:192
 msgctxt "macOS menu name"
