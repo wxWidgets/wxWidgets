@@ -301,6 +301,22 @@ bool wxToolBar::DoInsertTool(size_t pos, wxToolBarToolBase *toolBase)
 
         case wxTOOL_STYLE_CONTROL:
             wxWindow* control = tool->GetControl();
+
+            // The widget size is not controlled by wx, so at least make sure
+            // that its minimal size is respected by Qt.
+            wxSize minSize = control->GetMinSize();
+            if ( !minSize.IsFullySpecified() )
+            {
+                // Note that we intentionally don't use GetBestSize() here as
+                // the control may be explicitly given smaller size than its
+                // best size when adding it to the toolbar to prevent it from
+                // taking too much space, see b0ad9ccffd (Use control current,
+                // not best, size in wxMSW wxToolBar layout code, 2019-03-31).
+                minSize.SetDefaults(control->GetSize());
+            }
+
+            control->GetHandle()->setMinimumSize(wxQtConvertSize(minSize));
+
             GetQToolBar()->insertWidget(before, control->GetHandle());
             break;
     }
