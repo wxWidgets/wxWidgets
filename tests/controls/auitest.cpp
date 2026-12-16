@@ -924,7 +924,6 @@ TEST_CASE("wxAuiFloatingFrame::SetPaneWindow", "[aui]")
     std::unique_ptr<wxAuiFloatingFrame> const
         floatingFrame{manager.CreateFloatingFrame(frame.get(), pane)};
 
-#ifndef __WXQT__
     bool paneSizeChanged = false;
     floatingFrame->Bind(wxEVT_SIZE,
         [&](wxSizeEvent& event)
@@ -933,15 +932,10 @@ TEST_CASE("wxAuiFloatingFrame::SetPaneWindow", "[aui]")
             paneSizeChanged = true;
             event.Skip();
         });
-#endif // !__WXQT__
 
     floatingFrame->SetPaneWindow(pane);
 
-#ifndef __WXQT__
-    // wxQt defers resizeEvent() for this hidden top-level window,
-    // but the other ports send it synchronously from SetPaneWindow().
     CHECK( paneSizeChanged );
-#endif // !__WXQT__
     CHECK( floatingFrame->GetSize() == floatingSize );
 }
 
