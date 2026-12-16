@@ -342,6 +342,7 @@ All:
 - Don't give error in wxFileName::Mkdir(wxPATH_MKDIR_FULL) if directory exists.
 - Fix accessing elements of wxArray of bool (#27526).
 - Fix disabling options enabled by default in both CMake and configure (#27522).
+- Fix data loss in wxLZMAInputStream::Peek() before EOF (Scott Talbert, #27538).
 
 All (GUI):
 
