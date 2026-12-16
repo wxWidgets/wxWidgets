@@ -229,6 +229,7 @@ QT_HDR =
     wx/qt/app.h
     wx/qt/bitmap.h
     wx/qt/bmpbuttn.h
+    wx/qt/bmpcbox.h
     wx/qt/brush.h
     wx/qt/button.h
     wx/qt/calctrl.h
@@ -322,6 +323,7 @@ QT_SRC=
     src/qt/artqt.cpp
     src/qt/bitmap.cpp
     src/qt/bmpbuttn.cpp
+    src/qt/bmpcbox.cpp
     src/qt/brush.cpp
     src/qt/button.cpp
     src/qt/calctrl.cpp

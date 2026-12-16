@@ -359,6 +359,7 @@ IMPORTANT: please read docs/tech/tn0016.txt before modifying this file!
     wx/generic/paletteg.h
     wx/qt/datectrl.h
     wx/qt/timectrl.h
+    wx/qt/bmpcbox.h
 </set>
 
 <set var="QT_SRC" hints="files">
@@ -462,6 +463,7 @@ IMPORTANT: please read docs/tech/tn0016.txt before modifying this file!
     src/qt/renderer.cpp
     src/qt/graphics.cpp
     src/qt/artqt.cpp
+    src/qt/bmpcbox.cpp
 </set>
 
 <set var="MEDIA_QT_SRC" hints="files">
