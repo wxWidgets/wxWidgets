@@ -3342,7 +3342,7 @@ void DrawGridLines(wxListCtrl* listctrl, int item, int gap = 0)
                 continue;
 
             // add 1 to match the header lines
-            const int x = rectSubItem.GetRight() + 1;
+            const int x = rectSubItem.x + rectSubItem.width + 1;
             wxDrawHVLine(hdc, x, rc.top - gap, x, rc.bottom, clrGrid, 1);
         }
     }
