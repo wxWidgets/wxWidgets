@@ -623,6 +623,32 @@ TEST_CASE_METHOD(RequestFixture,
 }
 
 TEST_CASE_METHOD(RequestFixture,
+                 "WebRequest::Error::Start", "[net][webrequest][error]")
+{
+    if ( !InitBaseURL() )
+        return;
+
+    // Make the request fail before it becomes active by preventing it from
+    // creating the temporary file it needs to store the response.
+    wxWebSession& session = wxWebSession::GetDefault();
+    const wxString tempDirOrig = session.GetTempDir();
+    session.SetTempDir("/no/such/directory/really");
+
+    Create("http://127.0.0.1:51234");
+    request.SetStorage(wxWebRequest::Storage_File);
+    Run(wxWebRequest::State_Failed, 0);
+
+    session.SetTempDir(tempDirOrig);
+
+    // The request object must still be valid after failing to start.
+    CHECK( request.IsOk() );
+    CHECK( request.GetState() == wxWebRequest::State_Failed );
+
+    // And it must be possible to destroy it without crashing.
+    request = wxWebRequest();
+}
+
+TEST_CASE_METHOD(RequestFixture,
     "WebRequest::SSL::Error", "[net][webrequest][error]")
 {
     wxString url;

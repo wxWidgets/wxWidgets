@@ -258,6 +258,18 @@ void wxWebRequestImpl::SetState(wxWebRequest::State state, const wxString & fail
         // Note that matching DecRef() is done by ProcessStateEvent() later.
         IncRef();
     }
+    else if ( m_state != wxWebRequest::State_Active )
+    {
+        // ProcessStateEvent() releases the reference for all the other
+        // states, so we need to acquire it here if we didn't do it when
+        // switching to State_Active. This happens if the request fails before
+        // becoming active, e.g. because it couldn't be prepared, or after
+        // State_Unauthorized, whose reference had been already released.
+        //
+        // Note that this also ensures that this object stays alive until
+        // ProcessStateEvent() is called.
+        IncRef();
+    }
 
     m_state = state;
 
