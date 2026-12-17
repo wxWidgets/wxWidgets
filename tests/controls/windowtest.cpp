@@ -1066,4 +1066,45 @@ TEST_CASE("Window::AccessibleName", "[window][accessibility]")
     acc->Release();
 }
 
+TEST_CASE("Window::AccessibleNameRichText", "[window][accessibility]")
+{
+    // Rich edit controls have their own accessible object, which must still
+    // be used, with the given name, after SetAccessibleName().
+    auto text = make_unique<wxTextCtrl>(wxTheApp->GetTopWindow(), wxID_ANY,
+                                        "abc", wxDefaultPosition, wxDefaultSize,
+                                        wxTE_MULTILINE | wxTE_RICH2);
+    text->SetAccessibleName("Name");
+
+    IAccessible* acc = nullptr;
+    REQUIRE( ::AccessibleObjectFromWindow(GetHwndOf(text.get()),
+                                          static_cast<DWORD>(OBJID_CLIENT),
+                                          IID_IAccessible,
+                                          reinterpret_cast<void**>(&acc)) == S_OK );
+
+    VARIANT self;
+    self.vt = VT_I4;
+    self.lVal = CHILDID_SELF;
+
+    VARIANT role;
+    ::VariantInit(&role);
+    CHECK( acc->get_accRole(self, &role) == S_OK );
+    CHECK( role.vt == VT_I4 );
+    CHECK( role.lVal == ROLE_SYSTEM_TEXT );
+
+    wxBasicString name;
+    CHECK( acc->get_accName(self, name.ByRef()) == S_OK );
+    CHECK( wxString(name) == "Name" );
+
+    wxBasicString value;
+    CHECK( acc->get_accValue(self, value.ByRef()) == S_OK );
+    CHECK( wxString(value).StartsWith("abc") );
+
+    text->SetAccessibleName(wxString());
+    wxBasicString defaultName;
+    acc->get_accName(self, defaultName.ByRef());
+    CHECK( wxString(defaultName) != "Name" );
+
+    acc->Release();
+}
+
 #endif // __WXMSW__ && wxUSE_ACCESSIBILITY

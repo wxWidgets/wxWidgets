@@ -34,6 +34,11 @@
 #include <oleacc.h>
 
 #include "wx/msw/ole/oleutils.h"
+#include "wx/msw/private.h"
+#include "wx/msw/private/accessible.h"
+#include "wx/msw/private/comptr.h"
+
+#include <unordered_set>
 
 #ifndef OBJID_CLIENT
 #define OBJID_CLIENT 0xFFFFFFFC
@@ -2114,5 +2119,114 @@ wxAccSelectionFlags wxConvertFromWindowsSelFlag(int sel)
     return (wxAccSelectionFlags) wxsel;
 }
 
+// ----------------------------------------------------------------------------
+// Naming native accessible objects
+// ----------------------------------------------------------------------------
+
+namespace
+{
+
+// These GUIDs are defined here to avoid depending on the import libraries
+// providing them.
+const CLSID wxCLSID_AccPropServices =
+    { 0xb5f8350b, 0x0548, 0x48b1,
+      { 0xa6, 0xee, 0x88, 0xbd, 0x00, 0xb4, 0xa5, 0xe7 } };
+const IID wxIID_IAccPropServices =
+    { 0x6e26e776, 0x04f0, 0x495d,
+      { 0x80, 0xe4, 0x33, 0x30, 0x35, 0x2e, 0x31, 0x69 } };
+const GUID wxPROPID_ACC_NAME =
+    { 0x608d3df8, 0x8128, 0x4aa7,
+      { 0xa4, 0x28, 0xf5, 0x5e, 0x49, 0x26, 0x72, 0x91 } };
+
+// The windows named by wxMSWSetNativeAccessibleName().
+std::unordered_set<WXHWND> gs_annotatedWindows;
+
+wxCOMPtr<IAccPropServices> wxCreateAccPropServices()
+{
+    wxCOMPtr<IAccPropServices> services;
+    const HRESULT hr = ::CoCreateInstance(wxCLSID_AccPropServices, nullptr,
+                                          CLSCTX_INPROC_SERVER,
+                                          wxIID_IAccPropServices,
+                                          reinterpret_cast<void**>(&services));
+    if ( FAILED(hr) )
+    {
+        wxLogApiError(wxS("CoCreateInstance(CLSID_AccPropServices)"), hr);
+        return wxCOMPtr<IAccPropServices>();
+    }
+
+    return services;
+}
+
+// Returns true if the native control answers WM_GETOBJECT itself, i.e. has
+// its own accessible object and doesn't rely on the system proxies used by
+// CreateStdAccessibleObject().
+bool wxHasNativeAccessible(HWND hwnd)
+{
+    const LRESULT res = ::SendMessage(hwnd, WM_GETOBJECT, 0,
+                                      static_cast<LPARAM>(OBJID_CLIENT));
+    if ( res <= 0 )
+        return false;
+
+    // The object must be retrieved to be released, even if we don't use it.
+    wxCOMPtr<IAccessible> accessible;
+    return SUCCEEDED(::ObjectFromLresult(res, IID_IAccessible, 0,
+                                         reinterpret_cast<void**>(&accessible)));
+}
+
+} // anonymous namespace
+
+bool wxMSWSetNativeAccessibleName(wxWindow* win, const wxString& name)
+{
+    const HWND hwnd = GetHwndOf(win);
+    if ( !hwnd )
+        return false;
+
+    const bool annotated = gs_annotatedWindows.count(hwnd) != 0;
+    if ( !annotated && !wxHasNativeAccessible(hwnd) )
+        return false;
+
+    // Don't fall back to wxAccessible below even if we fail to set the name:
+    // the control is still more usable with its own accessible object.
+    if ( name.empty() )
+    {
+        if ( annotated )
+            wxMSWClearNativeAccessibleName(hwnd);
+
+        return true;
+    }
+
+    wxCOMPtr<IAccPropServices> services = wxCreateAccPropServices();
+    if ( !services )
+        return true;
+
+    const HRESULT hr = services->SetHwndPropStr(hwnd,
+                                                static_cast<DWORD>(OBJID_CLIENT),
+                                                CHILDID_SELF,
+                                                wxPROPID_ACC_NAME,
+                                                name.wc_str());
+    if ( FAILED(hr) )
+    {
+        wxLogApiError(wxS("IAccPropServices::SetHwndPropStr"), hr);
+        return true;
+    }
+
+    gs_annotatedWindows.insert(hwnd);
+
+    return true;
+}
+
+void wxMSWClearNativeAccessibleName(WXHWND hwnd)
+{
+    if ( !gs_annotatedWindows.erase(hwnd) )
+        return;
+
+    wxCOMPtr<IAccPropServices> services = wxCreateAccPropServices();
+    if ( services )
+    {
+        services->ClearHwndProps(static_cast<HWND>(hwnd),
+                                 static_cast<DWORD>(OBJID_CLIENT),
+                                 CHILDID_SELF, &wxPROPID_ACC_NAME, 1);
+    }
+}
 
 #endif  // wxUSE_OLE && wxUSE_ACCESSIBILITY

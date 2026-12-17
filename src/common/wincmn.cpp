@@ -52,6 +52,10 @@
 
 #if wxUSE_ACCESSIBILITY
     #include "wx/access.h"
+
+    #ifdef __WXMSW__
+        #include "wx/msw/private/accessible.h"
+    #endif
 #endif
 
 #if wxUSE_HELP
@@ -3422,6 +3426,18 @@ void wxWindowBase::SetAccessibleName(const wxString& name)
     wxAccessible* accessible = GetOrCreateAccessible();
     if ( !accessible )
     {
+#ifdef __WXMSW__
+        // Except that wxAccessible replaces the accessible object of the
+        // controls providing their own, such as rich edit controls, instead
+        // of leaving everything else to it, so just change their name.
+        if ( wxMSWSetNativeAccessibleName(self, name) )
+        {
+            wxAccessible::NotifyEvent(wxACC_EVENT_OBJECT_NAMECHANGE, self,
+                                      wxOBJID_CLIENT, wxACC_SELF);
+            return;
+        }
+#endif // __WXMSW__
+
         accessible = new wxAccessible(self);
         SetAccessible(accessible);
     }
