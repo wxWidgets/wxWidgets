@@ -75,6 +75,7 @@
 #endif
 
 #include "wx/msw/private.h"
+#include "wx/msw/private/accessible.h"
 #include "wx/msw/private/darkmode.h"
 #include "wx/msw/private/imm.h"
 #include "wx/msw/private/keyboard.h"
@@ -440,6 +441,11 @@ wxWindowMSW::~wxWindowMSW()
 
     if ( m_hWnd )
     {
+#if wxUSE_ACCESSIBILITY
+        // Remove the name possibly set by SetAccessibleName().
+        wxMSWClearNativeAccessibleName(m_hWnd);
+#endif // wxUSE_ACCESSIBILITY
+
         // Don't destroy the window when shutting down, this is unnecessary and
         // can result in other messages being generated and possibly resulting
         // in WM_ENDSESSION reentrancy.

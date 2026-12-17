@@ -86,6 +86,18 @@ protected:
     virtual long MSWGetCheckedState(TControl* ctrl) const = 0;
 };
 
+// Some native controls, notably rich edit ones, have their own accessible
+// object, which would be replaced by the one created by wxAccessible. This
+// function sets the name of such a control using MSAA dynamic annotation
+// instead, which keeps the native object, and does nothing and returns false
+// if the control doesn't have its own accessible object. Passing an empty
+// name removes the name set before.
+bool wxMSWSetNativeAccessibleName(wxWindow* win, const wxString& name);
+
+// Removes the name set by wxMSWSetNativeAccessibleName(), if any: must be
+// called before destroying the window.
+void wxMSWClearNativeAccessibleName(WXHWND hwnd);
+
 #endif // wxUSE_ACCESSIBILITY
 
 #endif // _WX_PRIVATE_ACCESSIBLE_H_
