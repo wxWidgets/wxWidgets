@@ -694,6 +694,11 @@ void wxChoice::MSWDoPopupOrDismiss(bool show)
     wxASSERT_MSG( !HasFlag(wxCB_SIMPLE),
                   wxT("can't popup/dismiss the list for simple combo box") );
 
+    // there is nothing to hide if the list isn't shown, so don't take the
+    // focus from another window below
+    if ( !show && !::SendMessage(GetHwnd(), CB_GETDROPPEDSTATE, 0, 0) )
+        return;
+
     // we *must* set focus to the combobox before showing or hiding the drop
     // down as without this we get WM_LBUTTONDOWN messages with invalid HWND
     // when hiding it (whether programmatically or manually) resulting in a
