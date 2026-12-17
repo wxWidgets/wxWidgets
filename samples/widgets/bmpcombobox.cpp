@@ -236,7 +236,7 @@ wxEND_EVENT_TABLE()
 // implementation
 // ============================================================================
 
-#if defined(__WXMSW__) || defined(__WXGTK__)
+#if defined(__WXMSW__) || defined(__WXGTK__) || defined(__WXQT__)
     #define NATIVE_OR_GENERIC_CTRLS     NATIVE_CTRLS
 #else
     #define NATIVE_OR_GENERIC_CTRLS     GENERIC_CTRLS
