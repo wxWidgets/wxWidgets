@@ -647,6 +647,14 @@ bool wxTextCtrl::MSWCreateText(const wxString& value,
 
     m_updatesCount = -1;
 
+    // The native controls only accept 32767 characters from the user by
+    // default and while AdjustSpaceLimit() raises this limit when it's hit,
+    // it can only do it after getting EN_MAXTEXT, i.e. after the character
+    // typed at the limit has been lost. So remove the limit for multiline
+    // controls, which are used for long texts, from the beginning.
+    if ( IsMultiLine() )
+        SetMaxLength(0);
+
 #if wxUSE_RICHEDIT
     if (IsRich())
     {

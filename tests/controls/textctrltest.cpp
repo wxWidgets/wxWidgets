@@ -46,6 +46,8 @@
 static const int TEXT_HEIGHT = 200;
 
 #if defined(__WXMSW__) && !defined(__WXUNIVERSAL__)
+    #include "wx/msw/private.h"
+
     #define wxHAS_2CHAR_NEWLINES
     #if wxUSE_UIACTIONSIMULATOR && wxUSE_RICHEDIT
         #define wxHAS_TEXT_URL_TEST
@@ -1903,6 +1905,69 @@ TEST_CASE("wxTextCtrl::EmptyUndoBuffer", "[wxTextCtrl][undo]")
 }
 
 #endif // __MINGW32_TOOLCHAIN__
+
+#if defined(__WXMSW__) && !defined(__WXUNIVERSAL__)
+
+// The native controls take only 32767 characters from the user by default,
+// check that this limit doesn't apply to multiline controls.
+TEST_CASE("wxTextCtrl::TypeBeyondNativeLimit", "[wxTextCtrl][maxlen]")
+{
+    long style = 0;
+
+    SECTION("Plain")
+    {
+        style = wxTE_MULTILINE;
+    }
+
+#if wxUSE_RICHEDIT
+    SECTION("Rich")
+    {
+        style = wxTE_MULTILINE | wxTE_RICH;
+    }
+
+    SECTION("Rich v2")
+    {
+        style = wxTE_MULTILINE | wxTE_RICH2;
+    }
+#endif // wxUSE_RICHEDIT
+
+    if ( !style )
+    {
+        // This can happen when explicitly selecting just a single section to
+        // execute -- this code still runs even if the corresponding section is
+        // skipped, so we have to explicitly skip it too in this case.
+        return;
+    }
+
+    INFO("wxTextCtrl with style " << style);
+
+    wxString value;
+    while ( value.length() < 32767 )
+        value += "word ";
+    value.Truncate(32767);
+
+    // Don't wrap this long text, as Wine rich edit controls run out of memory
+    // when wrapping it in 32-bit builds.
+    auto text = make_unique<wxTextCtrl>(wxTheApp->GetTopWindow(), wxID_ANY,
+                                        value,
+                                        wxDefaultPosition, wxDefaultSize,
+                                        style | wxTE_DONTWRAP);
+    REQUIRE( text->GetLastPosition() == 32767 );
+
+    EventCounter maxlen(text.get(), wxEVT_TEXT_MAXLEN);
+
+    // Send the characters directly to the control instead of simulating the
+    // key presses, which would require it to have focus.
+    text->SetInsertionPointEnd();
+    ::SendMessage(GetHwndOf(text.get()), WM_CHAR, 'x', 1);
+    ::SendMessage(GetHwndOf(text.get()), WM_CHAR, 'y', 1);
+
+    CHECK( text->GetLastPosition() == 32769 );
+    CHECK( text->GetRange(32767, 32769) == "xy" );
+    CHECK( maxlen.GetCount() == 0 );
+}
+
+#endif // __WXMSW__ && !__WXUNIVERSAL__
 
 #if wxUSE_RICHEDIT
 
