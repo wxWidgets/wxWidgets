@@ -17,6 +17,7 @@
     #include "wx/app.h"
     #include "wx/sizer.h"
     #include "wx/listbox.h"
+    #include "wx/statbox.h"
 #endif // WX_PRECOMP
 
 #include "asserthelper.h"
@@ -553,3 +554,29 @@ TEST_CASE("Sizer::CombineFlags", "[sizer]")
 
     wxUnusedVar(n);
 }
+
+#if wxUSE_STATBOX
+
+TEST_CASE_METHOD(BoxSizerTestCase, "StaticBoxSizer::DestroyBox", "[sizer]")
+{
+    wxStaticBoxSizer* const
+        boxSizer = new wxStaticBoxSizer(wxVERTICAL, m_win.get(), "Box");
+    boxSizer->Add(new wxWindow(boxSizer->GetStaticBox(), wxID_ANY));
+    m_sizer->Add(boxSizer);
+    m_win->Layout();
+
+    boxSizer->GetStaticBox()->Destroy();
+    CHECK( !boxSizer->GetStaticBox() );
+
+    wxWindow* const child = new wxWindow(m_win.get(), wxID_ANY,
+                                         wxDefaultPosition, wxSize(10, 10));
+    boxSizer->Add(child);
+    m_win->Layout();
+    CHECK( child->GetPosition() == wxPoint(0, 0) );
+
+    m_sizer->Show(boxSizer, false);
+    CHECK( !child->IsShown() );
+    CHECK( !boxSizer->AreAnyItemsShown() );
+}
+
+#endif // wxUSE_STATBOX
