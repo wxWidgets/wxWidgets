@@ -491,8 +491,17 @@ wxProgressDialog::~wxProgressDialog()
                 break;
 
             default:
-                // An event has arrive, so dispatch it.
-                wxEventLoop::GetActive()->Dispatch();
+                // Dispatch an event only if there is one: for a message the
+                // task dialog thread sent, PeekMessage() has processed it and
+                // Dispatch() would block, even once the thread terminates.
+                // There is no active loop after the main one has ended.
+                {
+                    MSG msg;
+                    const bool pending = ::PeekMessage(&msg, nullptr, 0, 0, PM_NOREMOVE);
+                    wxEventLoopBase* const loop = wxEventLoop::GetActive();
+                    if ( pending && loop )
+                        loop->Dispatch();
+                }
         }
     }
 
