@@ -133,6 +133,9 @@ void wxBusyInfo::Init(const wxBusyInfoFlags& flags)
 
 void wxBusyInfo::UpdateText(const wxString& str)
 {
+    if ( !m_InfoFrame )
+        return;
+
 #if wxUSE_MARKUP
     m_text->SetLabelMarkup(str);
 #else // !wxUSE_MARKUP
@@ -142,11 +145,17 @@ void wxBusyInfo::UpdateText(const wxString& str)
 
 void wxBusyInfo::UpdateLabel(const wxString& str)
 {
+    if ( !m_InfoFrame )
+        return;
+
     m_text->SetLabelText(str);
 }
 
 wxBusyInfo::~wxBusyInfo()
 {
+    if ( !m_InfoFrame )
+        return;
+
     m_InfoFrame->Show(false);
     m_InfoFrame->Close();
 }

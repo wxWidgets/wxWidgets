@@ -21,6 +21,7 @@
 #endif // !PCH
 
 #include "wx/app.h"
+#include "wx/busyinfo.h"
 #include "wx/button.h"
 #include "wx/clipbrd.h"
 #include "wx/dataobj.h"
@@ -678,3 +679,17 @@ TEST_CASE("wxWindow::Dump", "[window]")
     CHECK_THAT( s, Catch::Contains("wxButton") );
     CHECK_THAT( s, Catch::Contains("bloordyblop") );
 }
+
+#if wxUSE_BUSYINFO
+
+TEST_CASE("GUI::BusyInfoParentDestroyed", "[guifuncs][busyinfo]")
+{
+    wxWindow* const parent = new wxPanel(wxTheApp->GetTopWindow());
+    wxBusyInfo info("Busy", parent);
+    parent->Destroy();
+
+    info.UpdateText("Still busy");
+    info.UpdateLabel("Still busy");
+}
+
+#endif // wxUSE_BUSYINFO
