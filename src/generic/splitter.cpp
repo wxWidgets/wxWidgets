@@ -233,8 +233,13 @@ void wxSplitterWindow::OnMouseEvent(wxMouseEvent& event)
             // Start the drag now
             m_dragMode = wxSPLIT_DRAG_DRAGGING;
 
-            // Capture mouse and set the cursor
-            CaptureMouse();
+            // Capture mouse and set the cursor. Guard against re-capturing: if a
+            // previous drag was interrupted (capture lost before the matching
+            // LeftUp, e.g. on macOS window activation changes), the window can
+            // already be in the capture stack and calling CaptureMouse() again
+            // asserts ("Recapturing the mouse in the same window?").
+            if ( !HasCapture() )
+                CaptureMouse();
             SetResizeCursor();
 
             if ( !isLive )
@@ -258,8 +263,11 @@ void wxSplitterWindow::OnMouseEvent(wxMouseEvent& event)
         // We can stop dragging now and see what we've got.
         m_dragMode = wxSPLIT_DRAG_NONE;
 
-        // Release mouse and unset the cursor
-        ReleaseMouse();
+        // Release mouse and unset the cursor. Only release if we actually have
+        // the capture; an interrupted drag can leave m_dragMode == DRAGGING with
+        // the capture already gone, and releasing then asserts.
+        if ( HasCapture() )
+            ReleaseMouse();
         SetCursor(* wxSTANDARD_CURSOR);
 
         // exit if unsplit after doubleclick
