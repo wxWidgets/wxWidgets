@@ -925,6 +925,45 @@ wxTextProofOptions wxTextCtrl::GetProofCheckOptions() const
 
 #endif // wxUSE_SPELLCHECK
 
+#if wxUSE_RICHEDIT && wxUSE_OLE && defined(wxHAS_TOM_H)
+
+// Aligns every paragraph of a rich control as the style says, without selecting
+// anything, recording an undo step or marking the control modified.
+static bool wxMSWAlignRichText(HWND hwnd, long style)
+{
+    wxCOMPtr<IRichEditOle> richEditOle;
+    if ( !::SendMessage(hwnd, EM_GETOLEINTERFACE, 0, (LPARAM)&richEditOle) ||
+            !richEditOle )
+        return false;
+
+    wxCOMPtr<ITextDocument> doc;
+    if ( FAILED(richEditOle->QueryInterface(wxIID_PPV_ARGS(ITextDocument, &doc))) )
+        return false;
+
+    wxCOMPtr<ITextRange> range;
+    wxCOMPtr<ITextPara> para;
+    if ( FAILED(doc->Range(0, 0, &range)) ||
+            FAILED(range->Expand(tomStory, nullptr)) ||
+                FAILED(range->GetPara(&para)) )
+        return false;
+
+    long alignment = tomAlignLeft;
+    if ( style & wxTE_CENTRE )
+        alignment = tomAlignCenter;
+    else if ( style & wxTE_RIGHT )
+        alignment = tomAlignRight;
+
+    const bool modified = ::SendMessage(hwnd, EM_GETMODIFY, 0, 0) != 0;
+    doc->Undo(tomSuspend, nullptr);
+    const HRESULT hr = para->SetAlignment(alignment);
+    doc->Undo(tomResume, nullptr);
+    ::SendMessage(hwnd, EM_SETMODIFY, modified, 0);
+
+    return SUCCEEDED(hr);
+}
+
+#endif // wxUSE_RICHEDIT && wxUSE_OLE && wxHAS_TOM_H
+
 void wxTextCtrl::SetWindowStyleFlag(long style)
 {
     // changing the alignment of the control dynamically works under Win2003
@@ -935,7 +974,19 @@ void wxTextCtrl::SetWindowStyleFlag(long style)
     if ( IsRich() )
     {
         const long alignMask = wxTE_LEFT | wxTE_CENTRE | wxTE_RIGHT;
-        if ( (style & alignMask) != (GetWindowStyle() & alignMask) )
+        bool aligned = false;
+#if wxUSE_RICHEDIT && wxUSE_OLE && defined(wxHAS_TOM_H)
+        // aligning the paragraphs keeps the focus, the selection, the styles
+        // and the undo history, which recreating the control loses
+        if ( (style & alignMask) != (GetWindowStyle() & alignMask) &&
+                GetRichVersion() >= 4 )
+        {
+            wxEventBlocker block(this, wxEVT_TEXT);
+            aligned = wxMSWAlignRichText(GetHwnd(), style);
+        }
+#endif // wxUSE_RICHEDIT && wxUSE_OLE && wxHAS_TOM_H
+
+        if ( !aligned && (style & alignMask) != (GetWindowStyle() & alignMask) )
         {
             const wxString value = GetValue();
             const wxPoint pos = GetPosition();
