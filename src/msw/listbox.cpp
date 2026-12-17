@@ -292,8 +292,14 @@ void wxListBox::DoDeleteOneItem(unsigned int n)
     }
 #endif // wxUSE_OWNER_DRAWN
 
+    // Deleting an item scrolls the caret item into view, so keep the items
+    // that were shown.
+    const int top = (int)SendMessage(GetHwnd(), LB_GETTOPINDEX, 0, 0);
+
     SendMessage(GetHwnd(), LB_DELETESTRING, n, 0);
     m_noItems--;
+
+    SendMessage(GetHwnd(), LB_SETTOPINDEX, (int)n < top ? top - 1 : top, 0);
 
     MSWOnItemsChanged();
 
@@ -519,8 +525,11 @@ void wxListBox::SetString(unsigned int n, const wxString& s)
     if ( s == GetString(n) )
         return;
 
-    // remember the state of the item
+    // remember the state of the item, and of the list, which deleting and
+    // inserting the item scrolls and moves the caret of
     bool wasSelected = IsSelected(n);
+    const int top = (int)SendMessage(GetHwnd(), LB_GETTOPINDEX, 0, 0);
+    const int caret = (int)SendMessage(GetHwnd(), LB_GETCARETINDEX, 0, 0);
 
     void *oldData = nullptr;
     wxClientData *oldObjData = nullptr;
@@ -547,6 +556,10 @@ void wxListBox::SetString(unsigned int n, const wxString& s)
     // we may have lost the selection
     if ( wasSelected )
         Select(n);
+
+    if ( HasMultipleSelection() && caret != LB_ERR )
+        SendMessage(GetHwnd(), LB_SETCARETINDEX, caret, FALSE);
+    SendMessage(GetHwnd(), LB_SETTOPINDEX, top, 0);
 
     MSWOnItemsChanged();
 }
