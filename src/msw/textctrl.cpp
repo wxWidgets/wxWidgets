@@ -1032,14 +1032,31 @@ wxString wxTextCtrl::GetRange(long from, long to) const
 #if wxUSE_RICHEDIT
     if ( IsRich() )
     {
-        int len = GetWindowTextLength(GetHwnd());
+        // Don't use GetWindowTextLength() unless we have to: it counts each
+        // paragraph end as CR LF, which takes a time proportional to the
+        // length of the text, while EM_GETTEXTLENGTHEX doesn't.
+        long len;
+        if ( m_verRichEdit > 1 )
+        {
+            GETTEXTLENGTHEX gtl;
+            gtl.flags = GTL_NUMCHARS | GTL_PRECISE;
+            gtl.codepage = 1200;
+            len = ::SendMessage(GetHwnd(), EM_GETTEXTLENGTHEX, (WPARAM)&gtl, 0);
+        }
+        else // RichEdit 1.0 doesn't have EM_GETTEXTLENGTHEX
+        {
+            len = ::GetWindowTextLength(GetHwnd());
+        }
+
         if ( len > from )
         {
-            if ( to == -1 )
+            if ( to == -1 || to > len )
                 to = len;
 
-            // alloc one extra WORD as needed by the control
-            wxStringBuffer tmp(str, ++len);
+            // Allocate only what the range needs, and not the whole text,
+            // which can be much longer, and one extra WORD as needed by the
+            // control.
+            wxStringBuffer tmp(str, to - from + 1);
             wxChar *p = tmp;
 
             TEXTRANGE textRange;

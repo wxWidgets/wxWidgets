@@ -1828,6 +1828,64 @@ And there is a mispeled word)");
 }
 #endif // !__WXGTK2__
 
+TEST_CASE("wxTextCtrl::GetRange", "[wxTextCtrl][range]")
+{
+    long style = wxTE_MULTILINE | wxTE_DONTWRAP;
+
+    SECTION("Plain") { }
+    SECTION("Rich") { style |= wxTE_RICH; }
+    SECTION("Rich v2") { style |= wxTE_RICH2; }
+
+    INFO("wxTextCtrl with style " << style);
+
+    auto text = make_unique<wxTextCtrl>(wxTheApp->GetTopWindow(),
+                                        wxID_ANY, "",
+                                        wxDefaultPosition,
+                                        wxSize(400, 200),
+                                        style);
+
+    text->ChangeValue("first line\nsecond line\nthird");
+
+    const long second = text->XYToPosition(0, 1);
+    const long third = text->XYToPosition(0, 2);
+    const long last = text->GetLastPosition();
+
+    CHECK( text->GetRange(0, 5) == "first" );
+    CHECK( text->GetRange(6, second + 6) == "line\nsecond" );
+    CHECK( text->GetRange(second, second + 6) == "second" );
+    CHECK( text->GetRange(second + 7, third) == "line\n" );
+    CHECK( text->GetRange(third, last) == "third" );
+    CHECK( text->GetRange(last - 1, last) == "d" );
+    CHECK( text->GetRange(0, last) == "first line\nsecond line\nthird" );
+    CHECK( text->GetRange(3, 3).empty() );
+    CHECK( text->GetRange(last, last).empty() );
+
+#ifdef __WXMSW__
+    // Other ports return an empty string for a range past the end of the text.
+    CHECK( text->GetRange(third, last + 10) == "third" );
+    CHECK( text->GetRange(last + 1, last + 10).empty() );
+#endif // __WXMSW__
+
+    // A line break takes 2 positions in plain MSW controls and 1 elsewhere.
+    const long lineBreak = second - 10;
+
+    // Ranges in a longer text, so that they are much shorter than it. Don't
+    // use XYToPosition() there: rich MSW controls may not have laid out the
+    // lines out of view yet.
+    wxString longText;
+    for ( int n = 0; n < 10000; n++ )
+        longText += "0123456789";
+    longText += "\nend";
+    text->ChangeValue(longText);
+
+    const long longLast = text->GetLastPosition();
+    CHECK( text->GetRange(50000, 50010) == "0123456789" );
+    CHECK( text->GetRange(50005, 50015) == "5678901234" );
+    CHECK( text->GetRange(longLast - 3, longLast) == "end" );
+    CHECK( text->GetRange(longLast - lineBreak - 5, longLast) == "89\nend" );
+    CHECK( text->GetRange(0, longLast) == longText );
+}
+
 TEST_CASE("wxTextCtrl::InitialCanUndo", "[wxTextCtrl][undo]")
 {
     long style = 0;
