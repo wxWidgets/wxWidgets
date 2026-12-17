@@ -2781,7 +2781,8 @@ int wxAuiNotebook::SetSelection(size_t new_page)
 void wxAuiNotebook::SetSelectionToWindow(wxWindow *win)
 {
     const int idx = m_tabs.GetIdxFromWindow(win);
-    wxCHECK_RET( idx != wxNOT_FOUND, wxT("invalid notebook page") );
+    if ( idx == wxNOT_FOUND )
+        return;
 
 
     // since a tab was clicked, let the parent know that we received
