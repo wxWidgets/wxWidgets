@@ -995,6 +995,24 @@ void wxTextCtrl::SetWindowStyleFlag(long style)
         ::SendMessage(GetHwnd(), EM_SETOPTIONS, set ? ECOOP_OR : ECOOP_AND,
                       set ? ECO_NOHIDESEL : ~ECO_NOHIDESEL);
     }
+
+    // rich edit controls also ignore changes to WS_HSCROLL and ES_AUTOHSCROLL
+    // after their creation, but wrap their lines at the width of the target
+    // device, which can be changed at any time without losing anything
+    if ( IsRich() && IsMultiLine() &&
+            ((style & wxTE_DONTWRAP) != (GetWindowStyle() & wxTE_DONTWRAP)) )
+    {
+        const bool wrap = !(style & wxTE_DONTWRAP);
+
+        // no target device and width 0 wrap the lines at the window edge,
+        // while width 1 doesn't wrap them at all; the control keeps the same
+        // text at the top and the selection as they were
+        ::SendMessage(GetHwnd(), EM_SETTARGETDEVICE, 0, wrap ? 0 : 1);
+
+        // the control also keeps showing the horizontal scrollbar, disabled,
+        // because of ES_DISABLENOSCROLL used for wxTE_RICH2, unless told not to
+        ::SendMessage(GetHwnd(), EM_SHOWSCROLLBAR, SB_HORZ, !wrap);
+    }
 #endif // wxUSE_RICHEDIT
 
     wxControl::SetWindowStyleFlag(style);

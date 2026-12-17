@@ -46,6 +46,8 @@
 static const int TEXT_HEIGHT = 200;
 
 #if defined(__WXMSW__) && !defined(__WXUNIVERSAL__)
+    #include "wx/msw/private.h"
+
     #define wxHAS_2CHAR_NEWLINES
     #if wxUSE_UIACTIONSIMULATOR && wxUSE_RICHEDIT
         #define wxHAS_TEXT_URL_TEST
@@ -1931,6 +1933,132 @@ TEST_CASE("wxTextCtrl::RichWithHint", "[wxTextCtrl][hint][rich]")
     CHECK( text->GetHint() == "This is a hint" );
     CHECK( text->GetValue() == "" );
 }
+
+#if defined(__WXMSW__) && !defined(__WXUNIVERSAL__)
+
+// Rich edit controls don't wrap their text according to WS_HSCROLL and
+// ES_AUTOHSCROLL changed after their creation, check that wxTE_DONTWRAP can
+// still be changed for them.
+TEST_CASE("wxTextCtrl::ChangeWrap", "[wxTextCtrl][wrap][rich]")
+{
+    long richStyle = 0;
+
+    SECTION("Rich")
+    {
+        richStyle = wxTE_RICH;
+    }
+
+    SECTION("Rich2")
+    {
+        richStyle = wxTE_RICH2;
+    }
+
+    wxString line;
+    for ( int n = 0; n < 20; ++n )
+        line += "word ";
+
+    wxString value;
+    for ( int n = 0; n < 50; ++n )
+        value << n << ' ' << line << '\n';
+
+    const auto hasHScroll = [](wxTextCtrl* text)
+    {
+        return (::GetWindowLong(GetHwndOf(text), GWL_STYLE) & WS_HSCROLL) != 0;
+    };
+
+    // Returns the position of the first character shown.
+    const auto firstVisible = [](wxTextCtrl* text)
+    {
+        const HWND hwnd = GetHwndOf(text);
+        const LRESULT line = ::SendMessage(hwnd, EM_GETFIRSTVISIBLELINE, 0, 0);
+        return static_cast<long>(::SendMessage(hwnd, EM_LINEINDEX, line, 0));
+    };
+
+    // Returns the position of the start of the line containing pos.
+    const auto lineStart = [](wxTextCtrl* text, long pos)
+    {
+        const HWND hwnd = GetHwndOf(text);
+        const LRESULT line = ::SendMessage(hwnd, EM_LINEFROMCHAR, pos, 0);
+        return static_cast<long>(::SendMessage(hwnd, EM_LINEINDEX, line, 0));
+    };
+
+    auto text = make_unique<wxTextCtrl>
+                (
+                    wxTheApp->GetTopWindow(), wxID_ANY, value,
+                    wxDefaultPosition, wxSize(200, 100),
+                    wxTE_MULTILINE | wxTE_DONTWRAP | richStyle
+                );
+
+    const int unwrappedLines = text->GetNumberOfLines();
+    CHECK( unwrappedLines == 51 );
+    CHECK( hasHScroll(text.get()) );
+
+    text->EmptyUndoBuffer();
+    text->DiscardEdits();
+    text->ShowPosition(text->XYToPosition(0, 30));
+    text->SetSelection(text->XYToPosition(3, 30), text->XYToPosition(8, 30));
+    const long top = firstVisible(text.get());
+    long from, to;
+    text->GetSelection(&from, &to);
+
+    EventCounter updated(text.get(), wxEVT_TEXT);
+
+    text->SetWindowStyleFlag(text->GetWindowStyleFlag() & ~wxTE_DONTWRAP);
+
+    CHECK( text->GetNumberOfLines() > unwrappedLines );
+    CHECK( !hasHScroll(text.get()) );
+    CHECK( firstVisible(text.get()) == top );
+    CHECK( text->GetValue() == value );
+    CHECK( !text->IsModified() );
+    CHECK( !text->CanUndo() );
+    CHECK( updated.GetCount() == 0 );
+
+    long fromAfter, toAfter;
+    text->GetSelection(&fromAfter, &toAfter);
+    CHECK( fromAfter == from );
+    CHECK( toAfter == to );
+
+    // Check that the scrollbar doesn't come back when the control updates it.
+    text->SetSize(wxSize(150, 120));
+    text->ShowPosition(text->GetLastPosition());
+    text->Update();
+    CHECK( !hasHScroll(text.get()) );
+
+    text->ShowPosition(text->XYToPosition(0, 100));
+    const long topWrapped = firstVisible(text.get());
+    text->MarkDirty();
+
+    text->SetWindowStyleFlag(text->GetWindowStyleFlag() | wxTE_DONTWRAP);
+
+    CHECK( text->GetNumberOfLines() == unwrappedLines );
+    CHECK( hasHScroll(text.get()) );
+    CHECK( firstVisible(text.get()) == lineStart(text.get(), topWrapped) );
+    CHECK( text->GetValue() == value );
+    CHECK( text->IsModified() );
+    CHECK( !text->CanUndo() );
+    CHECK( updated.GetCount() == 0 );
+
+    // Check that a control created with wrapping can stop wrapping too and
+    // scrolls horizontally then.
+    auto wrapped = make_unique<wxTextCtrl>
+                   (
+                       wxTheApp->GetTopWindow(), wxID_ANY, value,
+                       wxDefaultPosition, wxSize(200, 100),
+                       wxTE_MULTILINE | richStyle
+                   );
+    CHECK( wrapped->GetNumberOfLines() > unwrappedLines );
+    CHECK( !hasHScroll(wrapped.get()) );
+
+    wrapped->SetWindowStyleFlag(wrapped->GetWindowStyleFlag() | wxTE_DONTWRAP);
+
+    CHECK( wrapped->GetNumberOfLines() == unwrappedLines );
+    CHECK( hasHScroll(wrapped.get()) );
+
+    ::SendMessage(GetHwndOf(wrapped.get()), WM_HSCROLL, SB_PAGERIGHT, 0);
+    CHECK( ::GetScrollPos(GetHwndOf(wrapped.get()), SB_HORZ) > 0 );
+}
+
+#endif // __WXMSW__ && !__WXUNIVERSAL__
 
 #endif // wxUSE_RICHEDIT
 
