@@ -15,6 +15,8 @@
 #ifndef WX_PRECOMP
 #endif // WX_PRECOMP
 
+#if wxUSE_THREADS
+
 #include "wx/thread.h"
 #include "wx/utils.h"
 
@@ -391,3 +393,5 @@ TEST_CASE("MiscThread::ThreadConditions", "[thread]")
         t->Wait();
     }
 }
+
+#endif // wxUSE_THREADS

@@ -14,11 +14,11 @@
     #include "wx/wx.h"
 #endif
 
+#if wxUSE_STREAMS && wxUSE_FILE
+
 #include "wx/wfstream.h"
 #include "wx/filename.h"
 #include "bstream.h"
-
-#if wxUSE_STREAMS && wxUSE_FILE
 
 #include "testfile.h"
 

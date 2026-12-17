@@ -205,12 +205,14 @@ void FileFunctionsTestCase::DoFindFile(const wxString& filePath)
     wxString foundFile = wxFindFirstFile(filePath, wxFILE);
     CHECK( foundFile == filePath );
 
+#if wxUSE_FILESYSTEM
     // Check if file can be found (method 2).
     wxFileSystem fs;
     wxString furl = fs.FindFirst(filePath, wxFILE);
     wxFileName fname = wxFileName::URLToFileName(furl);
     foundFile = fname.GetFullPath();
     CHECK( foundFile == filePath );
+#endif // wxUSE_FILESYSTEM
 
     wxRemoveFile(filePath);
 }
@@ -232,6 +234,7 @@ TEST_CASE_METHOD(FileFunctionsTestCase,
     // Base names must be the same.
     CHECK( fn1.GetName() == fn2.GetName() );
 
+#if wxUSE_FILESYSTEM
     // Check using method 2.
     wxFileSystem fs;
     wxString furl = fs.FindFirst(fileMask, wxFILE);
@@ -244,6 +247,7 @@ TEST_CASE_METHOD(FileFunctionsTestCase,
     CHECK( fn1.GetFullPath() != fn2.GetFullPath() );
     // Base names must be the same.
     CHECK( fn1.GetName() == fn2.GetName() );
+#endif // wxUSE_FILESYSTEM
 }
 
 TEST_CASE_METHOD(FileFunctionsTestCase,

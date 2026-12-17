@@ -175,6 +175,7 @@ TEST_CASE("ConvAuto::FallbackShort", "[convauto]")
                   wxFONTENCODING_ISO8859_5);
 }
 
+#if wxUSE_STREAMS
 // test whether two lines of text are converted properly from a stream
 static void TestTextStream(const char *src,
                            size_t srclength,
@@ -252,3 +253,4 @@ TEST_CASE("ConvAuto::StreamFallbackMultibyte", "[convauto]")
     TestTextStream("\x61\x82\xa0\x0A\x83\xc0",
                    6, line1, line2, wxFONTENCODING_CP932);
 }
+#endif // wxUSE_STREAMS

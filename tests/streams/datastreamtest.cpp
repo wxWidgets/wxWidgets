@@ -16,6 +16,8 @@
     #include "wx/wx.h"
 #endif // WX_PRECOMP
 
+#if wxUSE_STREAMS
+
 #include <vector>
 
 #include "wx/datstrm.h"
@@ -299,3 +301,4 @@ TEST_CASE("DataStream::NaNRW", "[datastream][stream]")
     //TODO?
 }
 
+#endif // wxUSE_STREAMS

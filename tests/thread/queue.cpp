@@ -18,6 +18,8 @@
     #include "wx/thread.h"
 #endif // WX_PRECOMP
 
+#if wxUSE_THREADS
+
 #include "wx/msgqueue.h"
 
 // ----------------------------------------------------------------------------
@@ -215,3 +217,5 @@ TEST_CASE("wxMessageQueue::NonCopyable", "[msgqueue]")
 
     CHECK( queue.ReceiveTimeout(0, nc2) == wxMSGQUEUE_TIMEOUT );
 }
+
+#endif // wxUSE_THREADS
