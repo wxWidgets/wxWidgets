@@ -444,7 +444,19 @@ public:
         m_read_bytes = 0;
     }
 
-    size_t GetSize() const override { return m_httpsize; }
+    // Special value of m_httpsize meaning that the size of the response is
+    // not known and that it must be read until the connection is closed.
+    static const size_t UNKNOWN_SIZE = static_cast<size_t>(-1);
+
+    size_t GetSize() const override
+    {
+        // Don't return UNKNOWN_SIZE from here: it would be taken for a real,
+        // huge, size by the callers, which typically use GetSize() to allocate
+        // the buffer to read the data into, while 0 is the documented way of
+        // saying that the size of the stream is not known.
+        return m_httpsize == UNKNOWN_SIZE ? 0 : m_httpsize;
+    }
+
     virtual ~wxHTTPStream() { m_http->Abort(); }
 
 protected:
@@ -464,9 +476,9 @@ size_t wxHTTPStream::OnSysRead(void *buffer, size_t bufsize)
     size_t ret = wxSocketInputStream::OnSysRead(buffer, bufsize);
     m_read_bytes += ret;
 
-    if (m_httpsize==(size_t)-1 && m_lasterror == wxSTREAM_READ_ERROR )
+    if (m_httpsize==UNKNOWN_SIZE && m_lasterror == wxSTREAM_READ_ERROR )
     {
-        // if m_httpsize is (size_t) -1 this means read until connection closed
+        // if m_httpsize is UNKNOWN_SIZE this means read until connection closed
         // which is equivalent to getting a READ_ERROR, for clients however this
         // must be translated into EOF, as it is the expected way of signalling
         // end of the content
@@ -507,10 +519,21 @@ wxInputStream *wxHTTP::GetInputStream(const wxString& path)
 
     inp_stream = new wxHTTPStream(this);
 
-    if (!GetHeader(wxT("Content-Length")).empty())
-        inp_stream->m_httpsize = wxAtoi(GetHeader(wxT("Content-Length")));
-    else
-        inp_stream->m_httpsize = (size_t)-1;
+    // The value of this header comes from the server and so can be anything at
+    // all, including a negative number or a number too big to be represented
+    // by size_t, so check that it really is a valid size before using it and
+    // just consider the size to be unknown if it isn't.
+    inp_stream->m_httpsize = wxHTTPStream::UNKNOWN_SIZE;
+
+    wxLongLong_t contentLength;
+    if ( GetHeader(wxT("Content-Length")).ToLongLong(&contentLength) &&
+            contentLength >= 0 )
+    {
+        const size_t size = static_cast<size_t>(contentLength);
+        if ( static_cast<wxLongLong_t>(size) == contentLength &&
+                size != wxHTTPStream::UNKNOWN_SIZE )
+            inp_stream->m_httpsize = size;
+    }
 
     inp_stream->m_read_bytes = 0;
 
