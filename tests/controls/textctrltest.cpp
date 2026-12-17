@@ -1941,17 +1941,17 @@ TEST_CASE("wxTextCtrl::TypeBeyondNativeLimit", "[wxTextCtrl][maxlen]")
 
     INFO("wxTextCtrl with style " << style);
 
-    // Use many short words rather than a single long one, which takes much
-    // longer to wrap.
     wxString value;
     while ( value.length() < 32767 )
         value += "word ";
     value.Truncate(32767);
 
+    // Don't wrap this long text, as Wine rich edit controls run out of memory
+    // when wrapping it in 32-bit builds.
     auto text = make_unique<wxTextCtrl>(wxTheApp->GetTopWindow(), wxID_ANY,
                                         value,
                                         wxDefaultPosition, wxDefaultSize,
-                                        style);
+                                        style | wxTE_DONTWRAP);
     REQUIRE( text->GetLastPosition() == 32767 );
 
     EventCounter maxlen(text.get(), wxEVT_TEXT_MAXLEN);
