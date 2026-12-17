@@ -236,6 +236,10 @@ int wxNotebook::DoSetSelection( size_t page, int flags )
 
     int selOld = GetSelection();
 
+    // Only move the focus to the new page if it was inside the notebook.
+    wxWindow* const focus = FindFocus();
+    const bool focusInPage = focus && focus != this && IsDescendant(focus);
+
     if ( !(flags & SetSelection_SendEvent) )
     {
         g_signal_handlers_block_by_func(m_widget, (void*)switch_page, this);
@@ -251,7 +255,7 @@ int wxNotebook::DoSetSelection( size_t page, int flags )
     m_selection = page;
 
     wxNotebookPage *client = GetPage(page);
-    if ( client )
+    if ( client && focusInPage )
         client->SetFocus();
 
     return selOld;
