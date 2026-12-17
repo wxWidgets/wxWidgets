@@ -15,6 +15,7 @@
 #include <QtWidgets/QItemDelegate>
 #include <QtWidgets/QStyledItemDelegate>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QPainter>
 
 #ifndef WX_PRECOMP
     #include "wx/bitmap.h"
@@ -1103,6 +1104,54 @@ public:
     }
 
 protected:
+    // Draw the row and then the rules on top of it, if they're enabled.
+    virtual void drawRow(QPainter* painter,
+                         const QStyleOptionViewItem& option,
+                         const QModelIndex& index) const override
+    {
+        QTreeView::drawRow(painter, option, index);
+
+        const wxListCtrl* const listctrl = GetHandler();
+        if ( !listctrl || !listctrl->InReportView() )
+            return;
+
+        const bool drawHRules = listctrl->HasFlag(wxLC_HRULES);
+        const bool drawVRules = listctrl->HasFlag(wxLC_VRULES);
+        const int columnCount = header()->count();
+        if ( !(drawHRules || drawVRules) || !columnCount )
+            return;
+
+        // Use the same colour as QTableView uses for its grid.
+        const int hint = style()->styleHint(QStyle::SH_Table_GridLineColor,
+                                            &option, this);
+
+        painter->save();
+        painter->setPen(QColor::fromRgba(static_cast<QRgb>(hint)));
+
+        const QRect& rect = option.rect;
+
+        if ( drawHRules )
+        {
+            // Stop at the end of the last column, as wxMSW does.
+            const int last = columnCount - 1;
+            const int right = columnViewportPosition(last) + columnWidth(last) - 1;
+
+            painter->drawLine(0, rect.bottom(), right, rect.bottom());
+        }
+
+        if ( drawVRules )
+        {
+            for ( int col = 0; col < columnCount; ++col )
+            {
+                const int x = columnViewportPosition(col) + columnWidth(col) - 1;
+
+                painter->drawLine(x, rect.top(), x, rect.bottom());
+            }
+        }
+
+        painter->restore();
+    }
+
     virtual void currentChanged(const QModelIndex& current,
                                 const QModelIndex& previous) override
     {
@@ -1901,6 +1950,9 @@ void wxListCtrl::SetWindowStyleFlag(long style)
         GetQListTreeWidget()->setModel(m_model);
         delete oldModel;
     }
+
+    // Ensure that the rules are shown or hidden immediately.
+    GetQListTreeWidget()->viewport()->update();
 }
 
 long wxListCtrl::GetNextItem(long item, int WXUNUSED(geometry), int state) const
