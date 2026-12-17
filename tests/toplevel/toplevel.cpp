@@ -17,6 +17,7 @@
     #include "wx/app.h"
     #include "wx/dialog.h"
     #include "wx/frame.h"
+    #include "wx/menu.h"
     #include "wx/textctrl.h"
     #include "wx/toplevel.h"
 #endif // WX_PRECOMP
@@ -115,3 +116,20 @@ TEST_CASE("wxTopLevel::ShowEvent", "[tlw][show][event]")
 
     CHECK( countShow.WaitEvent() );
 }
+
+#if wxUSE_MENUBAR
+
+TEST_CASE("wxFrame::DestroyMenuBar", "[frame][menubar]")
+{
+    wxFrame* const frame = new wxFrame(nullptr, wxID_ANY, "Test frame");
+    DestroyOnScopeExit destroy(frame);
+
+    wxMenuBar* const menuBar = new wxMenuBar;
+    menuBar->Append(new wxMenu, "&Test");
+    frame->SetMenuBar(menuBar);
+
+    menuBar->Destroy();
+    CHECK( !frame->GetMenuBar() );
+}
+
+#endif // wxUSE_MENUBAR

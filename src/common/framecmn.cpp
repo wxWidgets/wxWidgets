@@ -268,6 +268,13 @@ wxPoint wxFrameBase::GetClientAreaOrigin() const
 
 void wxFrameBase::RemoveChild(wxWindowBase *child)
 {
+#if wxUSE_MENUBAR
+    if ( child == m_frameMenuBar )
+    {
+        m_frameMenuBar = nullptr;
+    }
+#endif // wxUSE_MENUBAR
+
 #if wxUSE_STATUSBAR
     if ( child == m_frameStatusBar )
     {
