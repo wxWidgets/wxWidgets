@@ -119,7 +119,7 @@ bool IsNull(void *p)
 
 TEST_CASE("wxStaticCast", "[rtti]")
 {
-#if wxUSE_TARSTREAM
+#if wxUSE_TARSTREAM && wxUSE_STREAMS
     wxTarEntry tarEntry;
     CHECK( wxStaticCast(&tarEntry, wxArchiveEntry) );
 
@@ -134,19 +134,21 @@ TEST_CASE("wxStaticCast", "[rtti]")
 #endif // wxUSE_ZIPSTREAM
 
     WX_ASSERT_FAILS_WITH_ASSERT( IsNull(wxStaticCast(entry, wxTarEntry)) );
-#endif // wxUSE_TARSTREAM
+#endif // wxUSE_TARSTREAM && wxUSE_STREAMS
 }
 
 TEST_CASE("RTTI::ClassInfo", "[rtti]")
 {
     wxObject obj;
     CHECK( obj.GetClassInfo()->IsKindOf(wxCLASSINFO(wxObject)) );
+#if wxUSE_STREAMS
     CHECK( !obj.GetClassInfo()->IsKindOf(wxCLASSINFO(wxArchiveEntry)) );
 
 #if wxUSE_ZIPSTREAM
     wxZipEntry zipEntry;
     CHECK( zipEntry.GetClassInfo()->IsKindOf(wxCLASSINFO(wxArchiveEntry)) );
 #endif // wxUSE_ZIPSTREAM
+#endif // wxUSE_STREAMS
 }
 
 // ----------------------------------------------------------------------------

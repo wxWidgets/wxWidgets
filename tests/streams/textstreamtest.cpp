@@ -16,6 +16,8 @@
     #include "wx/wx.h"
 #endif // WX_PRECOMP
 
+#if wxUSE_STREAMS
+
 #include "wx/txtstrm.h"
 #include "wx/wfstream.h"
 
@@ -298,3 +300,5 @@ TEST_CASE("wxTextInputStream::GetChar", "[text][input][stream][char]")
         CHECK( tis.GetInputStream().Eof() );
     }
 }
+
+#endif // wxUSE_STREAMS

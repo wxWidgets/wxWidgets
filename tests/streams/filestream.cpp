@@ -15,6 +15,8 @@
     #include "wx/wx.h"
 #endif
 
+#if wxUSE_STREAMS
+
 #include "wx/wfstream.h"
 
 #include "bstream.h"
@@ -132,3 +134,5 @@ WX_STREAM_TEST_CASE(fileStream, Output_Write)
 WX_STREAM_TEST_CASE(fileStream, Output_LastWrite)
 WX_STREAM_TEST_CASE(fileStream, Output_SeekO)
 WX_STREAM_TEST_CASE(fileStream, Output_TellO)
+
+#endif // wxUSE_STREAMS
