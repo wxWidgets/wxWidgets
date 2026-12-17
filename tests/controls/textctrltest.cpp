@@ -2007,7 +2007,12 @@ TEST_CASE("wxTextCtrl::ChangeWrap", "[wxTextCtrl][wrap][rich]")
 
     CHECK( text->GetNumberOfLines() > unwrappedLines );
     CHECK( !hasHScroll(text.get()) );
-    CHECK( firstVisible(text.get()) == top );
+
+    // Wine rich edit controls don't keep the same text at the top when the
+    // target device changes.
+    if ( !wxIsRunningUnderWine() )
+        CHECK( firstVisible(text.get()) == top );
+
     CHECK( text->GetValue() == value );
     CHECK( !text->IsModified() );
     CHECK( !text->CanUndo() );
