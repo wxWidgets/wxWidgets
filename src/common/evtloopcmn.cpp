@@ -264,6 +264,21 @@ void wxEventLoopManual::DoRunLoop()
         // give them the possibility to do whatever they want
         OnNextIteration();
 
+        // process the events queued by QueueEvent() first, as they have
+        // higher priority than idle events, but do it here, before generating
+        // the idle events below, and not only in ProcessEvents(), which then
+        // blocks in Dispatch(): otherwise, if we were woken up only to process
+        // these events, e.g. queued by CallAfter() from another thread, no
+        // idle events would be generated after them until the next native
+        // event arrived
+        if ( wxTheApp )
+        {
+            wxTheApp->ProcessPendingEvents();
+
+            if ( m_shouldExit )
+                break;
+        }
+
         // generate and process idle events for as long as we don't
         // have anything else to do, but stop doing this if Exit() is
         // called by one of the idle handlers
