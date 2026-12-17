@@ -1960,8 +1960,14 @@ void wxTextCtrl::ChangeFontGlobally()
     {
         SetUpdateFont(false);
 
+        // Changing the font doesn't modify the contents of the control, even
+        // if it's done by replacing them, so keep the modified flag as it was.
+        const bool modified = m_modified;
+
         Clear();
         AppendText(value);
+
+        m_modified = modified;
     }
 }
 
