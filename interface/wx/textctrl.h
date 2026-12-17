@@ -1660,6 +1660,34 @@ public:
     virtual void EmptyUndoBuffer();
 
     /**
+        Makes the control insert only plain text when text is pasted or
+        dropped into it.
+
+        By default, a rich text control inserts the richest format available,
+        e.g. RTF text with its fonts and colors. When this function is called
+        with @true, the control inserts the plain text instead, which takes
+        the format of the text around it, as typed text does, and refuses data
+        without any text, such as files or images. This is useful for an
+        application that formats the text itself, e.g. a code editor
+        highlighting its syntax: it would otherwise have to handle
+        wxEVT_TEXT_PASTE to paste plain text, and couldn't prevent dropped
+        text from bringing in its own formatting at all.
+
+        This applies to every paste, e.g. with Paste() or the keyboard, and to
+        every drop, including text dragged from within the control itself.
+
+        Currently only implemented in wxMSW, for the controls using wxTE_RICH
+        or wxTE_RICH2 style; plain text controls only ever insert plain text
+        anyhow. Does nothing in the other ports.
+
+        @param only
+            @true to insert only plain text, @false to go back to the default.
+
+        @since 3.9.0
+    */
+    virtual void AcceptOnlyPlainText(bool only);
+
+    /**
         This function inserts into the control the character which would have
         been inserted if the given key event had occurred in the text control.
 

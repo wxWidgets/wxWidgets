@@ -716,6 +716,9 @@ public:
 
     virtual void EmptyUndoBuffer() { }
 
+    // insert only plain text when text is pasted or dropped into the control
+    virtual void AcceptOnlyPlainText(bool WXUNUSED(only)) { }
+
 
     // styles handling
     // ---------------

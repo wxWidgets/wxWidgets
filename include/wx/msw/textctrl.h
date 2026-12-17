@@ -66,6 +66,10 @@ public:
     virtual bool CanRedo() const override;
 #if wxUSE_RICHEDIT
     virtual void EmptyUndoBuffer() override;
+    virtual void AcceptOnlyPlainText(bool only) override
+    {
+        m_acceptOnlyPlainText = only;
+    }
 #endif // wxUSE_RICHEDIT
 
     virtual void SetInsertionPointEnd() override;
@@ -137,6 +141,9 @@ public:
 
     int GetRichVersion() const { return m_verRichEdit; }
     bool IsRich() const { return m_verRichEdit != 0; }
+
+    // whether AcceptOnlyPlainText() was called to accept only plain text
+    bool MSWAcceptsOnlyPlainText() const { return m_acceptOnlyPlainText; }
 
     // rich edit controls are not compatible with normal ones and we must set
     // the colours and font for them otherwise
@@ -284,6 +291,9 @@ protected:
     // Rich text controls need temporary scaling when they are created on a
     // display with non-system DPI.
     float m_richDPIscale;
+
+    // true if only plain text should be inserted on paste or drop
+    bool m_acceptOnlyPlainText;
 #endif // wxUSE_RICHEDIT
 
     // number of EN_UPDATE events sent by Windows when we change the controls
