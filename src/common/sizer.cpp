@@ -2931,7 +2931,7 @@ bool wxStaticBoxSizer::CheckForNonBoxChildren(wxSizer* sizer) const
 
 bool wxStaticBoxSizer::CheckIfNonBoxChild(wxWindow* win) const
 {
-    if ( m_staticBox->IsDescendant(win) )
+    if ( !m_staticBox || m_staticBox->IsDescendant(win) )
         return false;
 
     // Warn if the window is not a child of the static box, which it really
@@ -2962,6 +2962,12 @@ wxSizerItem* wxStaticBoxSizer::DoInsert(size_t index, wxSizerItem* item)
 
 void wxStaticBoxSizer::RepositionChildren(const wxSize& minSize)
 {
+    if ( !m_staticBox )
+    {
+        wxBoxSizer::RepositionChildren(minSize);
+        return;
+    }
+
     int top_border, other_border;
     m_staticBox->GetBordersForSizer(&top_border, &other_border);
 
@@ -3042,6 +3048,9 @@ void wxStaticBoxSizer::RepositionChildren(const wxSize& minSize)
 
 wxSize wxStaticBoxSizer::CalcMin()
 {
+    if ( !m_staticBox )
+        return wxBoxSizer::CalcMin();
+
     int top_border, other_border;
     m_staticBox->GetBordersForSizer(&top_border, &other_border);
 
@@ -3061,12 +3070,16 @@ wxSize wxStaticBoxSizer::CalcMin()
 
 void wxStaticBoxSizer::ShowItems( bool show )
 {
-    m_staticBox->Show( show );
+    if ( m_staticBox )
+        m_staticBox->Show( show );
     wxBoxSizer::ShowItems( show );
 }
 
 bool wxStaticBoxSizer::AreAnyItemsShown() const
 {
+    if ( !m_staticBox )
+        return wxBoxSizer::AreAnyItemsShown();
+
     // We don't need to check the status of our child items: if the box is
     // shown, this sizer should be considered shown even if all its elements
     // are hidden (or, more prosaically, there are no elements at all). And,
