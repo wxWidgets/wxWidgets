@@ -262,12 +262,18 @@ void wxToolTip::SetDelay(long milliseconds)
 
 void wxToolTip::SetAutoPop(long milliseconds)
 {
+    // Make sure the tooltip has been created
+    (void) GetToolTipCtrl();
+
     SendTooltipMessageToAll(ms_hwndTT, TTM_SETDELAYTIME,
                             TTDT_AUTOPOP, milliseconds);
 }
 
 void wxToolTip::SetReshow(long milliseconds)
 {
+    // Make sure the tooltip has been created
+    (void) GetToolTipCtrl();
+
     SendTooltipMessageToAll(ms_hwndTT, TTM_SETDELAYTIME,
                             TTDT_RESHOW, milliseconds);
 }
