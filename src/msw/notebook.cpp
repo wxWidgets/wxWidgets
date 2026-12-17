@@ -321,6 +321,10 @@ int wxNotebook::SetSelection(size_t nPage)
 
 void wxNotebook::UpdateSelection(int selNew)
 {
+    // Check this before hiding the old page, which may take the focus away.
+    wxWindow* const focus = FindFocus();
+    const bool focusInPage = focus && focus != this && IsDescendant(focus);
+
     if ( m_selection != wxNOT_FOUND )
         m_pages[m_selection]->Show(false);
 
@@ -335,12 +339,12 @@ void wxNotebook::UpdateSelection(int selNew)
         // notebook itself is not currently shown.
         if ( ::IsWindowVisible(GetHwnd()) )
         {
-            // And second, don't give focus away if the tab control itself has
-            // it, as this is how the native property sheets behave: if you
-            // explicitly click on the tab label giving it focus, it will
-            // remain after switching to another page. But if the focus was
-            // inside the notebook page, it switches to the new page.
-            if ( !HasFocus() )
+            // And second, only give focus to the new page if it was inside
+            // the notebook page, as this is how the native property sheets
+            // behave: if you explicitly click on the tab label giving it
+            // focus, it will remain after switching to another page, and
+            // focus elsewhere in the window stays where it is.
+            if ( focusInPage )
                 pPage->SetFocus();
         }
     }
