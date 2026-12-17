@@ -280,6 +280,7 @@ set(QT_HDR
     wx/generic/paletteg.h
     wx/qt/datectrl.h
     wx/qt/timectrl.h
+    wx/qt/bmpcbox.h
 )
 
 set(QT_SRC
@@ -383,6 +384,7 @@ set(QT_SRC
     src/qt/renderer.cpp
     src/qt/graphics.cpp
     src/qt/artqt.cpp
+    src/qt/bmpcbox.cpp
 )
 
 set(MEDIA_QT_SRC
