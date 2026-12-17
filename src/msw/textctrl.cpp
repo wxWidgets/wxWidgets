@@ -766,6 +766,14 @@ bool wxTextCtrl::MSWCreateText(const wxString& value,
     }
 
 #if wxUSE_RICHEDIT
+    // Rich edit controls mark themselves as modified when they are created
+    // with some text, unlike the plain EDIT ones, but this text comes from the
+    // program and not the user, so reset the modified flag.
+    if ( IsRich() )
+    {
+        DiscardEdits();
+    }
+
     // For RichEdit >= 4, SetFont(), called above from MSWCreateControl(), uses
     // EM_SETCHARFORMAT which affects the undo buffer, meaning that CanUndo()
     // for a newly created control returns true, which is unexpected, so clear
@@ -940,6 +948,7 @@ void wxTextCtrl::SetWindowStyleFlag(long style)
             const wxString value = GetValue();
             const wxPoint pos = GetPosition();
             const wxSize size = GetSize();
+            const bool modified = IsModified();
 
             // delete the old window
             HWND hwnd = GetHwnd();
@@ -974,6 +983,9 @@ void wxTextCtrl::SetWindowStyleFlag(long style)
                 m_backgroundColour = wxNullColour;
                 SetBackgroundColour(colBg);
             }
+
+            if ( modified )
+                MarkDirty();
 
             // note that text styles are lost but this is probably not a big
             // problem: if you use styles, you probably don't use nor change
@@ -3254,11 +3266,18 @@ bool wxTextCtrl::SetForegroundColour(const wxColour& colour)
 
     if ( IsRich() )
     {
-        // change the colour of everything
+        // change the colour of everything, keeping the modified flag as it
+        // was: rich edit sets it when the format of its text changes, but
+        // this doesn't modify the contents of the control
+        const bool modified = IsModified();
+
         WinStruct<CHARFORMAT> cf;
         cf.dwMask = CFM_COLOR;
         cf.crTextColor = wxColourToRGB(colour);
         ::SendMessage(GetHwnd(), EM_SETCHARFORMAT, SCF_ALL, (LPARAM)&cf);
+
+        if ( !modified )
+            DiscardEdits();
     }
 
     return true;
@@ -3270,6 +3289,8 @@ bool wxTextCtrl::SetFont(const wxFont& font)
     // a wxEVT_TEXT event as if the user changed the value. This is not
     // the case, so suppress the event.
     wxEventBlocker block(this, wxEVT_TEXT);
+
+    const bool modified = IsRich() && IsModified();
 
     if ( !wxTextCtrlBase::SetFont(font) )
         return false;
@@ -3293,6 +3314,11 @@ bool wxTextCtrl::SetFont(const wxFont& font)
 
         SetStyle(-1, -1, attr);
     }
+
+    // Rich edit controls mark themselves as modified when their font changes,
+    // but this doesn't modify their contents.
+    if ( IsRich() && !modified )
+        DiscardEdits();
 
     return true;
 }
