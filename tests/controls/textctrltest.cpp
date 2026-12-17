@@ -1864,6 +1864,75 @@ TEST_CASE("wxTextCtrl::InitialCanUndo", "[wxTextCtrl][undo]")
     CHECK( !text->CanUndo() );
 }
 
+TEST_CASE("wxTextCtrl::InitialIsModified", "[wxTextCtrl][modified]")
+{
+    long style = 0;
+    wxString value;
+
+    SECTION("Plain") { }
+    SECTION("With wxTE_MULTILINE") { style = wxTE_MULTILINE; }
+
+    SECTION("Rich") { style = wxTE_RICH; }
+    SECTION("Rich with wxTE_MULTILINE") { style = wxTE_RICH | wxTE_MULTILINE; }
+
+    SECTION("Rich v2") { style = wxTE_RICH2; }
+    SECTION("Rich v2 with wxTE_MULTILINE") { style = wxTE_RICH2 | wxTE_MULTILINE; }
+    SECTION("Rich v2 with wxTE_MULTILINE and value")
+    {
+        style = wxTE_RICH2 | wxTE_MULTILINE;
+        value = "Hello";
+    }
+
+    INFO("wxTextCtrl with style " << style);
+
+    auto text = make_unique<wxTextCtrl>(wxTheApp->GetTopWindow(), wxID_ANY,
+                                        value,
+                                        wxDefaultPosition,
+                                        wxDefaultSize,
+                                        style);
+
+    // A newly created control hasn't been modified by the user.
+    CHECK( !text->IsModified() );
+
+    // Neither has a control whose value was changed by the program.
+    text->ChangeValue("foo");
+    CHECK( !text->IsModified() );
+
+    text->SetValue("bar");
+    CHECK( !text->IsModified() );
+
+    text->MarkDirty();
+    CHECK( text->IsModified() );
+
+    text->DiscardEdits();
+    CHECK( !text->IsModified() );
+
+    // Changing the font or the colours doesn't modify the contents either.
+    text->SetFont(wxFontInfo(14).Family(wxFONTFAMILY_TELETYPE));
+    CHECK( !text->IsModified() );
+
+    text->SetForegroundColour(*wxRED);
+    CHECK( !text->IsModified() );
+
+    text->SetBackgroundColour(*wxYELLOW);
+    CHECK( !text->IsModified() );
+
+    // But it doesn't reset the modified flag if it was set.
+    text->MarkDirty();
+    text->SetFont(wxFontInfo(16).Family(wxFONTFAMILY_TELETYPE));
+    text->SetForegroundColour(*wxBLUE);
+    CHECK( text->IsModified() );
+
+    // Changing the alignment recreates rich controls in wxMSW, which must
+    // keep the modified flag as it was.
+    text->SetWindowStyleFlag(text->GetWindowStyleFlag() | wxTE_CENTRE);
+    CHECK( text->IsModified() );
+
+    text->DiscardEdits();
+    text->SetWindowStyleFlag(text->GetWindowStyleFlag() & ~wxTE_CENTRE);
+    CHECK( !text->IsModified() );
+}
+
 // This test would always fail with MinGW-32 for the same reason as described
 // above.
 #ifndef __MINGW32_TOOLCHAIN__
