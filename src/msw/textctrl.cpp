@@ -1092,11 +1092,10 @@ wxString wxTextCtrl::GetRange(long from, long to) const
 
 void wxTextCtrl::DoSetValue(const wxString& value, int flags)
 {
-    // if the text is long enough, it's faster to just set it instead of first
-    // comparing it with the old one (chances are that it will be different
-    // anyhow, this comparison is there to avoid flicker for small single-line
-    // edit controls mostly)
-    if ( (value.length() > 0x400) || (value != DoGetValue()) )
+    // comparing the text is much faster than setting it, and setting the same
+    // text would move the insertion point and scroll, which it doesn't do for
+    // the same text
+    if ( value != DoGetValue() )
     {
         DoWriteText(value, flags /* doesn't include SelectionOnly here */);
 
