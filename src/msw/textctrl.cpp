@@ -3671,11 +3671,13 @@ bool wxTextCtrl::SetStyle(long start, long end, const wxTextAttr& style)
     if ( !MSWSetParaFormat(style, start, end) )
         ok = false;
 
-    if ( start != startOld || end != endOld )
-    {
-        // restore the original selection
+    // restore the original selection if formatting changed it, which it
+    // doesn't when it formats the whole text, as SetFont() does: restoring it
+    // anyhow would make a backward selection forward and scroll to its end
+    long startNew, endNew;
+    GetSelection(&startNew, &endNew);
+    if ( startNew != startOld || endNew != endOld )
         DoSetSelection(startOld, endOld, SetSel_NoScroll);
-    }
 
     return ok;
 }
