@@ -447,6 +447,38 @@ TEST_CASE_METHOD(BoxSizerTestCase, "BoxSizer::Replace", "[sizer]")
     m_sizer->Replace(0, new wxSizerItem(new wxWindow(m_win.get(), wxID_ANY)));
 }
 
+TEST_CASE_METHOD(BoxSizerTestCase, "Sizer::ReplaceSizer", "[sizer]")
+{
+    auto* const oldSizer = new wxBoxSizer(wxVERTICAL);
+    m_sizer->Add(oldSizer);
+    REQUIRE( oldSizer->GetContainingWindow() == m_win.get() );
+
+    auto* const newSizer = new wxBoxSizer(wxVERTICAL);
+    auto* const nestedSizer = new wxBoxSizer(wxHORIZONTAL);
+    newSizer->Add(nestedSizer);
+
+    SECTION("By sizer")
+    {
+        CHECK( m_sizer->Replace(oldSizer, newSizer) );
+    }
+
+    SECTION("By sizer recursively")
+    {
+        // Replace the sizer nested inside the old one.
+        auto* const innerSizer = new wxBoxSizer(wxHORIZONTAL);
+        oldSizer->Add(innerSizer);
+        CHECK( m_sizer->Replace(innerSizer, newSizer, true) );
+    }
+
+    SECTION("By index")
+    {
+        CHECK( m_sizer->Replace(0, new wxSizerItem(newSizer)) );
+    }
+
+    CHECK( newSizer->GetContainingWindow() == m_win.get() );
+    CHECK( nestedSizer->GetContainingWindow() == m_win.get() );
+}
+
 TEST_CASE_METHOD(BoxSizerTestCase, "Sizer::DetachItem", "[sizer]")
 {
     wxSizerItem *item = nullptr;

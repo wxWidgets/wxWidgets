@@ -1154,6 +1154,7 @@ bool wxSizer::Replace( wxSizer *oldsz, wxSizer *newsz, bool recursive )
         if (item->GetSizer() == oldsz)
         {
             item->AssignSizer(newsz);
+            newsz->SetContainingWindow( m_containingWindow );
             return true;
         }
         else if (recursive && item->IsSizer())
@@ -1184,6 +1185,8 @@ bool wxSizer::Replace( size_t old, wxSizerItem *newitem )
 
     if (wxWindow* const w = newitem->GetWindow())
         w->SetContainingSizer(this);
+    else if (wxSizer* const sizer = newitem->GetSizer())
+        sizer->SetContainingWindow(m_containingWindow);
 
     return true;
 }
