@@ -1070,6 +1070,14 @@ TEST_CASE("Window::AccessibleNameRichText", "[window][accessibility]")
 {
     // Rich edit controls have their own accessible object, which must still
     // be used, with the given name, after SetAccessibleName().
+    //
+    // Wine rich edit controls don't have any accessible object of their own.
+    if ( wxIsRunningUnderWine() )
+    {
+        WARN("Skipping testing rich edit accessible object under Wine.");
+        return;
+    }
+
     auto text = make_unique<wxTextCtrl>(wxTheApp->GetTopWindow(), wxID_ANY,
                                         "abc", wxDefaultPosition, wxDefaultSize,
                                         wxTE_MULTILINE | wxTE_RICH2);
