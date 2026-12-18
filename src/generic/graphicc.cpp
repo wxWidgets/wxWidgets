@@ -3073,7 +3073,6 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
     wxCHECK_RET( !m_font.IsNull(), wxT("wxCairoContext::GetPartialTextExtents - no valid font set") );
 #ifdef __WXGTK__
     const wxCharBuffer data = text.utf8_str();
-    int w = 0;
     if (data.length())
     {
         wxGtkObject<PangoLayout> layout(pango_cairo_create_layout(m_context));
@@ -3081,63 +3080,14 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
 
         ApplyFont(layout, font);
         pango_layout_set_text(layout, data, data.length());
-
-        // Check if we have any Unicode characters in the text.
-        if (const gint num_chars = pango_layout_get_character_count(layout))
-        {
-            // Get attributes for each character.
-            gint num_attrs = 0;
-            const PangoLogAttr* const
-                attrs = pango_layout_get_log_attrs_readonly(layout, &num_attrs);
-
-            PangoLayoutIter* iter = pango_layout_get_iter(layout);
-
+        PangoLayoutIter* iter = pango_layout_get_iter(layout);
+        do {
             PangoRectangle rect;
-            int byte_index = 0;
-
-            // We start at index 1 because the index 0 corresponds to the
-            // position before the first character.
-            for (int char_index = 1; pango_layout_iter_next_char(iter); ++char_index)
-            {
-                if (char_index >= num_attrs)
-                {
-                    // This should never happen, but don't crash if it does.
-                    wxLogDebug("Unexpected Pango chars/attrs mismatch: %d/%d",
-                               num_chars, num_attrs);
-                    break;
-                }
-
-                // We need to know the last byte_index for later, so always get it
-                byte_index = pango_layout_iter_get_index(iter);
-                if (!attrs[char_index].is_cursor_position)
-                    continue;
-
-                pango_layout_index_to_pos(layout, byte_index, &rect);
-                if (rect.width < 0)
-                    w = rect.x + rect.width;
-                else
-                    w = rect.x;
-
-                widths.Add(PANGO_PIXELS(w));
-            }
-
-            // From the num_chars check, we know at least one character exists,
-            // therefore add the position behind the last character as well
-            pango_layout_index_to_pos(layout, byte_index, &rect);
-            if (rect.width < 0)
-                w = rect.x;
-            else
-                w = rect.x + rect.width;
-
-            widths.Add(PANGO_PIXELS(w));
-
-            pango_layout_iter_free(iter);
-        }
+            pango_layout_iter_get_char_extents(iter, &rect);
+            widths.Add(double(rect.x + rect.width) / PANGO_SCALE);
+        } while (pango_layout_iter_next_char(iter));
+        pango_layout_iter_free(iter);
     }
-    size_t i = widths.GetCount();
-    const size_t len = text.length();
-    while (i++ < len)
-        widths.Add(PANGO_PIXELS(w));
 #else
     for (size_t i = 0; i < text.length(); i++)
     {
