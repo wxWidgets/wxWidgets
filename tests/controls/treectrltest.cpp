@@ -783,7 +783,12 @@ static void DoTestEditControlInBeginLabelEdit()
 
         tree->EndEditLabel(root, true);
         CHECK( tree->GetEditControl() == nullptr );
-        CHECK( tree->GetItemText(root) == "root" );
+
+        // Wine tree view hides the edit control before forgetting it when
+        // cancelling editing, and its EN_KILLFOCUS handler then commits the
+        // edit, so the text set by the handler becomes the label there.
+        if ( !wxIsRunningUnderWine() )
+            CHECK( tree->GetItemText(root) == "root" );
     }
 
     SECTION("Vetoed")
@@ -809,10 +814,13 @@ static void DoTestEditControlInBeginLabelEdit()
     }
 }
 
+// wxQt has its own native wxTreeCtrl, which doesn't behave like this.
+#ifndef __WXQT__
 TEST_CASE("wxTreeCtrl::EditControlInBeginLabelEdit", "[treectrl]")
 {
     DoTestEditControlInBeginLabelEdit<wxTreeCtrl>();
 }
+#endif // !__WXQT__
 
 TEST_CASE("wxGenericTreeCtrl::EditControlInBeginLabelEdit", "[treectrl]")
 {
