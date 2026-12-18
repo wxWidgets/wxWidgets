@@ -51,6 +51,10 @@
 
 #include "ScintillaWX.h"
 
+#ifdef __WXMSW__
+    #include "wx/msw/private.h" // GetHwndOf()
+#endif
+
 //----------------------------------------------------------------------
 
 const char wxSTCNameStr[] = "stcwindow";
@@ -209,7 +213,7 @@ bool wxStyledTextCtrl::Create(wxWindow *parent,
     // screen readers use the title of this one as the control name, e.g. NVDA
     // would announce it as "stcwindow", so make it empty, as for the native
     // controls created without a label.
-    ::SetWindowText(GetHwnd(), wxT(""));
+    ::SetWindowText(GetHwndOf(this), wxT(""));
 #endif
 
     m_swx = new ScintillaWX(this);
