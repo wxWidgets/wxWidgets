@@ -31,6 +31,10 @@
     #include <objc/runtime.h>
 #endif
 
+#ifdef __WXMSW__
+    #include "wx/msw/wrapwin.h"
+#endif
+
 #include "testwindow.h"
 
 TEST_CASE("wxStyledTextCtrl::GetCurLine", "[wxStyledTextCtrl]")
@@ -66,6 +70,37 @@ TEST_CASE("wxStyledTextCtrl::GetCurLine", "[wxStyledTextCtrl]")
     CHECK( std::string(stc->GetCurLineRaw(&pos)) == "Last" );
     CHECK( pos == 3 );
 }
+
+#ifdef __WXMSW__
+
+// Return the window title as other processes, e.g. screen readers, get it with
+// GetWindowText(): unlike GetWindowText() called for a window of the same
+// process, InternalGetWindowText() doesn't send WM_GETTEXT to the window.
+static wxString GetWindowTitle(const wxWindow& win)
+{
+    WCHAR title[256];
+    if ( !::InternalGetWindowText(win.GetHWND(), title, WXSIZEOF(title)) )
+        return wxString();
+
+    return title;
+}
+
+TEST_CASE("wxStyledTextCtrl::WindowTitle", "[wxStyledTextCtrl]")
+{
+    const std::unique_ptr<wxStyledTextCtrl>
+        stc(new wxStyledTextCtrl(wxTheApp->GetTopWindow(), wxID_ANY));
+
+    // Screen readers use the window title as the control name, so it must not
+    // be the window name, as it is for the generic windows.
+    CHECK( GetWindowTitle(*stc) != stc->GetName() );
+    CHECK( GetWindowTitle(*stc) == "" );
+
+    stc->SetLabel("Code");
+    CHECK( GetWindowTitle(*stc) == "Code" );
+    CHECK( stc->GetName() == wxSTCNameStr );
+}
+
+#endif // __WXMSW__
 
 #if defined(__WXOSX_COCOA__) || defined(__WXMSW__) || defined(__WXGTK__)
 
