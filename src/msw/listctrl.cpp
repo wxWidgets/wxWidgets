@@ -3038,6 +3038,17 @@ bool wxListCtrl::MSWOnNotify(int idCtrl, WXLPARAM lParam, WXLPARAM *result)
 
             return true;
 
+        case LVN_BEGINLABELEDITA:
+        case LVN_BEGINLABELEDITW:
+            if ( !event.IsAllowed() )
+            {
+                // The edit control is going to be destroyed by the list
+                // control itself, so don't keep it in m_textCtrl if the event
+                // handler called GetEditControl().
+                DeleteEditControl();
+            }
+            break;
+
         case LVN_DELETEITEM:
             // Delete the associated internal data. Notice that this can be
             // done only after the event has been handled as the data could be

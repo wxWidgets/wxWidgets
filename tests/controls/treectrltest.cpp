@@ -27,6 +27,7 @@
 #include "wx/panel.h"
 #include "wx/settings.h"
 #include "wx/treectrl.h"
+#include "wx/generic/treectlg.h"
 #include "wx/uiaction.h"
 #include "asserthelper.h"
 #include "testableframe.h"
@@ -733,6 +734,97 @@ TEST_CASE_METHOD(TreeCtrlTestCase, "wxTreeCtrl::Sort", "[treectrl]")
     CHECK(m_tree->GetNextChild(m_root, cookie) == m_child1);
     CHECK(m_tree->GetNextChild(m_root, cookie) == m_child2);
     CHECK(m_tree->GetNextChild(m_root, cookie) == zitem);
+}
+
+// Check that the edit control is already available in the
+// wxEVT_TREE_BEGIN_LABEL_EDIT handler, so that it can be customized there.
+template <typename T>
+static void DoTestEditControlInBeginLabelEdit()
+{
+    std::unique_ptr<T> tree(new T(wxTheApp->GetTopWindow(), wxID_ANY,
+                                  wxDefaultPosition, wxSize(400, 200),
+                                  wxTR_DEFAULT_STYLE | wxTR_EDIT_LABELS));
+    const wxTreeItemId root = tree->AddRoot("root");
+
+    bool veto = false;
+    bool setItemText = false;
+    int numEvents = 0;
+    wxTextCtrl* textInHandler = nullptr;
+    bool hadHandleInHandler = false;
+    tree->Bind(wxEVT_TREE_BEGIN_LABEL_EDIT, [&](wxTreeEvent& event)
+    {
+        numEvents++;
+
+        // Notice that the control must not only exist, but also be already
+        // created to be usable.
+        textInHandler = tree->GetEditControl();
+        hadHandleInHandler = textInHandler && textInHandler->GetHandle();
+
+        if ( setItemText )
+            tree->SetItemText(root, "new label");
+        else if ( textInHandler )
+            textInHandler->SetValue("custom");
+
+        if ( veto )
+            event.Veto();
+    });
+
+    SECTION("Allowed")
+    {
+        wxTextCtrl* const text = tree->EditLabel(root);
+        REQUIRE( text );
+        CHECK( numEvents == 1 );
+        CHECK( textInHandler == text );
+        CHECK( hadHandleInHandler );
+        CHECK( tree->GetEditControl() == text );
+
+        // What the handler did to the control must be kept.
+        CHECK( text->GetValue() == "custom" );
+
+        tree->EndEditLabel(root, true);
+        CHECK( tree->GetEditControl() == nullptr );
+
+        // Wine tree view hides the edit control before forgetting it when
+        // cancelling editing, and its EN_KILLFOCUS handler then commits the
+        // edit, so the text set by the handler becomes the label there.
+        if ( !wxIsRunningUnderWine() )
+            CHECK( tree->GetItemText(root) == "root" );
+    }
+
+    SECTION("Vetoed")
+    {
+        veto = true;
+        CHECK( tree->EditLabel(root) == nullptr );
+        CHECK( numEvents == 1 );
+        CHECK( hadHandleInHandler );
+        CHECK( tree->GetEditControl() == nullptr );
+    }
+
+    SECTION("SetItemText")
+    {
+        // Changing the label in the handler must still change the text of
+        // the edit control.
+        setItemText = true;
+        wxTextCtrl* const text = tree->EditLabel(root);
+        REQUIRE( text );
+        CHECK( text->GetValue() == "new label" );
+
+        tree->EndEditLabel(root, true);
+        CHECK( tree->GetEditControl() == nullptr );
+    }
+}
+
+// wxQt has its own native wxTreeCtrl, which doesn't behave like this.
+#ifndef __WXQT__
+TEST_CASE("wxTreeCtrl::EditControlInBeginLabelEdit", "[treectrl]")
+{
+    DoTestEditControlInBeginLabelEdit<wxTreeCtrl>();
+}
+#endif // !__WXQT__
+
+TEST_CASE("wxGenericTreeCtrl::EditControlInBeginLabelEdit", "[treectrl]")
+{
+    DoTestEditControlInBeginLabelEdit<wxGenericTreeCtrl>();
 }
 
 #ifdef wxHAS_GENERIC_TREECTRL
