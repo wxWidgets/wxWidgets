@@ -122,6 +122,61 @@ TEST_CASE_METHOD(ListCtrlTestCase, "ListCtrl::CallEditLabel", "[listctrl]")
     CHECK(endEditItem.GetCount() == 1);
 }
 
+// Check that the edit control is already available in the
+// wxEVT_LIST_BEGIN_LABEL_EDIT handler, so that it can be customized there.
+TEST_CASE("ListCtrl::EditControlInBeginLabelEdit", "[listctrl]")
+{
+    auto list = make_unique<wxListCtrl>(wxTheApp->GetTopWindow(), wxID_ANY,
+                                        wxDefaultPosition, wxSize(400, 200),
+                                        wxLC_REPORT | wxLC_EDIT_LABELS);
+    list->InsertColumn(0, "Column 0");
+    list->InsertItem(0, "foo");
+
+    bool veto = false;
+    int numEvents = 0;
+    wxTextCtrl* textInHandler = nullptr;
+    bool hadHandleInHandler = false;
+    list->Bind(wxEVT_LIST_BEGIN_LABEL_EDIT, [&](wxListEvent& event)
+    {
+        numEvents++;
+
+        // Notice that the control must not only exist, but also be already
+        // created to be usable.
+        textInHandler = list->GetEditControl();
+        hadHandleInHandler = textInHandler && textInHandler->GetHandle();
+        if ( textInHandler )
+            textInHandler->SetValue("custom");
+
+        if ( veto )
+            event.Veto();
+    });
+
+    SECTION("Allowed")
+    {
+        wxTextCtrl* const text = list->EditLabel(0);
+        REQUIRE( text );
+        CHECK( numEvents == 1 );
+        CHECK( textInHandler == text );
+        CHECK( hadHandleInHandler );
+        CHECK( list->GetEditControl() == text );
+
+        // What the handler did to the control must be kept.
+        CHECK( text->GetValue() == "custom" );
+
+        list->EndEditLabel(true);
+        CHECK( list->GetItemText(0) == "foo" );
+    }
+
+    SECTION("Vetoed")
+    {
+        veto = true;
+        CHECK( list->EditLabel(0) == nullptr );
+        CHECK( numEvents == 1 );
+        CHECK( hadHandleInHandler );
+        CHECK( list->GetEditControl() == nullptr );
+    }
+}
+
 TEST_CASE_METHOD(ListCtrlTestCase, "ListCtrl::SubitemRect", "[listctrl]")
 {
     wxBitmap bmp = wxArtProvider::GetBitmap(wxART_ERROR);

@@ -94,6 +94,9 @@ class wxTreeTextCtrl: public wxTextCtrl
 public:
     wxTreeTextCtrl(wxGenericTreeCtrl *owner, wxGenericTreeItem *item);
 
+    // Show the control, which is initially hidden, and give it focus.
+    void StartEdit();
+
     void EndEdit( bool discardChanges );
 
     const wxGenericTreeItem* item() const { return m_itemEdited; }
@@ -444,7 +447,8 @@ wxTreeTextCtrl::wxTreeTextCtrl(wxGenericTreeCtrl *owner,
     m_aboutToFinish = false;
 
     // Create the text hidden to show it with the correct size -- which we
-    // can't determine before creating it.
+    // can't determine before creating it -- and only when StartEdit() is
+    // called, as the editing can still be vetoed.
     Hide();
     Create(m_owner, wxID_ANY, m_startValue);
 
@@ -477,9 +481,22 @@ wxTreeTextCtrl::wxTreeTextCtrl(wxGenericTreeCtrl *owner,
     rect.SetSize(fullSize);
 
     SetSize(rect);
-    Show();
+}
 
+void wxTreeTextCtrl::StartEdit()
+{
+    // Take into account the new label if it was changed by the
+    // wxEVT_TREE_BEGIN_LABEL_EDIT handler, as in wxMSW.
+    const wxString& text = m_itemEdited->GetText();
+    if ( text != m_startValue )
+    {
+        m_startValue = text;
+        ChangeValue(m_startValue);
+    }
+
+    Show();
     SelectAll();
+    SetFocus();
 }
 
 void wxTreeTextCtrl::EndEdit(bool discardChanges)
@@ -3537,23 +3554,37 @@ wxTextCtrl *wxGenericTreeCtrl::EditLabel(const wxTreeItemId& item,
 
     wxGenericTreeItem *itemEdit = GetItemPtr(item);
 
-    wxTreeEvent te(wxEVT_TREE_BEGIN_LABEL_EDIT, this, itemEdit);
-    if ( GetEventHandler()->ProcessEvent( te ) && !te.IsAllowed() )
-    {
-        // vetoed by user
-        return nullptr;
-    }
-
     // We have to call this here because the label in
     // question might just have been added and no screen
     // update taken place.
     if ( m_dirty )
         DoDirtyProcessing();
 
+    // Create the text control before sending the event, so that its handler
+    // could use GetEditControl() to customize it.
+    //
     // TODO: use textCtrlClass here to create the control of correct class
     m_textCtrl = new wxTreeTextCtrl(this, itemEdit);
 
-    m_textCtrl->SetFocus();
+    wxTreeEvent te(wxEVT_TREE_BEGIN_LABEL_EDIT, this, itemEdit);
+    if ( GetEventHandler()->ProcessEvent( te ) && !te.IsAllowed() )
+    {
+        // vetoed by user
+        if ( m_textCtrl )
+        {
+            wxTreeTextCtrl* const text = m_textCtrl;
+            m_textCtrl = nullptr;
+            text->Destroy();
+        }
+
+        return nullptr;
+    }
+
+    // The editing could have been ended by the event handler.
+    if ( !m_textCtrl )
+        return nullptr;
+
+    m_textCtrl->StartEdit();
 
     return m_textCtrl;
 }

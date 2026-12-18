@@ -1083,8 +1083,6 @@ void wxTreeCtrl::SetItemText(const wxTreeItemId& item, const wxString& text)
     // when setting the text of the item being edited, the text control should
     // be updated to reflect the new text as well, otherwise calling
     // SetItemText() in the OnBeginLabelEdit() handler doesn't have any effect
-    //
-    // don't use GetEditControl() here because m_textCtrl is not set yet
     HWND hwndEdit = TreeView_GetEditControl(GetHwnd());
     if ( hwndEdit )
     {
@@ -3436,6 +3434,32 @@ bool wxTreeCtrl::MSWOnNotify(int idCtrl, WXLPARAM lParam, WXLPARAM *result)
                 eventType = wxEVT_TREE_BEGIN_LABEL_EDIT;
                 NMTVDISPINFO *info = (NMTVDISPINFO *)lParam;
 
+                // The edit control already exists, so associate m_textCtrl
+                // with it before sending the event, so that its handler could
+                // use GetEditControl() to customize it.
+                HWND hText = TreeView_GetEditControl(GetHwnd());
+                if ( hText )
+                {
+                    // MBN: if m_textCtrl already has an HWND, it is a stale
+                    // pointer from a previous edit (because the user
+                    // didn't modify the label before dismissing the control,
+                    // and TVN_ENDLABELEDIT was not sent), so delete it
+                    if ( m_textCtrl && m_textCtrl->GetHWND() )
+                        DeleteTextCtrl();
+                    if ( !m_textCtrl )
+                        m_textCtrl = new wxTextCtrl();
+                    m_textCtrl->SetParent(this);
+                    m_textCtrl->SetHWND((WXHWND)hText);
+                    m_textCtrl->SubclassWin((WXHWND)hText);
+
+                    // set wxTE_PROCESS_ENTER style for the text control to
+                    // force it to process the Enter presses itself, otherwise
+                    // they could be stolen from it by the dialog
+                    // navigation code
+                    m_textCtrl->SetWindowStyle(m_textCtrl->GetWindowStyle()
+                                               | wxTE_PROCESS_ENTER);
+                }
+
                 // although the user event handler may still veto it, it is
                 // important to set it now so that calls to SetItemText() from
                 // the event handler would change the text controls contents
@@ -3878,34 +3902,12 @@ bool wxTreeCtrl::MSWOnNotify(int idCtrl, WXLPARAM lParam, WXLPARAM *result)
             // return true to cancel label editing
             *result = !event.IsAllowed();
 
-            // set ES_WANTRETURN ( like we do in BeginLabelEdit )
-            if ( event.IsAllowed() )
+            if ( !event.IsAllowed() )
             {
-                HWND hText = TreeView_GetEditControl(GetHwnd());
-                if ( hText )
-                {
-                    // MBN: if m_textCtrl already has an HWND, it is a stale
-                    // pointer from a previous edit (because the user
-                    // didn't modify the label before dismissing the control,
-                    // and TVN_ENDLABELEDIT was not sent), so delete it
-                    if ( m_textCtrl && m_textCtrl->GetHWND() )
-                        DeleteTextCtrl();
-                    if ( !m_textCtrl )
-                        m_textCtrl = new wxTextCtrl();
-                    m_textCtrl->SetParent(this);
-                    m_textCtrl->SetHWND((WXHWND)hText);
-                    m_textCtrl->SubclassWin((WXHWND)hText);
-
-                    // set wxTE_PROCESS_ENTER style for the text control to
-                    // force it to process the Enter presses itself, otherwise
-                    // they could be stolen from it by the dialog
-                    // navigation code
-                    m_textCtrl->SetWindowStyle(m_textCtrl->GetWindowStyle()
-                                               | wxTE_PROCESS_ENTER);
-                }
-            }
-            else // we had set m_idEdited before
-            {
+                // the edit control is going to be destroyed by the tree
+                // control itself, so don't keep it in m_textCtrl, and reset
+                // m_idEdited which we had set before
+                DeleteTextCtrl();
                 m_idEdited.Unset();
             }
             break;

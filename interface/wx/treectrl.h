@@ -459,6 +459,12 @@ public:
         Returns the edit control being currently used to edit a label. Returns
         @NULL if no label is being edited.
 
+        In wxMSW and the generic version, this function can also be called
+        from @c EVT_TREE_BEGIN_LABEL_EDIT handler to customize the edit
+        control, e.g. set its maximum length, before the editing starts. This
+        works since wxWidgets 3.9.0, while previously the control was not
+        created yet when this event was sent.
+
         @note This is currently only implemented for wxMSW.
     */
     virtual wxTextCtrl* GetEditControl() const;
