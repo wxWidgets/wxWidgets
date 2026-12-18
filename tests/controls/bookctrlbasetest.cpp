@@ -178,6 +178,20 @@ bool SendPageChangeKey(wxWindow* win, bool forward, wxWindow* origin = nullptr)
     return win->HandleWindowEvent(event);
 }
 
+// Send the event as the page generates it when the focus is inside it.
+bool SendPageChangeKeyFromPage(wxBookCtrlBase* book, wxWindow* page,
+                               bool forward)
+{
+#ifdef wxHAS_NATIVE_TAB_TRAVERSAL
+    // With native tab traversal, wxPanel doesn't forward the navigation events
+    // to its parent, so send them to the book control directly.
+    return SendPageChangeKey(book, forward, page);
+#else
+    wxUnusedVar(book);
+    return SendPageChangeKey(page, forward);
+#endif
+}
+
 } // anonymous namespace
 
 // Check the focus only under MSW, where it can be set and checked without
@@ -185,7 +199,7 @@ bool SendPageChangeKey(wxWindow* win, bool forward, wxWindow* origin = nullptr)
 #ifdef __WXMSW__
     #define CHECK_FOCUS(win) CHECK( wxWindow::FindFocus() == (win) )
 #else
-    #define CHECK_FOCUS(win)
+    #define CHECK_FOCUS(win) wxUnusedVar(win)
 #endif
 
 void BookCtrlBaseTestCase::PageChangeKeys()
@@ -210,17 +224,17 @@ void BookCtrlBaseTestCase::PageChangeKeys()
         // A page generates this event when the focus is inside it.
         text1->SetFocus();
 
-        CHECK( SendPageChangeKey(m_panel1, true) );
+        CHECK( SendPageChangeKeyFromPage(base, m_panel1, true) );
         CHECK( base->GetSelection() == 1 );
         CHECK( changing.GetCount() == 1 );
         CHECK( changed.GetCount() == 1 );
         CHECK_FOCUS(text2);
 
-        CHECK( SendPageChangeKey(m_panel2, false) );
+        CHECK( SendPageChangeKeyFromPage(base, m_panel2, false) );
         CHECK( base->GetSelection() == 0 );
         CHECK_FOCUS(text1);
 
-        CHECK( SendPageChangeKey(m_panel1, false) );
+        CHECK( SendPageChangeKeyFromPage(base, m_panel1, false) );
         CHECK( base->GetSelection() == 2 );
         CHECK_FOCUS(text3);
 
@@ -278,7 +292,7 @@ void BookCtrlBaseTestCase::PageChangeKeys()
 
         text1->SetFocus();
 
-        CHECK( SendPageChangeKey(m_panel1, true) );
+        CHECK( SendPageChangeKeyFromPage(base, m_panel1, true) );
         CHECK( base->GetSelection() == 0 );
         CHECK( changing.GetCount() == 1 );
         CHECK( changed.GetCount() == 0 );
