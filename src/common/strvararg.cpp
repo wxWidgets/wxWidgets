@@ -150,6 +150,12 @@ public:
 
     wxScopedCharTypeBuffer<CharType> Convert(const CharType *format)
     {
+        if ( !format )
+        {
+            static const CharType empty = 0;
+            return wxScopedCharTypeBuffer<CharType>::CreateNonOwned(&empty, 0);
+        }
+
         // this is reset to nullptr if we modify the format string
         m_fmtOrig = format;
 
@@ -745,6 +751,8 @@ const char* wxFormatString::InputAsChar()
     wxASSERT( m_wchar );
 
     m_char = wxConvLibc.cWC2MB(m_wchar.data());
+    if ( !m_char )
+        m_char = wxScopedCharBuffer::CreateNonOwned("", 0);
 
     return m_char.data();
 }
@@ -787,6 +795,8 @@ const wchar_t* wxFormatString::InputAsWChar()
     wxASSERT( m_char );
 
     m_wchar = wxConvLibc.cMB2WC(m_char.data());
+    if ( !m_wchar )
+        m_wchar = wxScopedWCharBuffer::CreateNonOwned(L"", 0);
 
     return m_wchar.data();
 }
