@@ -192,7 +192,12 @@ public :
 
     virtual void Remove( wxMenuItem *pItem ) override
     {
-        [m_osxMenu removeItem:(NSMenuItem*) pItem->GetPeer()->GetHMenuItem()];
+        NSMenuItem* nsmenuitem = (NSMenuItem*) pItem->GetPeer()->GetHMenuItem();
+
+        // The item may not be in the native menu any more, as the items of the
+        // menu used as the "Window" menu are removed by MacSetupWindowMenu().
+        if ( [nsmenuitem menu] == m_osxMenu )
+            [m_osxMenu removeItem:nsmenuitem];
     }
 
     virtual void MacSetupAppleMenu()

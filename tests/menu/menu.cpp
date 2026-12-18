@@ -499,6 +499,32 @@ TEST_CASE_METHOD(MenuTestCase, "Menu::RadioItems", "[menu]")
     CHECK( !menu->IsChecked(MenuTestCase_First + 5) );
 }
 
+#ifdef __WXOSX__
+
+TEST_CASE("Menu::DeleteFromWindowMenu", "[menu]")
+{
+    // The items appended to the menu used as the "Window" menu are removed
+    // from the native menu when the menu bar is installed, but deleting them
+    // must still work.
+    wxFrame* const frame = new wxFrame(wxTheApp->GetTopWindow(), wxID_ANY, "test frame");
+
+    wxMenu* const windowMenu = new wxMenu;
+    wxMenuItem* const item = windowMenu->Append(wxID_ANY, "&1 one.txt");
+    windowMenu->Append(wxID_ANY, "&2 two.txt");
+
+    wxMenuBar* const bar = new wxMenuBar;
+    bar->Append(windowMenu, "&Window");
+    frame->SetMenuBar(bar);
+    bar->MacInstallMenuBar();
+
+    CHECK( windowMenu->Delete(item) );
+    CHECK( windowMenu->GetMenuItemCount() == 1 );
+
+    frame->Destroy();
+}
+
+#endif // __WXOSX__
+
 TEST_CASE_METHOD(MenuTestCase, "Menu::RemoveAdd", "[menu]")
 {
     wxMenuBar* bar = m_frame->GetMenuBar();
