@@ -21,6 +21,7 @@
 #include "wx/thread.h"
 
 #include <memory>
+#include <vector>
 
 #if wxUSE_GUI && defined(__WXMSW__)
     #include "wx/window.h"
@@ -190,6 +191,129 @@ TEST_CASE("EventLoop::TestCrossThreadCallAfter", "[evtloop]")
     CHECK( loop.Run() == EXIT_CODE_OUTER_LOOP );
 
     thread.Wait();
+}
+
+namespace
+{
+
+// Counts the idle events received by the application.
+class IdleCounter
+{
+public:
+    IdleCounter()
+    {
+        wxTheApp->Bind(wxEVT_IDLE, &IdleCounter::OnIdle, this);
+    }
+
+    ~IdleCounter()
+    {
+        wxTheApp->Unbind(wxEVT_IDLE, &IdleCounter::OnIdle, this);
+    }
+
+    int GetCount() const { return m_count; }
+
+private:
+    void OnIdle(wxIdleEvent& event)
+    {
+        m_count++;
+
+        event.Skip();
+    }
+
+    int m_count = 0;
+
+    wxDECLARE_NO_COPY_CLASS(IdleCounter);
+};
+
+// Worker thread calling CallAfter() several times, each time after the main
+// thread has run the previous call and gone back to waiting for events, and
+// then exiting the loop. Each call stores the number of idle events received
+// so far.
+class CallAfterRepeatedlyFromThread : public wxThread
+{
+public:
+    CallAfterRepeatedlyFromThread(wxEventLoop& loop,
+                                  const IdleCounter& idleCounter,
+                                  std::vector<int>& idleCounts,
+                                  int numCalls)
+        : wxThread(wxTHREAD_JOINABLE),
+          m_loop(loop),
+          m_idleCounter(idleCounter),
+          m_idleCounts(idleCounts),
+          m_numCalls(numCalls)
+    {
+    }
+
+protected:
+    virtual void *Entry() override
+    {
+        for ( int n = 0; n < m_numCalls; n++ )
+        {
+            // Let the main thread block waiting for events again.
+            wxMilliSleep(50);
+
+            wxTheApp->CallAfter([this]
+                {
+                    m_idleCounts.push_back(m_idleCounter.GetCount());
+                    m_handled.Post();
+                });
+
+            m_handled.Wait();
+        }
+
+        wxMilliSleep(50);
+
+        wxEventLoop* const loop = &m_loop;
+        wxTheApp->CallAfter([loop] { loop->ScheduleExit(EXIT_CODE_OUTER_LOOP); });
+
+        return nullptr;
+    }
+
+private:
+    wxEventLoop& m_loop;
+    const IdleCounter& m_idleCounter;
+    std::vector<int>& m_idleCounts;
+    const int m_numCalls;
+    wxSemaphore m_handled;
+
+    wxDECLARE_NO_COPY_CLASS(CallAfterRepeatedlyFromThread);
+};
+
+} // anonymous namespace
+
+TEST_CASE("EventLoop::IdleAfterCallAfter", "[evtloop]")
+{
+    // Running the events queued with CallAfter() from another thread must be
+    // followed by an idle event, as it is in wxGTK, wxOSX and wxQt, even if no
+    // native event arrives in the meanwhile. wxEventLoopManual used to process
+    // them and block waiting for the next native event at once.
+#if !wxUSE_GUI && defined(__DARWIN__)
+    // Under macOS, wxConsoleEventLoop derives from wxCFEventLoop, which
+    // generates idle events from its CFRunLoop observers, but it waits for
+    // events in its wxFDIODispatcher and never runs the CFRunLoop, so it
+    // doesn't generate any idle events at all.
+    WARN("Skipping the test: console event loop sends no idle events under macOS");
+    return;
+#endif
+
+    IdleCounter idleCounter;
+    std::vector<int> idleCounts;
+
+    wxEventLoop loop;
+
+    CallAfterRepeatedlyFromThread thread(loop, idleCounter, idleCounts, 3);
+    REQUIRE( thread.Run() == wxTHREAD_NO_ERROR );
+
+    CHECK( loop.Run() == EXIT_CODE_OUTER_LOOP );
+
+    thread.Wait();
+
+    REQUIRE( idleCounts.size() == 3 );
+    for ( size_t n = 1; n < idleCounts.size(); n++ )
+    {
+        INFO( "Call #" << n );
+        CHECK( idleCounts[n] > idleCounts[n - 1] );
+    }
 }
 
 #endif // wxUSE_THREADS
