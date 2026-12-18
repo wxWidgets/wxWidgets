@@ -2037,6 +2037,14 @@ TEST_CASE("wxTextCtrl::AcceptOnlyPlainText::Drop", "[wxTextCtrl][rich][dnd]")
     if ( !richStyle )
         return;
 
+    // Wine rich edit controls don't support dropping at all, they don't
+    // register any drop target.
+    if ( wxIsRunningUnderWine() )
+    {
+        WARN("Skipping dropping on rich edit control under Wine.");
+        return;
+    }
+
     std::unique_ptr<wxDataObject> data(CreateRichTextData());
 
     // By default, the dropped text keeps its RTF formatting.
@@ -2092,6 +2100,14 @@ TEST_CASE("wxTextCtrl::AcceptOnlyPlainText::Paste", "[wxTextCtrl][rich][clipboar
     text->Paste();
     CHECK( text->GetValue() == "bold" );
     CHECK( IsBoldRed(text.get(), 1) );
+
+    // Wine rich edit controls paste the first format they support, RTF here,
+    // without asking IRichEditOleCallback::QueryAcceptData().
+    if ( wxIsRunningUnderWine() )
+    {
+        WARN("Skipping pasting only plain text under Wine.");
+        return;
+    }
 
     text = CreateRichText(richStyle, true);
     text->Paste();
