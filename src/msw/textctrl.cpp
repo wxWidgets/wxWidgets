@@ -264,7 +264,31 @@ public:
     wxSTDMETHODIMP GetDragDropEffect(BOOL WXUNUSED(drag), DWORD WXUNUSED(grfKeyState), LPDWORD WXUNUSED(effect)) override { return E_NOTIMPL; }
     wxSTDMETHODIMP GetInPlaceContext(LPOLEINPLACEFRAME* WXUNUSED(frame), LPOLEINPLACEUIWINDOW* WXUNUSED(doc), LPOLEINPLACEFRAMEINFO WXUNUSED(frameInfo)) override { return E_NOTIMPL; }
     wxSTDMETHODIMP GetNewStorage(LPSTORAGE *WXUNUSED(stg)) override { return E_NOTIMPL; }
-    wxSTDMETHODIMP QueryAcceptData(LPDATAOBJECT WXUNUSED(dataobj), CLIPFORMAT* WXUNUSED(format), DWORD WXUNUSED(reco), BOOL WXUNUSED(really), HGLOBAL WXUNUSED(hMetaPict)) override { return E_NOTIMPL; }
+
+    wxSTDMETHODIMP QueryAcceptData(LPDATAOBJECT dataobj, CLIPFORMAT* format, DWORD WXUNUSED(reco), BOOL WXUNUSED(really), HGLOBAL WXUNUSED(hMetaPict)) override
+    {
+        // This is called for both pastes and drops, before the control
+        // chooses the format to insert. By default, let it choose the richest
+        // one, e.g. RTF with its fonts and colors.
+        if ( !m_textCtrl->MSWAcceptsOnlyPlainText() || !dataobj || !format )
+            return E_NOTIMPL;
+
+        // Otherwise make it use plain text, so that the inserted text takes
+        // the format around it, and refuse data without any text, e.g. files.
+        static const CLIPFORMAT plainFormats[] = { CF_UNICODETEXT, CF_TEXT };
+        for ( CLIPFORMAT cf : plainFormats )
+        {
+            FORMATETC formatEtc = { cf, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
+            if ( dataobj->QueryGetData(&formatEtc) == S_OK )
+            {
+                *format = cf;
+                return S_OK;
+            }
+        }
+
+        return DV_E_FORMATETC;
+    }
+
     wxSTDMETHODIMP QueryInsertObject(LPCLSID WXUNUSED(clsid), LPSTORAGE WXUNUSED(stg), LONG WXUNUSED(cp)) override { return E_NOTIMPL; }
     wxSTDMETHODIMP ShowContainerUI(BOOL WXUNUSED(show)) override { return E_NOTIMPL; }
 
@@ -418,6 +442,7 @@ void wxTextCtrl::Init()
 #if wxUSE_RICHEDIT
     m_verRichEdit = 0;
     m_richDPIscale = 1;
+    m_acceptOnlyPlainText = false;
 #endif // wxUSE_RICHEDIT
 
 #if wxUSE_INKEDIT && wxUSE_RICHEDIT

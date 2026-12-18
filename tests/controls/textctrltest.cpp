@@ -52,6 +52,14 @@ static const int TEXT_HEIGHT = 200;
     #endif
 #endif
 
+#if defined(__WXMSW__) && wxUSE_RICHEDIT && wxUSE_DRAG_AND_DROP
+    #define wxHAS_TEXT_DROP_TEST
+
+    #include "wx/dataobj.h"
+    #include "wx/msw/private.h"
+    #include "wx/msw/ole/oleutils.h"
+#endif
+
 // ----------------------------------------------------------------------------
 // test class
 // ----------------------------------------------------------------------------
@@ -1933,5 +1941,182 @@ TEST_CASE("wxTextCtrl::RichWithHint", "[wxTextCtrl][hint][rich]")
 }
 
 #endif // wxUSE_RICHEDIT
+
+#ifdef wxHAS_TEXT_DROP_TEST
+
+namespace
+{
+
+// Create the data offered by e.g. a word processor for "bold" in bold red: both
+// RTF and plain text, with RTF preferred.
+wxDataObject* CreateRichTextData()
+{
+    static const char rtf[] =
+        R"({\rtf1\ansi{\colortbl;\red255\green0\blue0;}\b\cf1 bold\cf0\b0})";
+
+    auto* const rtfData = new wxCustomDataObject(wxDataFormat("Rich Text Format"));
+    rtfData->SetData(strlen(rtf), rtf);
+
+    auto* const data = new wxDataObjectComposite();
+    data->Add(rtfData, true /* preferred */);
+    data->Add(new wxTextDataObject("bold"));
+    return data;
+}
+
+// Drop the data on the control as if it were dragged there from another
+// application and return true if the control accepted it.
+bool DropOnText(wxTextCtrl* text, const wxDataObject& data)
+{
+    // The drop target registered by the rich edit control for itself with
+    // RegisterDragDrop() is stored by OLE in this window property.
+    IDropTarget* const target = static_cast<IDropTarget*>(
+        ::GetProp(GetHwndOf(text), wxT("OleDropTargetInterface")));
+    REQUIRE( target );
+
+    const wxPoint pos = text->ClientToScreen(wxPoint(5, 5));
+    const POINTL pt = { pos.x, pos.y };
+    IDataObject* const dataObj = data.GetInterface();
+
+    DWORD effect = DROPEFFECT_COPY;
+    REQUIRE( target->DragEnter(dataObj, MK_LBUTTON, pt, &effect) == S_OK );
+    if ( effect == DROPEFFECT_NONE )
+    {
+        target->DragLeave();
+        return false;
+    }
+
+    effect = DROPEFFECT_COPY;
+    REQUIRE( target->Drop(dataObj, MK_LBUTTON, pt, &effect) == S_OK );
+    return effect != DROPEFFECT_NONE;
+}
+
+bool IsBoldRed(wxTextCtrl* text, long pos)
+{
+    wxTextAttr attr;
+    REQUIRE( text->GetStyle(pos, attr) );
+    return attr.GetFontWeight() == wxFONTWEIGHT_BOLD &&
+            attr.GetTextColour() == *wxRED;
+}
+
+// Create a rich text control for the tests below, which only accepts plain text
+// if requested.
+std::unique_ptr<wxTextCtrl> CreateRichText(long richStyle, bool onlyPlain)
+{
+    std::unique_ptr<wxTextCtrl> text(new wxTextCtrl(wxTheApp->GetTopWindow(),
+                                                    wxID_ANY, "",
+                                                    wxDefaultPosition,
+                                                    wxSize(400, 200),
+                                                    wxTE_MULTILINE | richStyle));
+    text->Update();
+
+    if ( onlyPlain )
+        text->AcceptOnlyPlainText(true);
+
+    return text;
+}
+
+} // anonymous namespace
+
+// Note that a new control is used for each check below, as deleting the bold
+// red text would leave the control using its format for the next insertion.
+
+TEST_CASE("wxTextCtrl::AcceptOnlyPlainText::Drop", "[wxTextCtrl][rich][dnd]")
+{
+    long richStyle = 0;
+
+    SECTION("Rich")
+    {
+        richStyle = wxTE_RICH;
+    }
+
+    SECTION("Rich2")
+    {
+        richStyle = wxTE_RICH2;
+    }
+
+    if ( !richStyle )
+        return;
+
+    // Wine rich edit controls don't support dropping at all, they don't
+    // register any drop target.
+    if ( wxIsRunningUnderWine() )
+    {
+        WARN("Skipping dropping on rich edit control under Wine.");
+        return;
+    }
+
+    std::unique_ptr<wxDataObject> data(CreateRichTextData());
+
+    // By default, the dropped text keeps its RTF formatting.
+    auto text = CreateRichText(richStyle, false);
+    CHECK( DropOnText(text.get(), *data) );
+    CHECK( text->GetValue() == "bold" );
+    CHECK( IsBoldRed(text.get(), 1) );
+
+    // But only its text is inserted when only plain text is accepted.
+    text = CreateRichText(richStyle, true);
+    CHECK( DropOnText(text.get(), *data) );
+    CHECK( text->GetValue() == "bold" );
+    CHECK_FALSE( IsBoldRed(text.get(), 1) );
+
+    // And data without any text, e.g. an image, is refused.
+    wxBitmapDataObject image(wxBitmap(16, 16));
+    CHECK_FALSE( DropOnText(text.get(), image) );
+    CHECK( text->GetValue() == "bold" );
+
+    // Check that the default behavior can be restored.
+    text = CreateRichText(richStyle, true);
+    text->AcceptOnlyPlainText(false);
+    CHECK( DropOnText(text.get(), *data) );
+    CHECK( IsBoldRed(text.get(), 1) );
+}
+
+#if wxUSE_CLIPBOARD
+
+TEST_CASE("wxTextCtrl::AcceptOnlyPlainText::Paste", "[wxTextCtrl][rich][clipboard][paste]")
+{
+    long richStyle = 0;
+
+    SECTION("Rich")
+    {
+        richStyle = wxTE_RICH;
+    }
+
+    SECTION("Rich2")
+    {
+        richStyle = wxTE_RICH2;
+    }
+
+    if ( !richStyle )
+        return;
+
+    {
+        wxClipboardLocker lock;
+        REQUIRE( wxTheClipboard->IsOpened() );
+        REQUIRE( wxTheClipboard->SetData(CreateRichTextData()) );
+    }
+
+    auto text = CreateRichText(richStyle, false);
+    text->Paste();
+    CHECK( text->GetValue() == "bold" );
+    CHECK( IsBoldRed(text.get(), 1) );
+
+    // Wine rich edit controls paste the first format they support, RTF here,
+    // without asking IRichEditOleCallback::QueryAcceptData().
+    if ( wxIsRunningUnderWine() )
+    {
+        WARN("Skipping pasting only plain text under Wine.");
+        return;
+    }
+
+    text = CreateRichText(richStyle, true);
+    text->Paste();
+    CHECK( text->GetValue() == "bold" );
+    CHECK_FALSE( IsBoldRed(text.get(), 1) );
+}
+
+#endif // wxUSE_CLIPBOARD
+
+#endif // wxHAS_TEXT_DROP_TEST
 
 #endif //wxUSE_TEXTCTRL
