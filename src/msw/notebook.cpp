@@ -321,6 +321,11 @@ int wxNotebook::SetSelection(size_t nPage)
 
 void wxNotebook::UpdateSelection(int selNew)
 {
+    // Check where the focus is before hiding the old page, as hiding it may
+    // give the focus to the notebook itself.
+    wxWindow* const focus = FindFocus();
+    const bool hadFocusInPage = focus && focus != this && IsDescendant(focus);
+
     if ( m_selection != wxNOT_FOUND )
         m_pages[m_selection]->Show(false);
 
@@ -330,19 +335,16 @@ void wxNotebook::UpdateSelection(int selNew)
         pPage->Show(true);
 
         // In addition to showing the page, we also want to give focus to it to
-        // make it possible to work with it from keyboard easily. However there
-        // are two exceptions: first, don't touch the focus at all if the
-        // notebook itself is not currently shown.
-        if ( ::IsWindowVisible(GetHwnd()) )
-        {
-            // And second, don't give focus away if the tab control itself has
-            // it, as this is how the native property sheets behave: if you
-            // explicitly click on the tab label giving it focus, it will
-            // remain after switching to another page. But if the focus was
-            // inside the notebook page, it switches to the new page.
-            if ( !HasFocus() )
-                pPage->SetFocus();
-        }
+        // make it possible to work with it from keyboard easily, but only if
+        // the focus was inside the previously selected page, as this is how
+        // the native property sheets behave: if you explicitly click on the
+        // tab label giving it focus, it will remain after switching to another
+        // page. And if the focus is outside of the notebook, e.g. when the
+        // page is changed programmatically, it must not be taken from there.
+        // Also don't touch the focus at all if the notebook itself is not
+        // currently shown.
+        if ( hadFocusInPage && ::IsWindowVisible(GetHwnd()) )
+            pPage->SetFocus();
     }
 
     m_selection = selNew;
