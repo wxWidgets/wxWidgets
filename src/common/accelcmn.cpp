@@ -217,6 +217,15 @@ wxAcceleratorEntry::ParseAccel(const wxString& text, int *flagsOut, int *keyOut)
                     // skip clearing it below
                     continue;
                 }
+                else if ( current.find(' ') != wxString::npos )
+                {
+                    // This is a sequence of keys, such as "Ctrl+K Ctrl+O",
+                    // which can't be used as an accelerator: don't take its
+                    // last key for one, as it could be used by another
+                    // accelerator, but ignore it, as we do for "Ctrl+K O".
+                    wxLogDebug(wxT("Key sequences are not supported, accel string ignored."));
+                    return false;
+                }
                 else
                 {
                     wxLogDebug(wxT("Unknown accel modifier: '%s'"), current);

@@ -485,6 +485,8 @@ public:
         really need to use the (rarely used for this purpose) "Ctrl" key even
         under Mac, you may use @c RAWCTRL to prevent this mapping. Under the
         other platforms @c RAWCTRL is the same as plain @c CTRL.
+        Sequences of keys, such as <tt>Ctrl+K Ctrl+O</tt>, can't be used as
+        accelerators and no accelerator is created for them.
 
         The accelerator may be any alphanumeric character, any function key
         (from @c F1 to @c F12), any numpad digit key using @c KP_ prefix (i.e.

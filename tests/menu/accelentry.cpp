@@ -63,6 +63,17 @@ TEST_CASE( "wxAcceleratorEntry::Create", "[accelentry]" )
         CHECK( !pa );
     }
 
+    SECTION( "Key sequence" )
+    {
+        // Sequences of keys can't be accelerators, and their last key must
+        // not be taken for one.
+        pa.reset( wxAcceleratorEntry::Create("Open Folder\tCtrl+K Ctrl+O") );
+        CHECK( !pa );
+
+        pa.reset( wxAcceleratorEntry::Create("Save All\tCtrl+K S") );
+        CHECK( !pa );
+    }
+
     SECTION( "Display name parsing" )
     {
         pa.reset( wxAcceleratorEntry::Create("Test\tBackSpace") );
@@ -104,6 +115,8 @@ TEST_CASE( "wxAcceleratorEntry::StringTests", "[accelentry]" )
     SECTION( "Create from invalid string" )
     {
         CHECK( !a.FromString("bloordyblop") );
+        CHECK( !a.FromString("Ctrl+K Ctrl+O") );
+        CHECK( !a.FromString("Ctrl+K Shift+Alt+O") );
     }
 }
 
