@@ -42,6 +42,7 @@
 #endif
 
 #include "wx/thread.h"
+#include "wx/weakref.h"
 
 #include "wx/private/extradata.h"
 #include "wx/private/safecall.h"
@@ -1467,6 +1468,305 @@ void wxEvtHandler::ProcessPendingEvents()
     // of this object any more
 }
 
+// ----------------------------------------------------------------------------
+// re-entry of event handlers (see wxReEntry)
+// ----------------------------------------------------------------------------
+
+// Events that arrived while their handler was running, to be queued again, in
+// the order they came, once it has returned. Only the main thread dispatches
+// events, so this needs no lock.
+struct wxHeldBackEvents
+{
+    struct Item
+    {
+        wxWeakRef<wxEvtHandler> handler;  // it may be destroyed meanwhile
+        wxEvent *event;
+    };
+
+    wxVector<Item> items;
+
+    void Add(wxEvtHandler *handler, const wxEvent& event)
+    {
+        Item item;
+        item.handler = handler;
+        item.event = event.Clone();
+        items.push_back(item);
+    }
+
+    // Queues each event again, to the back of its handler's queue, so the
+    // event loop delivers it after what is queued already
+    void QueueAll()
+    {
+        for ( size_t i = 0; i < items.size(); ++i )
+        {
+            if ( items[i].handler )
+                items[i].handler->QueueEvent(items[i].event);  // takes ownership
+            else
+                delete items[i].event;
+        }
+        items.clear();
+    }
+
+    ~wxHeldBackEvents()
+    {
+        for ( size_t i = 0; i < items.size(); ++i )
+            delete items[i].event;
+    }
+};
+
+namespace
+{
+
+class RunningEntry
+{
+public:
+    explicit RunningEntry(const wxEventTableEntryBase& entry)
+        : m_entry(entry)
+    {
+        ++m_entry.m_running;
+    }
+
+    ~RunningEntry()
+    {
+        if ( --m_entry.m_running )
+            return;
+
+        wxHeldBackEvents* const heldBack = m_entry.m_heldBack;
+        m_entry.m_heldBack = nullptr;
+
+        if ( heldBack )
+        {
+            heldBack->QueueAll();
+            delete heldBack;
+        }
+
+        // Unbind() during the call left the entry for us to delete (only a
+        // dynamic entry can be unbound)
+        if ( m_entry.m_unbound )
+            delete static_cast<const wxDynamicEventTableEntry*>(&m_entry);
+    }
+
+private:
+    const wxEventTableEntryBase& m_entry;
+
+    wxDECLARE_NO_COPY_CLASS(RunningEntry);
+};
+
+// The CallAfter() calls running now, innermost last, each with the calls held
+// back for it (main thread only)
+struct RunningAsyncCall
+{
+    wxAsyncMethodCallEvent *call;
+    wxHeldBackEvents heldBack;
+};
+
+wxVector<RunningAsyncCall*> gs_runningAsyncCalls;
+
+// The groups (see wxReEntry) with a handler or a CallAfter() call running
+// now, innermost last, each with the events held back for it (main thread
+// only). A group is never entered twice, so each is on the list at most once.
+struct RunningGroup
+{
+    wxUint32 group;
+    wxHeldBackEvents heldBack;
+};
+
+wxVector<RunningGroup*> gs_runningGroups;
+
+// If a handler or a call of the group is running, drops the event or holds it
+// back, as the policy says, and returns true
+bool HoldBackForGroup(wxReEntry reEntry, wxEvtHandler *handler, const wxEvent& event)
+{
+    for ( size_t i = 0; i < gs_runningGroups.size(); ++i )
+    {
+        RunningGroup* const running = gs_runningGroups[i];
+        if ( running->group == reEntry.GetGroup() )
+        {
+            if ( reEntry.IsRequeued() )
+                running->heldBack.Add(handler, event);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Marks the group as running while a handler or a call of it runs, even if
+// it throws; then queues again what was held back for the group meanwhile.
+// Does nothing for a handler or a call in no group.
+class RunningGroupCall
+{
+public:
+    explicit RunningGroupCall(wxUint32 group)
+    {
+        m_running.group = group;
+        if ( group )
+            gs_runningGroups.push_back(&m_running);
+    }
+
+    ~RunningGroupCall()
+    {
+        if ( !m_running.group )
+            return;
+
+        gs_runningGroups.pop_back();
+        m_running.heldBack.QueueAll();
+    }
+
+private:
+    RunningGroup m_running;
+
+    wxDECLARE_NO_COPY_CLASS(RunningGroupCall);
+};
+
+// Runs a CallAfter() call, unless the same call, or one of its group, is
+// running already and isn't to be re-entered
+void ExecuteAsyncCall(wxEvtHandler *handler, wxAsyncMethodCallEvent& call)
+{
+    const wxReEntry reEntry = call.GetReEntry();
+
+    // A disabled group is as if there were none, and doesn't hold back
+    // anything: its calls are re-entered as with wxReEntry::Allow
+    const wxUint32 group = reEntry.GetGroup() && wxReEntry::IsGroupEnabled(reEntry)
+                            ? reEntry.GetGroup() : 0;
+
+    if ( reEntry.GetGroup() )
+    {
+        if ( group && HoldBackForGroup(reEntry, handler, call) )
+            return;
+    }
+    else if ( reEntry.IsPrevented() )
+    {
+        for ( size_t i = 0; i < gs_runningAsyncCalls.size(); ++i )
+        {
+            RunningAsyncCall* const running = gs_runningAsyncCalls[i];
+            if ( running->call->IsSameCall(call) )
+            {
+                if ( reEntry.IsRequeued() )
+                    running->heldBack.Add(handler, call);
+                return;
+            }
+        }
+    }
+
+    RunningAsyncCall running;
+    running.call = &call;
+    gs_runningAsyncCalls.push_back(&running);
+
+    // Even if the call throws: take it off the list, and queue again what
+    // was held back for it
+    struct Done
+    {
+        RunningAsyncCall& running;
+        ~Done()
+        {
+            gs_runningAsyncCalls.pop_back();
+            running.heldBack.QueueAll();
+        }
+    } done = { running };
+
+    RunningGroupCall groupCall(group);
+
+    call.Execute();
+}
+
+} // anonymous namespace
+
+namespace
+{
+
+// The groups with a default of their own, or disabled (main thread only)
+struct ReEntryGroupSettings
+{
+    wxUint32 group;
+    unsigned defaultBits;   // wxReEntry::Drop or Requeue
+    bool enabled;
+};
+
+wxVector<ReEntryGroupSettings> gs_reEntryGroups;
+
+ReEntryGroupSettings* FindGroupSettings(wxUint32 group)
+{
+    for ( size_t i = 0; i < gs_reEntryGroups.size(); ++i )
+    {
+        if ( gs_reEntryGroups[i].group == group )
+            return &gs_reEntryGroups[i];
+    }
+
+    return nullptr;
+}
+
+// Returns the settings of the group, added with the defaults if needed
+ReEntryGroupSettings& GetGroupSettings(wxUint32 group)
+{
+    if ( ReEntryGroupSettings* const settings = FindGroupSettings(group) )
+        return *settings;
+
+    ReEntryGroupSettings settings;
+    settings.group = group;
+    settings.defaultBits = 2;
+    settings.enabled = true;
+    gs_reEntryGroups.push_back(settings);
+    return gs_reEntryGroups.back();
+}
+
+// Forgets the settings of a group that has only the defaults again
+void ForgetDefaultGroupSettings(wxUint32 group)
+{
+    for ( size_t i = 0; i < gs_reEntryGroups.size(); ++i )
+    {
+        const ReEntryGroupSettings& settings = gs_reEntryGroups[i];
+        if ( settings.group == group &&
+             settings.defaultBits == 2 && settings.enabled )
+        {
+            gs_reEntryGroups.erase(gs_reEntryGroups.begin() + i);
+            return;
+        }
+    }
+}
+
+} // anonymous namespace
+
+/* static */
+void wxReEntry::SetGroupDefault(wxReEntry group, wxReEntryPolicy policy)
+{
+    wxCHECK_RET( group.GetGroup() != 0, "no wxReEntry group given" );
+    wxCHECK_RET( policy == Drop || policy == Requeue,
+                 "a wxReEntry group's default is Drop or Requeue" );
+
+    GetGroupSettings(group.GetGroup()).defaultBits = policy.GetBits();
+    ForgetDefaultGroupSettings(group.GetGroup());
+}
+
+/* static */
+wxReEntryPolicy wxReEntry::GetGroupDefault(wxReEntry group)
+{
+    const ReEntryGroupSettings* const settings = FindGroupSettings(group.GetGroup());
+    return settings ? wxReEntryPolicy(settings->defaultBits) : Requeue;
+}
+
+/* static */
+void wxReEntry::SetGroupEnabled(wxReEntry group, bool enable)
+{
+    wxCHECK_RET( group.GetGroup() != 0, "no wxReEntry group given" );
+
+    GetGroupSettings(group.GetGroup()).enabled = enable;
+    ForgetDefaultGroupSettings(group.GetGroup());
+}
+
+/* static */
+bool wxReEntry::IsGroupEnabled(wxReEntry group)
+{
+    const ReEntryGroupSettings* const settings = FindGroupSettings(group.GetGroup());
+    return !settings || settings->enabled;
+}
+
+void wxEvtHandler::DoQueueAsyncCall(wxReEntry reEntry, wxAsyncMethodCallEvent *event)
+{
+    event->SetReEntry(reEntry);
+    QueueEvent(event);
+}
+
 /* static */
 bool wxEvtHandler::ProcessEventIfMatchesId(const wxEventTableEntryBase& entry,
                                            wxEvtHandler *handler,
@@ -1484,6 +1784,38 @@ bool wxEvtHandler::ProcessEventIfMatchesId(const wxEventTableEntryBase& entry,
         (tableId2 != wxID_ANY &&
          (event.GetId() >= tableId1 && event.GetId() <= tableId2)))
     {
+        // Read once: SetReEntry() may be called while the handler runs
+        const wxReEntry reEntry = entry.m_reEntry;
+
+        // A disabled group is as if there were none, and doesn't hold back
+        // anything: its handlers are re-entered as with wxReEntry::Allow
+        const wxUint32 group = reEntry.GetGroup() && wxReEntry::IsGroupEnabled(reEntry)
+                                ? reEntry.GetGroup() : 0;
+
+        if ( reEntry.GetGroup() )
+        {
+            // A handler of its group is running, further up the stack
+            if ( group && HoldBackForGroup(reEntry, handler, event) )
+                return true;  // handled: it goes to no other handler
+        }
+        else if ( entry.m_running && reEntry.IsPrevented() )
+        {
+            // The handler is running already, further up the stack
+            if ( reEntry.IsRequeued() )
+            {
+                if ( !entry.m_heldBack )
+                    entry.m_heldBack = new wxHeldBackEvents;
+                entry.m_heldBack->Add(handler, event);
+            }
+
+            return true;  // handled: it goes to no other handler
+        }
+
+        // Counts this call while it runs, even if the handler throws; the
+        // outermost call then queues again what was held back meanwhile
+        RunningEntry running(entry);
+        RunningGroupCall groupCall(group);
+
         event.Skip(false);
         event.m_callbackUserData = entry.m_callbackUserData;
 
@@ -1688,7 +2020,7 @@ bool wxEvtHandler::TryHereOnly(wxEvent& event)
     if ( event.GetEventType() == wxEVT_ASYNC_METHOD_CALL &&
             event.GetEventObject() == this )
     {
-        static_cast<wxAsyncMethodCallEvent&>(event).Execute();
+        ExecuteAsyncCall(this, static_cast<wxAsyncMethodCallEvent&>(event));
         return true;
     }
 
@@ -1798,10 +2130,12 @@ void wxEvtHandler::DoBind(int id,
                           int lastId,
                           wxEventType eventType,
                           wxEventFunctor *func,
-                          wxObject *userData)
+                          wxObject *userData,
+                          wxReEntry reEntry)
 {
     wxDynamicEventTableEntry *entry =
         new wxDynamicEventTableEntry(eventType, id, lastId, func, userData);
+    entry->m_reEntry = reEntry;  // before the first event can arrive
 
     // Check if the derived class allows binding such event handlers.
     if ( !OnDynamicBind(*entry) )
@@ -1828,6 +2162,33 @@ void wxEvtHandler::DoBind(int id,
         else
             new wxEventConnectionRef(this, eventSink);
     }
+}
+
+bool
+wxEvtHandler::DoSetReEntry(int id,
+                           int lastId,
+                           wxEventType eventType,
+                           const wxEventFunctor& func,
+                           wxReEntry reEntry)
+{
+    if (!m_dynamicEvents)
+        return false;
+
+    size_t cookie;
+    for ( wxDynamicEventTableEntry* entry = GetFirstDynamicEntry(cookie);
+          entry;
+          entry = GetNextDynamicEntry(cookie) )
+    {
+        if ((entry->m_id == id) &&
+            ((entry->m_lastId == lastId) || (lastId == wxID_ANY)) &&
+            ((entry->m_eventType == eventType) || (eventType == wxEVT_NULL)) &&
+            entry->m_fn->IsMatching(func))
+        {
+            entry->m_reEntry = reEntry;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool
@@ -1872,7 +2233,12 @@ wxEvtHandler::DoUnbind(int id,
             // this implementation detail.
             m_dynamicEvents->m_entries[cookie] = nullptr;
 
-            delete entry;
+            // A handler may unbind itself: then its entry is still in use
+            // further up the stack, and RunningEntry deletes it
+            if ( entry->m_running )
+                entry->m_unbound = true;
+            else
+                delete entry;
             return true;
         }
     }
