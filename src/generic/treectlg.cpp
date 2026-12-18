@@ -2014,14 +2014,22 @@ void wxGenericTreeCtrl::Toggle(const wxTreeItemId& itemId)
 
 void wxGenericTreeCtrl::Unselect()
 {
-    if (m_current)
-    {
-        m_current->SetHilight( false );
-        RefreshLine( m_current );
+    if ( !m_current )
+        return;
 
-        m_current = nullptr;
-        m_select_me = nullptr;
-    }
+    wxTreeEvent event(wxEVT_TREE_SEL_CHANGING, this, wxTreeItemId());
+    event.m_itemOld = m_current;
+    if ( GetEventHandler()->ProcessEvent(event) && !event.IsAllowed() )
+        return;
+
+    m_current->SetHilight(false);
+    RefreshLine(m_current);
+
+    m_current = nullptr;
+    m_select_me = nullptr;
+
+    event.SetEventType(wxEVT_TREE_SEL_CHANGED);
+    GetEventHandler()->ProcessEvent(event);
 }
 
 void wxGenericTreeCtrl::ClearFocusedItem()
@@ -2061,6 +2069,12 @@ void wxGenericTreeCtrl::UnselectAllChildren(wxGenericTreeItem *item)
 
 void wxGenericTreeCtrl::UnselectAll()
 {
+    if ( !HasFlag(wxTR_MULTIPLE) )
+    {
+        Unselect();
+        return;
+    }
+
     wxTreeItemId rootItem = GetRootItem();
 
     // the tree might not have the root item at all
@@ -2228,9 +2242,18 @@ void wxGenericTreeCtrl::DoSelectItem(const wxTreeItemId& itemId,
     // ctrl press
     if (unselect_others)
     {
-        if (is_single)
-            Unselect(); // to speed up thing
-        else UnselectAll();
+        if ( is_single )
+        {
+            // The selection change already has its own events and veto check.
+            // Clearing the old highlight must not generate another pair.
+            if ( m_current )
+            {
+                m_current->SetHilight(false);
+                RefreshLine(m_current);
+            }
+        }
+        else
+            UnselectAll();
     }
 
     // shift press
@@ -3989,16 +4012,11 @@ void wxGenericTreeCtrl::OnInternalIdle()
 {
     wxWindow::OnInternalIdle();
 
-    // Check if we need to select the root item
-    // because nothing else has been selected.
-    // Delaying it means that we can invoke event handlers
-    // as required, when a first item is selected.
-    if (!HasFlag(wxTR_MULTIPLE) && !GetSelection().IsOk())
+    // Restore selection after deleting or collapsing an item, but leave an
+    // explicitly cleared selection empty.
+    if ( !HasFlag(wxTR_MULTIPLE) && !GetSelection().IsOk() && m_select_me )
     {
-        if (m_select_me)
-            SelectItem(m_select_me);
-        else if (GetRootItem().IsOk())
-            SelectItem(GetRootItem());
+        SelectItem(m_select_me);
     }
 
     // after all changes have been done to the tree control,
