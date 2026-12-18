@@ -184,6 +184,69 @@ TEST_CASE("wxNotebook::NavigateToPageWithoutFocusableChildren",
     CHECK( wxWindow::FindFocus() == notebook );
 }
 
+TEST_CASE("wxNotebook::SelectionFocus", "[wxNotebook][focus]")
+{
+    std::unique_ptr<wxPanel> panel(new wxPanel(wxTheApp->GetTopWindow()));
+
+    wxTextCtrl* const outside = new wxTextCtrl(panel.get(), wxID_ANY);
+
+    // Use both controls and a panel containing one as pages, as hiding the
+    // page behaves differently when the page itself has focus.
+    wxNotebook* const notebook = new wxNotebook(panel.get(), wxID_ANY);
+    wxTextCtrl* const page0 = new wxTextCtrl(notebook, wxID_ANY);
+    wxPanel* const page1 = new wxPanel(notebook);
+    wxTextCtrl* const text1 = new wxTextCtrl(page1, wxID_ANY);
+    wxTextCtrl* const page2 = new wxTextCtrl(notebook, wxID_ANY);
+    notebook->AddPage(page0, "First");
+    notebook->AddPage(page1, "Second");
+    notebook->AddPage(page2, "Third");
+
+    SECTION("Focus outside of the notebook")
+    {
+        // Changing the page must not take focus from the other windows.
+        outside->SetFocus();
+        REQUIRE( wxWindow::FindFocus() == outside );
+
+        notebook->SetSelection(1);
+        CHECK( wxWindow::FindFocus() == outside );
+
+        notebook->ChangeSelection(2);
+        CHECK( wxWindow::FindFocus() == outside );
+
+        notebook->SetSelection(0);
+        CHECK( wxWindow::FindFocus() == outside );
+    }
+
+    SECTION("Focus inside the page")
+    {
+        // But if the focus was in the old page, it moves to the new one.
+        page0->SetFocus();
+        REQUIRE( wxWindow::FindFocus() == page0 );
+
+        notebook->SetSelection(1);
+        CHECK( wxWindow::FindFocus() == text1 );
+
+        notebook->ChangeSelection(2);
+        CHECK( wxWindow::FindFocus() == page2 );
+
+        notebook->SetSelection(0);
+        CHECK( wxWindow::FindFocus() == page0 );
+    }
+
+    SECTION("Focus on the tabs")
+    {
+        // And if the tab control itself has focus, it keeps it.
+        notebook->SetFocus();
+        REQUIRE( wxWindow::FindFocus() == notebook );
+
+        notebook->SetSelection(1);
+        CHECK( wxWindow::FindFocus() == notebook );
+
+        notebook->ChangeSelection(2);
+        CHECK( wxWindow::FindFocus() == notebook );
+    }
+}
+
 #endif // __WXMSW__
 
 TEST_CASE_METHOD(NotebookTestCase, "Notebook::GetTabRect", "[notebook]")
