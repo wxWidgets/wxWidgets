@@ -287,6 +287,15 @@ TEST_CASE("EventLoop::IdleAfterCallAfter", "[evtloop]")
     // followed by an idle event, as it is in wxGTK, wxOSX and wxQt, even if no
     // native event arrives in the meanwhile. wxEventLoopManual used to process
     // them and block waiting for the next native event at once.
+#if !wxUSE_GUI && defined(__DARWIN__)
+    // Under macOS, wxConsoleEventLoop derives from wxCFEventLoop, which
+    // generates idle events from its CFRunLoop observers, but it waits for
+    // events in its wxFDIODispatcher and never runs the CFRunLoop, so it
+    // doesn't generate any idle events at all.
+    WARN("Skipping the test: console event loop sends no idle events under macOS");
+    return;
+#endif
+
     IdleCounter idleCounter;
     std::vector<int> idleCounts;
 
