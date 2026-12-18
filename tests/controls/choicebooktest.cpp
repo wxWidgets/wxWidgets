@@ -45,6 +45,8 @@ protected:
 
 wxBOOK_CTRL_BASE_TESTS(ChoicebookTestCase, "Choicebook",
                        "[choicebook][book]");
+wxBOOK_CTRL_BASE_TEST_CASE(ChoicebookTestCase, "Choicebook", PageChangeKeys,
+                           "[choicebook][book]");
 
 ChoicebookTestCase::ChoicebookTestCase()
 {

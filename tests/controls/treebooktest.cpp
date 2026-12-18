@@ -43,6 +43,8 @@ protected:
 
 wxBOOK_CTRL_BASE_TESTS(TreebookTestCase, "Treebook",
                        "[treebook][book]");
+wxBOOK_CTRL_BASE_TEST_CASE(TreebookTestCase, "Treebook", PageChangeKeys,
+                           "[treebook][book]");
 
 // wxTreebook supports images, unlike most of the other book controls.
 wxBOOK_CTRL_BASE_TEST_CASE(TreebookTestCase, "Treebook", Image,
