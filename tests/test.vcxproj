@@ -943,6 +943,7 @@
     <ClCompile Include="events\evthandler.cpp" />
     <ClCompile Include="events\evtlooptest.cpp" />
     <ClCompile Include="events\evtsource.cpp" />
+    <ClCompile Include="events\reentry.cpp" />
     <ClCompile Include="events\stopwatch.cpp" />
     <ClCompile Include="events\timertest.cpp" />
     <ClCompile Include="exec\exec.cpp" />
