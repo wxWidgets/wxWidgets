@@ -51,6 +51,20 @@ SimplebookTestCase::SimplebookTestCase()
     AddPanels();
 }
 
+TEST_CASE_METHOD(SimplebookTestCase, "Simplebook::PageChangeKeys",
+                 "[simplebook][book]")
+{
+    // Unlike the other book controls, wxSimplebook pages can only be changed
+    // by the program, so it must not change them on Ctrl-Tab.
+    wxNavigationKeyEvent event;
+    event.SetWindowChange(true);
+    event.SetFromTab(true);
+    event.SetEventObject(m_panel1);
+    m_panel1->HandleWindowEvent(event);
+
+    CHECK( m_simplebook->GetSelection() == 0 );
+}
+
 
 #endif // wxUSE_BOOKCTRL
 

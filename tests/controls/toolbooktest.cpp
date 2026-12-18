@@ -46,6 +46,8 @@ protected:
 
 wxBOOK_CTRL_BASE_TESTS(ToolbookTestCase, "Toolbook",
                        "[toolbook][book]");
+wxBOOK_CTRL_BASE_TEST_CASE(ToolbookTestCase, "Toolbook", PageChangeKeys,
+                           "[toolbook][book]");
 
 ToolbookTestCase::ToolbookTestCase()
 {

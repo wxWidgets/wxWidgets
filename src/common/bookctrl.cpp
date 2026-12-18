@@ -564,6 +564,44 @@ wxIMPLEMENT_DYNAMIC_CLASS(wxBookCtrlEvent, wxNotifyEvent);
 // from the DLL instead of having an inline version of it which may result in
 // link errors if it happens to be instantiated both inside and outside of the
 // DLL, see #22805.
-wxCompositeBookCtrlBase::wxCompositeBookCtrlBase() = default;
+wxCompositeBookCtrlBase::wxCompositeBookCtrlBase()
+{
+    // This handler is bound after the one of wxNavigationEnabled, so it is
+    // called before it.
+    Bind(wxEVT_NAVIGATION_KEY,
+         &wxCompositeBookCtrlBase::OnNavigationKeyChangePage, this);
+}
+
+void wxCompositeBookCtrlBase::OnNavigationKeyChangePage(wxNavigationKeyEvent& event)
+{
+    // Only handle the page change keys, and not in wxSimplebook, whose pages
+    // can only be changed by the program, as it has no controller.
+    if ( !event.IsWindowChange() || !m_bookctrl )
+    {
+        event.Skip();
+        return;
+    }
+
+    // As in wxNotebook and the native property sheets, give the focus to the
+    // new page if it was inside the old one, but leave it where it is if it
+    // was on the controller or outside of the book. Check it before changing
+    // the page, as hiding the page containing the focus moves it elsewhere.
+    wxWindow* const oldPage = GetCurrentPage();
+    wxWindow* const focus = FindFocus();
+    const bool focusInPage = oldPage && focus &&
+                             (focus == oldPage || oldPage->IsDescendant(focus));
+
+    const int oldSel = GetSelection();
+    AdvanceSelection(event.GetDirection());
+
+    if ( focusInPage && GetSelection() != oldSel )
+    {
+        wxWindow* const page = GetCurrentPage();
+        if ( page && page->CanAcceptFocusFromKeyboard() )
+            page->SetFocus();
+        else if ( m_bookctrl->CanAcceptFocusFromKeyboard() )
+            m_bookctrl->SetFocus();
+    }
+}
 
 #endif // wxUSE_BOOKCTRL

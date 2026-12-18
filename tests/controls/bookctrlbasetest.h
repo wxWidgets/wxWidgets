@@ -35,6 +35,12 @@ protected:
     void PageManagement();
     void ChangeEvents();
 
+    // Not used by wxBOOK_CTRL_BASE_TESTS() as wxNotebook handles these keys
+    // itself and wxSimplebook doesn't handle them at all, use
+    // wxBOOK_CTRL_BASE_TEST_CASE() with it for the book controls with a
+    // controller.
+    void PageChangeKeys();
+
     //You need to use wxBOOK_CTRL_BASE_TEST_CASE() with Image explicitly if you
     //want it to be tested as only wxNotebook and wxTreebook support images
     //correctly

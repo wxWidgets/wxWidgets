@@ -46,6 +46,8 @@ protected:
 
 wxBOOK_CTRL_BASE_TESTS(ListbookTestCase, "Listbook",
                        "[listbook][book]");
+wxBOOK_CTRL_BASE_TEST_CASE(ListbookTestCase, "Listbook", PageChangeKeys,
+                           "[listbook][book]");
 
 ListbookTestCase::ListbookTestCase()
 {

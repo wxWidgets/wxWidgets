@@ -26,6 +26,10 @@ class WXDLLIMPEXP_CORE wxCompositeBookCtrlBase : public wxNavigationEnabled<wxBo
 {
 public:
     wxCompositeBookCtrlBase();
+
+private:
+    // Change the page on [Shift-]Ctrl-Tab and Ctrl-PageUp/Down, as wxNotebook.
+    void OnNavigationKeyChangePage(wxNavigationKeyEvent& event);
 };
 
 #endif // wxUSE_BOOKCTRL
