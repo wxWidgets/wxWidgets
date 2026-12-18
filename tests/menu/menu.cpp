@@ -336,6 +336,34 @@ TEST_CASE_METHOD(MenuTestCase, "Menu::FindItemForAccelKey", "[menu][accelentry]"
     CHECK( !bar->FindItemForAccelKey(event) );
 }
 
+TEST_CASE_METHOD(MenuTestCase, "Menu::KeySequenceLabel", "[menu][accelentry]")
+{
+#ifdef __WXMSW__
+    const size_t accelCount = m_menuWithBar->GetAccelCount();
+#endif // __WXMSW__
+
+    // A sequence of keys can't be an accelerator, so its last key must not be
+    // taken for one.
+    wxMenuItem* const item = m_menuWithBar->Append(MenuTestCase_First + 100,
+                                                   "Open Folder\tCtrl+K Ctrl+O");
+
+    std::unique_ptr<wxAcceleratorEntry> const accel(item->GetAccel());
+    CHECK( !accel );
+
+    wxKeyEvent event(wxEVT_KEY_DOWN);
+    event.m_keyCode = 'O';
+    event.SetControlDown(true);
+    CHECK( !m_frame->GetMenuBar()->FindItemForAccelKey(event) );
+
+    CHECK( item->GetItemLabelText() == "Open Folder" );
+
+#ifdef __WXMSW__
+    // The sequence is still shown in the menu, but no accelerator is added.
+    CHECK( item->GetItemLabel() == "Open Folder\tCtrl+K Ctrl+O" );
+    CHECK( m_menuWithBar->GetAccelCount() == accelCount );
+#endif // __WXMSW__
+}
+
 #endif // wxUSE_ACCEL
 
 TEST_CASE_METHOD(MenuTestCase, "Menu::EnableTop", "[menu]")
