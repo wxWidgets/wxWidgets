@@ -23,6 +23,7 @@ set(TEST_SRC
     events/evthandler.cpp
     events/evtlooptest.cpp
     events/evtsource.cpp
+    events/reentry.cpp
     events/stopwatch.cpp
     events/timertest.cpp
     exec/exec.cpp

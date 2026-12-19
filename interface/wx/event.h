@@ -76,6 +76,227 @@ enum wxEventCategory
 };
 
 /**
+    @class wxReEntryPolicy
+
+    The type of the constants wxReEntry::Allow, wxReEntry::Drop and
+    wxReEntry::Requeue.
+
+    wxReEntry::Drop and wxReEntry::Requeue can also be called with the name of
+    a group, e.g. @c wxReEntry::Requeue("audio"): see wxReEntry.
+
+    @library{wxbase}
+    @category{events}
+
+    @since 3.9.0
+*/
+class wxReEntryPolicy
+{
+public:
+    /**
+        Returns a wxReEntry for the group named @a group, of 1 to 6
+        characters, each a lowercase letter or an underscore, with this
+        policy, which overrides the group's default.
+
+        Calling it on wxReEntry::Allow is an error, as a group's handlers are
+        never re-entered. This function is @c consteval in C++20 and later, so
+        that an invalid name is a compile-time error.
+    */
+    template <size_t N>
+    constexpr wxReEntry operator()(const char (&group)[N]) const;
+
+    /// Returns bits 0 and 1 of a wxReEntry with this policy.
+    constexpr unsigned GetBits() const;
+
+    constexpr bool operator==(wxReEntryPolicy other) const;
+    constexpr bool operator!=(wxReEntryPolicy other) const;
+};
+
+/**
+    @class wxReEntry
+
+    What becomes of an event that arrives while its handler is still running.
+
+    An event handler is re-entered when an event for it is processed before an
+    earlier call of it has returned. This happens when the handler runs a
+    nested event loop, e.g. by showing a modal dialog, by calling wxYield(), or
+    because an assertion failure shows its dialog: a timer, a thread or a
+    CallAfter() call can then deliver another event to the same handler, which
+    is called again, inside its first call. Many handlers aren't written to be
+    re-entered, and this value says what to do instead.
+
+    It can be given to wxEvtHandler::Bind(), wxEvtHandler::Connect() and
+    wxEvtHandler::CallAfter(), always as the first argument, or set later for a
+    handler that is already connected with wxEvtHandler::SetReEntry().
+
+    For the handler alone, it is one of these constants:
+
+    - wxReEntry::Allow: the handler is called again, inside the call that is
+      running. This is the default, and what happens to all handlers that are
+      bound, connected or called without specifying wxReEntry.
+    - wxReEntry::Drop: the event is thrown away, and counts as processed, i.e.
+      it doesn't go to any other handler either.
+    - wxReEntry::Requeue: the event is held back, and queued again, in the
+      order in which it arrived, when the outermost call of the handler
+      returns (even if it returns by throwing an exception). It is then
+      processed later, by the event loop, as an event queued with
+      wxEvtHandler::QueueEvent() is. A copy of the event, made by
+      wxEvent::Clone(), is held back, so the event class must implement
+      Clone() properly. The event is thrown away if the wxEvtHandler it was
+      sent to is destroyed in the meantime.
+
+    @code
+    // A timer handler which shows a dialog, and which mustn't be run again
+    // while the dialog is shown:
+    Bind(wxReEntry::Drop, wxEVT_TIMER, &MyFrame::OnTimer, this);
+
+    // Data from a worker thread, none of which may be lost, but which must
+    // be handled one at a time:
+    CallAfter(wxReEntry::Requeue, &MyFrame::OnData, data);
+    @endcode
+
+    @section reentry_groups Groups
+
+    Several handlers can be put in a group, none of whose handlers is entered
+    while one of them is running. A group has a name of 1 to 6 characters, each
+    a lowercase letter or an underscore, and each of its handlers says what
+    becomes of an event for it while the group is running: dropped
+    (@c wxReEntry::Drop("audio")), requeued (@c wxReEntry::Requeue("audio")),
+    or the group's default (@c wxReEntry("audio")), which is to requeue until
+    SetGroupDefault() changes it.
+
+    A group can be disabled with SetGroupEnabled(), e.g. for debugging or
+    because of a setting of the program: its handlers and calls are then
+    re-entered as with wxReEntry::Allow, until it is enabled again.
+
+    @code
+    // None of the four audio handlers may run while another one does. A
+    // missed timer tick doesn't matter, but no data or command may be lost.
+    Bind(wxReEntry::Drop("audio"), wxEVT_TIMER, &MyFrame::OnAudioTick, this);
+    Bind(wxReEntry::Requeue("audio"), wxEVT_THREAD, &MyFrame::OnAudioData, this);
+    m_play->Bind(wxReEntry("audio"), wxEVT_BUTTON, &MyFrame::OnPlay, this);
+    m_stop->Bind(wxReEntry("audio"), wxEVT_BUTTON, &MyFrame::OnStop, this);
+    CallAfter(wxReEntry("audio"), &MyFrame::PlayNext);
+    @endcode
+
+    A group can contain handlers of any number of wxEvtHandler objects, and
+    CallAfter() calls. The events it holds back are queued again, in the order
+    in which they arrived, each to the object it was sent to, when the handler
+    or call of the group that is running returns, even if the group was
+    disabled meanwhile. Group names, and their defaults and whether they are
+    enabled, are global to the program.
+
+    The name is checked at compile time when compiling as C++20 or later. With
+    an earlier standard, only its length is, and the rest only when the
+    compiler evaluates the call at compile time, e.g. for a @c constexpr
+    variable; otherwise an invalid name is an assertion failure at run time,
+    and the handler is then always re-entered.
+
+    @section reentry_layout Layout
+
+    A wxReEntry has the size of a pointer and is passed by value. Its lower 32
+    bits are:
+
+    @verbatim
+    bit:  31                                   2 1 0
+         [ L5 ][ L4 ][ L3 ][ L2 ][ L1 ][ L0 ][ policy ]
+    @endverbatim
+
+    The policy is 00 for wxReEntry::Allow, whose name must be empty, 01 to
+    drop and 10 to requeue, whose name is optional, and 11 for the group's
+    default, whose name is compulsory. L0 to L5 are the characters of the
+    group's name, the first character in L0, each 0 for none, 1 to 26 for
+    @c a to @c z and 27 for @c _. Any higher bits are 0.
+
+    @library{wxbase}
+    @category{events}
+
+    @since 3.9.0
+*/
+class wxReEntry
+{
+public:
+    /// The handler is re-entered.
+    static constexpr wxReEntryPolicy Allow;
+
+    /// An event that arrives while the handler is running is thrown away.
+    static constexpr wxReEntryPolicy Drop;
+
+    /// An event that arrives while the handler is running is queued again.
+    static constexpr wxReEntryPolicy Requeue;
+
+    /// The same as wxReEntry::Allow.
+    constexpr wxReEntry();
+
+    /// One of the constants, for the handler alone.
+    constexpr wxReEntry(wxReEntryPolicy policy);
+
+    /**
+        The group named @a group, with the group's default policy.
+
+        This constructor is @c consteval in C++20 and later, so that an invalid
+        name is a compile-time error.
+    */
+    template <size_t N>
+    constexpr wxReEntry(const char (&group)[N]);
+
+    /**
+        Sets the default policy of a group: wxReEntry::Drop or
+        wxReEntry::Requeue, which is the default until this is called.
+
+        It applies to the handlers and calls of the group given as e.g.
+        @c wxReEntry("audio"), from the next event that arrives, including
+        those already bound. Only the name of @a group matters.
+
+        This function may only be called from the main thread.
+
+        @code
+        wxReEntry::SetGroupDefault("audio", wxReEntry::Drop);
+        @endcode
+    */
+    static void SetGroupDefault(wxReEntry group, wxReEntryPolicy policy);
+
+    /// Returns the default policy of the group named in @a group.
+    static wxReEntryPolicy GetGroupDefault(wxReEntry group);
+
+    /**
+        Enables or disables a group, which is enabled until this is called.
+
+        While a group is disabled, its handlers and calls are re-entered as
+        with wxReEntry::Allow, and a handler of it that runs doesn't keep the
+        others from running. This applies from the next event that arrives,
+        including to the handlers already bound. Events held back while the
+        group was enabled are still queued again. Only the name of @a group
+        matters.
+
+        This function may only be called from the main thread.
+
+        @code
+        wxReEntry::SetGroupEnabled("audio", false);
+        @endcode
+    */
+    static void SetGroupEnabled(wxReEntry group, bool enable);
+
+    /// Returns @true unless the group named in @a group is disabled.
+    static bool IsGroupEnabled(wxReEntry group);
+
+    /**
+        Returns what becomes of an event that arrives meanwhile:
+        wxReEntry::Allow, wxReEntry::Drop or wxReEntry::Requeue, for a group
+        that takes its default, the group's default now.
+    */
+    wxReEntryPolicy GetPolicy() const;
+
+    /// Returns @true unless this is wxReEntry::Allow.
+    constexpr bool IsPrevented() const;
+
+    /// Returns @true if an event that arrives meanwhile is queued again.
+    bool IsRequeued() const;
+
+    /// Returns L0 to L5, i.e. the group, or 0 if there is no group.
+    constexpr wxUint32 GetGroup() const;
+};
+
+/**
     @class wxEvent
 
     An event is a structure holding information about an event passed to a
@@ -564,6 +785,60 @@ public:
     void CallAfter(const T& functor);
 
     /**
+         Asynchronously call the given method, unless it is running already.
+
+         This is the same as CallAfter(void (T::*)(T1, ...), T1, ...), but
+         @a reEntry says what to do if, when the call is due, an earlier call
+         of the same @a method on the same object, made by CallAfter(), is
+         still running, e.g. because it has shown a modal dialog: with wxReEntry::Drop, this call
+         doesn't happen at all, and with wxReEntry::Requeue it happens once
+         the running call has returned. Calls of other methods, or of the same
+         method on another object, are not affected. With a group (see
+         wxReEntry), the same happens while any handler or call of the group
+         is running instead.
+
+         @code
+         void MyFrame::OnWorkerDone(wxThreadEvent& event)
+         {
+             // ShowResult() shows a dialog: don't show another one on top
+             // of it, but show them all, one after the other
+             CallAfter(wxReEntry::Requeue, &MyFrame::ShowResult,
+                       event.GetString());
+         }
+         @endcode
+
+         @param reEntry What to do if the method is running already.
+         @param method The method to call.
+         @param x1 The (optional) first parameter to pass to the method.
+            Currently, 0, 1 or 2 parameters can be passed.
+
+         @see wxReEntry
+
+         @since 3.9.0
+     */
+    template<typename T, typename T1, ...>
+    void CallAfter(wxReEntry reEntry, void (T::*method)(T1, ...), T1 x1, ...);
+
+    /**
+         Asynchronously call the given functor, unless it is running already.
+
+         This is the same as CallAfter(const T&), but @a reEntry says what to
+         do if, when the call is due, an earlier call of a functor of the same
+         type on the same object, made by CallAfter(), is still running. Notice that every lambda
+         expression has a type of its own, so this means a call made by the
+         same lambda expression in the code.
+
+         @param reEntry What to do if the functor is running already.
+         @param functor The functor to call.
+
+         @see wxReEntry
+
+         @since 3.9.0
+     */
+    template<typename T>
+    void CallAfter(wxReEntry reEntry, const T& functor);
+
+    /**
         Processes an event, searching event tables and calling zero or more suitable
         event handler function(s).
 
@@ -808,6 +1083,61 @@ public:
                  wxEvtHandler* eventSink = nullptr);
 
     /**
+        Connects the given function, saying what becomes of an event that
+        arrives while it is still running.
+
+        This is the same as
+        Connect(int, int, wxEventType, wxObjectEventFunction, wxObject*, wxEvtHandler*),
+        with the additional @a reEntry parameter first: see wxReEntry.
+
+        Example:
+        @code
+        frame->Connect( wxReEntry::Drop,
+                        ID_REFRESH,
+                        wxEVT_TIMER,
+                        wxTimerEventHandler(MyFrame::OnRefresh) );
+        @endcode
+
+        @see SetReEntry()
+
+        @since 3.9.0
+    */
+    void Connect(wxReEntry reEntry,
+                 int id, int lastId, wxEventType eventType,
+                 wxObjectEventFunction function,
+                 wxObject* userData = nullptr,
+                 wxEvtHandler* eventSink = nullptr);
+
+    /**
+        See the Connect(wxReEntry, int, int, wxEventType, wxObjectEventFunction, wxObject*, wxEvtHandler*)
+        overload for more info.
+
+        This overload can be used to attach an event handler to a single source ID.
+
+        @since 3.9.0
+    */
+    void Connect(wxReEntry reEntry,
+                 int id, wxEventType eventType,
+                 wxObjectEventFunction function,
+                 wxObject* userData = nullptr,
+                 wxEvtHandler* eventSink = nullptr);
+
+    /**
+        See the Connect(wxReEntry, int, int, wxEventType, wxObjectEventFunction, wxObject*, wxEvtHandler*)
+        overload for more info.
+
+        This overload will connect the given event handler so that regardless of the
+        ID of the event source, the handler will be called.
+
+        @since 3.9.0
+    */
+    void Connect(wxReEntry reEntry,
+                 wxEventType eventType,
+                 wxObjectEventFunction function,
+                 wxObject* userData = nullptr,
+                 wxEvtHandler* eventSink = nullptr);
+
+    /**
         Disconnects the given function dynamically from the event handler, using the
         specified parameters as search criteria and returning @true if a matching
         function has been found and removed.
@@ -959,6 +1289,72 @@ public:
               int id = wxID_ANY,
               int lastId = wxID_ANY,
               wxObject *userData = nullptr);
+
+    /**
+        Binds the given function or functor, saying what becomes of an event
+        that arrives while it is still running.
+
+        This is the same as Bind<>(const EventTag&, Functor, int, int, wxObject*),
+        with the additional @a reEntry parameter first: see wxReEntry.
+
+        This is the only way to choose this for a lambda or another functor,
+        as SetReEntry() can only find a functor through the very object that
+        was bound.
+
+        Example:
+        @code
+        m_timer.Bind(wxReEntry::Drop, wxEVT_TIMER,
+                     [this](wxTimerEvent&) { CheckForUpdates(); });
+        @endcode
+
+        @param reEntry
+            What becomes of an event that arrives while the handler is still
+            running.
+        @param eventType
+            The event type to be associated with this event handler.
+        @param functor
+            The event handler functor. This can be an ordinary function but also
+            an arbitrary functor like a lambda.
+        @param id
+            The first ID of the identifier range to be associated with the event
+            handler.
+        @param lastId
+            The last ID of the identifier range to be associated with the event
+            handler.
+        @param userData
+            Optional data to be associated with the event table entry.
+
+        @since 3.9.0
+    */
+    template <typename EventTag, typename Functor>
+    void Bind(wxReEntry reEntry,
+              const EventTag& eventType,
+              Functor functor,
+              int id = wxID_ANY,
+              int lastId = wxID_ANY,
+              wxObject *userData = nullptr);
+
+    /**
+        See the Bind<>(wxReEntry, const EventTag&, Functor, int, int, wxObject*)
+        overload for more info.
+
+        This overload will bind the given method as the event handler.
+
+        Example:
+        @code
+        Bind(wxReEntry::Drop, wxEVT_TIMER, &MyFrame::OnTimer, this);
+        @endcode
+
+        @since 3.9.0
+    */
+    template <typename EventTag, typename Class, typename EventArg, typename EventHandler>
+    void Bind(wxReEntry reEntry,
+              const EventTag &eventType,
+              void (Class::*method)(EventArg &),
+              EventHandler *handler,
+              int id = wxID_ANY,
+              int lastId = wxID_ANY,
+              wxObject *userData = nullptr);
     /**
         Unbinds the given function, functor or method dynamically from the
         event handler, using the specified parameters as search criteria and
@@ -1031,6 +1427,109 @@ public:
                 int id = wxID_ANY,
                 int lastId = wxID_ANY,
                 wxObject *userData = nullptr );
+    ///@}
+
+
+    /**
+        @name Preventing re-entry of event handlers
+
+        These functions say what becomes of an event that arrives while its
+        handler is still running (see wxReEntry), for a handler that was
+        connected or bound without saying it, e.g. by code generated by a GUI
+        designer. The handler is found as Disconnect() and Unbind() find it.
+        Handlers in static event tables can't be found, and are always
+        re-entered.
+    */
+    ///@{
+
+    /**
+        Says what becomes of an event that arrives while the given function,
+        connected with Connect(), is still running.
+
+        Example:
+        @code
+        // OnTimer() was connected by the code generated for the base class
+        SetReEntry(wxReEntry::Drop, ID_TIMER, wxEVT_TIMER,
+                   wxTimerEventHandler(MyFrameBase::OnTimer));
+        @endcode
+
+        @param reEntry
+            What becomes of an event that arrives while the handler is still
+            running.
+        @param id
+            The ID that the handler was connected with.
+        @param eventType
+            The event type associated with this event handler.
+        @param function
+            The event handler function.
+        @param eventSink
+            Object whose member function is called.
+        @return
+            @true if the handler was found, @false otherwise.
+
+        @since 3.9.0
+    */
+    bool SetReEntry(wxReEntry reEntry,
+                    int id, wxEventType eventType,
+                    wxObjectEventFunction function,
+                    wxEvtHandler* eventSink = nullptr);
+
+    /**
+        See the SetReEntry(wxReEntry, int, wxEventType, wxObjectEventFunction, wxEvtHandler*)
+        overload for more info.
+
+        This overload finds a handler connected without an ID.
+
+        @since 3.9.0
+    */
+    bool SetReEntry(wxReEntry reEntry,
+                    wxEventType eventType,
+                    wxObjectEventFunction function,
+                    wxEvtHandler* eventSink = nullptr);
+
+    /**
+        Says what becomes of an event that arrives while the given method,
+        bound with Bind(), is still running.
+
+        Example:
+        @code
+        Bind(wxEVT_TIMER, &MyFrame::OnTimer, this);
+        ...
+        SetReEntry(wxReEntry::Requeue, wxEVT_TIMER, &MyFrame::OnTimer, this);
+        @endcode
+
+        There is no such overload for a functor, e.g. a lambda, as it could
+        only be found through the very object that was bound (see Unbind<>()):
+        use Bind<>(wxReEntry, const EventTag&, Functor, int, int, wxObject*)
+        for it instead.
+
+        @param reEntry
+            What becomes of an event that arrives while the handler is still
+            running.
+        @param eventType
+            The event type associated with this event handler.
+        @param method
+            The event handler method.
+        @param handler
+            Object whose method is called.
+        @param id
+            The first ID of the identifier range associated with the event
+            handler.
+        @param lastId
+            The last ID of the identifier range associated with the event
+            handler.
+        @return
+            @true if the handler was found, @false otherwise.
+
+        @since 3.9.0
+    */
+    template <typename EventTag, typename Class, typename EventArg, typename EventHandler>
+    bool SetReEntry(wxReEntry reEntry,
+                    const EventTag &eventType,
+                    void (Class::*method)(EventArg &),
+                    EventHandler *handler,
+                    int id = wxID_ANY,
+                    int lastId = wxID_ANY);
     ///@}
     /**
         @name User-supplied data
