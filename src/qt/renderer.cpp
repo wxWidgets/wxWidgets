@@ -185,6 +185,17 @@ wxRendererQt::DrawHeaderButton(wxWindow *win,  wxDC& dc, const wxRect& rect, int
     option.initFrom(qtWidget);
     option.rect = wxQtConvertRect(rect);
 
+    // wxCONTROL_SPECIAL and wxCONTROL_DIRTY mark the first and the last
+    // section, as for wxGTK.
+    if ( (flags & wxCONTROL_SPECIAL) && (flags & wxCONTROL_DIRTY) )
+        option.position = QStyleOptionHeader::OnlyOneSection;
+    else if ( flags & wxCONTROL_SPECIAL )
+        option.position = QStyleOptionHeader::Beginning;
+    else if ( flags & wxCONTROL_DIRTY )
+        option.position = QStyleOptionHeader::End;
+    else
+        option.position = QStyleOptionHeader::Middle;
+
     if ( flags & wxCONTROL_DISABLED )
     {
         option.palette.setCurrentColorGroup(QPalette::Disabled);

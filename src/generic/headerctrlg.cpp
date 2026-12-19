@@ -575,7 +575,7 @@ void wxHeaderCtrl::OnPaint(wxPaintEvent& WXUNUSED(event))
         params.m_labelBitmap = col.GetBitmapBundle().GetBitmapFor(this);
         params.m_labelAlignment = col.GetAlignment();
 
-#ifdef __WXGTK__
+#if defined(__WXGTK__) || defined(__WXQT__)
         if (i == m_numColumns - 1 && xpos + colWidth >= w)
         {
             state |= wxCONTROL_DIRTY;
