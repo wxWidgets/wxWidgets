@@ -197,6 +197,13 @@ const char wxFileSelectorDefaultWildcardStr[];
            wxGTK).
     @style{wxFD_SHOW_HIDDEN}
           Show hidden files. This flag was added in wxWidgets 3.1.3
+    @style{wxFD_NO_ADD_TO_RECENT}
+           Don't add the selected files to the list of the recently used
+           documents kept by the system, as the native dialog does by default.
+           This is useful e.g. for portable applications which shouldn't
+           leave any traces on the computer they run on. Currently this flag
+           is only implemented in wxMSW and does nothing in the other ports.
+           This flag was added in wxWidgets 3.9.0.
     @endStyleTable
 
     @library{wxcore}

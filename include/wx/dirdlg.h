@@ -40,6 +40,8 @@ extern WXDLLIMPEXP_DATA_CORE(const char) wxDirSelectorPromptStr[];
 #define wxDD_DIR_MUST_EXIST     0x0200
 #define wxDD_MULTIPLE           0x0400
 #define wxDD_SHOW_HIDDEN        0x0001
+// This is the same bit as wxICONIZE, which directory dialogs don't use.
+#define wxDD_NO_ADD_TO_RECENT   0x4000
 
 // deprecated, on by default now, use wxDD_DIR_MUST_EXIST to disable it
 #define wxDD_NEW_DIR_BUTTON     0

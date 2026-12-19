@@ -258,6 +258,8 @@ int wxDirDialog::ShowIFileOpenDialog(WXHWND owner)
         options |= FOS_ALLOWMULTISELECT;
     if ( HasFlag(wxDD_SHOW_HIDDEN) )
         options |= FOS_FORCESHOWHIDDEN;
+    if ( HasFlag(wxDD_NO_ADD_TO_RECENT) )
+        options |= FOS_DONTADDTORECENT;
 
     return fileDialog.Show(owner, options, &m_paths, &m_path);
 }

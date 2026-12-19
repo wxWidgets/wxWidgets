@@ -1310,6 +1310,9 @@ int wxFileDialog::ShowCommFileDialog(WXHWND hWndParent)
 
     if ( HasFlag(wxFD_SHOW_HIDDEN) )
         msw_flags |= OFN_FORCESHOWHIDDEN;
+
+    if ( HasFdFlag(wxFD_NO_ADD_TO_RECENT) )
+        msw_flags |= OFN_DONTADDTORECENT;
     /*
         If the window has been moved the programmer is probably
         trying to center or position it.  Thus we set the callback
@@ -1702,7 +1705,6 @@ int wxFileDialog::ShowIFileDialog(WXHWND hWndParent)
     //  - FOS_NOREADONLYRETURN
     //  - FOS_NOTESTFILECREATE
     //  - FOS_OKBUTTONNEEDSINTERACTION
-    //  - FOS_DONTADDTORECENT
     //  - FOS_DEFAULTNOMINIMODE
     //  - FOS_FORCEPREVIEWPANEON
     //
@@ -1720,6 +1722,8 @@ int wxFileDialog::ShowIFileDialog(WXHWND hWndParent)
         options |= FOS_FORCESHOWHIDDEN;
     if ( HasFlag(wxFD_NO_FOLLOW) )
         options |= FOS_NODEREFERENCELINKS;
+    if ( HasFlag(wxFD_NO_ADD_TO_RECENT) )
+        options |= FOS_DONTADDTORECENT;
 
     // Finally do show the dialog.
     const int rc = fileDialog.Show(hWndParent, options, &m_fileNames, &m_path);
