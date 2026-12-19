@@ -2029,7 +2029,8 @@ void MyFrame::FileOpen2(wxCommandEvent& WXUNUSED(event) )
                                         wxFileSelectorDefaultWildcardStr,
                                         wxFileSelectorDefaultWildcardStr
                                     ),
-                                    wxFD_OPEN|wxFD_CHANGE_DIR|wxFD_PREVIEW|wxFD_NO_FOLLOW|wxFD_SHOW_HIDDEN,
+                                    wxFD_OPEN|wxFD_CHANGE_DIR|wxFD_PREVIEW|wxFD_NO_FOLLOW|wxFD_SHOW_HIDDEN|
+                                    wxFD_NO_ADD_TO_RECENT,
                                     this
                                    );
 
@@ -2329,7 +2330,8 @@ void MyFrame::DirChooseNew(wxCommandEvent& WXUNUSED(event) )
 void MyFrame::DirChooseMultiple(wxCommandEvent& WXUNUSED(event))
 {
     // pass some initial dir and the style to wxDirDialog
-    int style = wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST | wxDD_MULTIPLE | wxDD_SHOW_HIDDEN;
+    int style = wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST | wxDD_MULTIPLE | wxDD_SHOW_HIDDEN |
+                wxDD_NO_ADD_TO_RECENT;
     wxString dirHome;
     wxGetHomeDir(&dirHome);
 

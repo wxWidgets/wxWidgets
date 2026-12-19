@@ -54,6 +54,12 @@ const char wxDirDialogNameStr[] = "wxDirCtrl";
     @style{wxDD_SHOW_HIDDEN}
            Show hidden and system folders.
            This flag is only available since wxWidgets 3.1.4.
+    @style{wxDD_NO_ADD_TO_RECENT}
+           Don't add the selected folder to the list of the recently used
+           documents kept by the system, as the native dialog does by default.
+           Currently this flag is only implemented in wxMSW and does nothing
+           in the other ports.
+           This flag is only available since wxWidgets 3.9.0.
     @endStyleTable
 
     @remarks macOS 10.11+ does not display a title bar on the dialog. Use SetMessage()
