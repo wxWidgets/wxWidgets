@@ -61,6 +61,9 @@
     <ClCompile Include="events\evtsource.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="events\reentry.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="exec\exec.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

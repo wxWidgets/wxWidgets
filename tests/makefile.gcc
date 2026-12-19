@@ -45,6 +45,7 @@ TEST_OBJECTS =  \
 	$(OBJS)\test_evthandler.o \
 	$(OBJS)\test_evtlooptest.o \
 	$(OBJS)\test_evtsource.o \
+	$(OBJS)\test_reentry.o \
 	$(OBJS)\test_stopwatch.o \
 	$(OBJS)\test_timertest.o \
 	$(OBJS)\test_exec.o \
@@ -608,6 +609,9 @@ $(OBJS)\test_evtlooptest.o: ./events/evtlooptest.cpp
 	$(CXX) -c -o $@ $(TEST_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\test_evtsource.o: ./events/evtsource.cpp
+	$(CXX) -c -o $@ $(TEST_CXXFLAGS) $(CPPDEPS) $<
+
+$(OBJS)\test_reentry.o: ./events/reentry.cpp
 	$(CXX) -c -o $@ $(TEST_CXXFLAGS) $(CPPDEPS) $<
 
 $(OBJS)\test_stopwatch.o: ./events/stopwatch.cpp

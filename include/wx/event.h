@@ -1404,6 +1404,178 @@ private:
 };
 
 
+// ----------------------------------------------------------------------------
+// wxReEntry: what becomes of an event that arrives while its handler is still
+// running, i.e. while a nested event loop (a modal dialog, an assert dialog,
+// wxYield...) runs inside an earlier call of the same handler
+// ----------------------------------------------------------------------------
+
+// A group name is checked at compile time where possible: always in C++20, and
+// before it whenever the compiler evaluates the call at compile time
+#if wxCHECK_CXX_STD(202002L) && defined(__cpp_consteval)
+    #define wxREENTRY_CONSTEVAL consteval
+#else
+    #define wxREENTRY_CONSTEVAL constexpr
+#endif
+
+// Called, so not constexpr, only for a group name that isn't valid: makes it
+// a compile-time error when the name is checked at compile time, and an
+// assertion failure otherwise
+inline wxUIntPtr wxOnInvalidReEntryGroup()
+{
+    wxFAIL_MSG("a wxReEntry group name has 1 to 6 of a-z and _");
+    return 0;
+}
+
+class wxReEntry;
+
+// The type of the constants wxReEntry::Allow, Drop and Requeue: bits 0 and 1
+// of a wxReEntry. Drop and Requeue can also be called with the name of a
+// group, e.g. wxReEntry::Requeue("audio").
+class wxReEntryPolicy
+{
+public:
+    constexpr explicit wxReEntryPolicy(unsigned bits) : m_bits(bits) { }
+
+    template <size_t N>
+    wxREENTRY_CONSTEVAL wxReEntry operator()(const char (&group)[N]) const;
+
+    constexpr unsigned GetBits() const { return m_bits; }
+
+    constexpr bool operator==(wxReEntryPolicy other) const
+        { return m_bits == other.m_bits; }
+    constexpr bool operator!=(wxReEntryPolicy other) const
+        { return m_bits != other.m_bits; }
+
+private:
+    unsigned m_bits;
+};
+
+namespace wxPrivate
+{
+
+// The constants of wxReEntry. A static data member of a class template can be
+// defined in a header, so that each program has its own copy: nothing is
+// imported from the library, which a static constexpr member of an exported
+// class would be (and, in C++17 and later, isn't exported from a DLL).
+template <typename T>
+struct ReEntryConstants
+{
+    static constexpr wxReEntryPolicy Allow{0};    // the handler is called again
+    static constexpr wxReEntryPolicy Drop{1};     // the event is thrown away
+    static constexpr wxReEntryPolicy Requeue{2};  // queued again once it returns
+};
+
+// Before C++17, a static constexpr data member odr-used anywhere (e.g. when
+// wxReEntry::Requeue("audio") binds it to 'this') needs a definition
+#if !wxCHECK_CXX_STD(201703L)
+template <typename T> constexpr wxReEntryPolicy ReEntryConstants<T>::Allow;
+template <typename T> constexpr wxReEntryPolicy ReEntryConstants<T>::Drop;
+template <typename T> constexpr wxReEntryPolicy ReEntryConstants<T>::Requeue;
+#endif
+
+} // namespace wxPrivate
+
+// The value of a wxReEntry is the size of a pointer. Its lower 32 bits are
+//
+//   bit:  31                                   2 1 0
+//        [ L5 ][ L4 ][ L3 ][ L2 ][ L1 ][ L0 ][ policy ]
+//
+// policy: 00 allow (no name), 01 drop, 10 requeue (each with or without a
+// name), 11 the group's default (name compulsory: wxReEntry("audio")).
+// L0..L5: the group's name, first character in L0, each 0 for none, 1..26
+// for a..z, 27 for '_'. Any higher bits are 0.
+//
+// The class isn't exported, only its functions defined in the library are:
+// see wxPrivate::ReEntryConstants.
+class wxReEntry : public wxPrivate::ReEntryConstants<void>
+{
+public:
+    constexpr wxReEntry() : m_value(0) { }
+
+    constexpr wxReEntry(wxReEntryPolicy policy) : m_value(policy.GetBits()) { }
+
+    // A group, with the group's default policy: e.g. wxReEntry("audio")
+    template <size_t N>
+    wxREENTRY_CONSTEVAL wxReEntry(const char (&group)[N])
+        : wxReEntry(true, 3, group, CheckLength<N>())
+    {
+    }
+
+    // What becomes of an event for a handler given as e.g. wxReEntry("audio")
+    // while its group is running: Drop or Requeue, which is the default until
+    // this is called. Looked up when each event arrives. Main thread only.
+    static WXDLLIMPEXP_BASE void SetGroupDefault(wxReEntry group, wxReEntryPolicy policy);
+    static WXDLLIMPEXP_BASE wxReEntryPolicy GetGroupDefault(wxReEntry group);
+
+    // A group is enabled until disabled; while it is disabled, its handlers
+    // and calls are re-entered as with Allow. Looked up when each event
+    // arrives. Main thread only.
+    static WXDLLIMPEXP_BASE void SetGroupEnabled(wxReEntry group, bool enable);
+    static WXDLLIMPEXP_BASE bool IsGroupEnabled(wxReEntry group);
+
+    // The policy, with the group's default looked up: Allow, Drop or Requeue
+    wxReEntryPolicy GetPolicy() const
+    {
+        return (m_value & 3) != 3 ? wxReEntryPolicy(static_cast<unsigned>(m_value & 3))
+                                  : GetGroupDefault(*this);
+    }
+
+    constexpr bool IsPrevented() const { return (m_value & 3) != 0; }
+    bool IsRequeued() const { return GetPolicy() == wxReEntryPolicy(2); }
+
+    // L0..L5, i.e. bits 2..31 shifted down, or 0 if there is no group
+    constexpr wxUint32 GetGroup() const
+        { return static_cast<wxUint32>((m_value >> 2) & 0x3fffffff); }
+
+private:
+    friend class wxReEntryPolicy;
+
+    // A group: 'bits' are the policy, 'name' has 'len' characters
+    constexpr wxReEntry(bool validPolicy, unsigned bits, const char* name, size_t len)
+        : m_value(validPolicy && IsValidName(name, 0, len) && name[len] == '\0'
+                    ? bits | PackName(name, 0, len)
+                    : wxOnInvalidReEntryGroup())
+    {
+    }
+
+    template <size_t N>
+    static constexpr size_t CheckLength()
+    {
+        static_assert(N >= 2 && N <= 7, "a wxReEntry group name has 1 to 6 characters");
+        return N - 1;
+    }
+
+    static constexpr unsigned Code(char c)
+    {
+        return c >= 'a' && c <= 'z' ? static_cast<unsigned>(c - 'a' + 1)
+                                    : c == '_' ? 27 : 0;
+    }
+
+    static constexpr bool IsValidName(const char* s, size_t i, size_t len)
+    {
+        return i == len || (Code(s[i]) != 0 && IsValidName(s, i + 1, len));
+    }
+
+    static constexpr wxUIntPtr PackName(const char* s, size_t i, size_t len)
+    {
+        return i == len ? 0
+                        : static_cast<wxUIntPtr>(Code(s[i])) << (2 + 5 * i) |
+                          PackName(s, i + 1, len);
+    }
+
+    wxUIntPtr m_value;
+};
+
+template <size_t N>
+inline wxREENTRY_CONSTEVAL wxReEntry wxReEntryPolicy::operator()(const char (&group)[N]) const
+{
+    // Allow can't name a group: a group's handlers are never re-entered
+    return wxReEntry(m_bits != 0, m_bits, group, wxReEntry::CheckLength<N>());
+}
+
+static_assert(sizeof(wxReEntry) == sizeof(void*), "wxReEntry is the size of a pointer");
+
 // Asynchronous method call events: these event are processed by wxEvtHandler
 // itself and result in a call to its Execute() method which simply calls the
 // specified method. The difference with a simple method call is that this is
@@ -1421,11 +1593,22 @@ public:
     }
 
     wxAsyncMethodCallEvent(const wxAsyncMethodCallEvent& other)
-        : wxEvent(other)
+        : wxEvent(other),
+          m_reEntry(other.m_reEntry)
     {
     }
 
     virtual void Execute() = 0;
+
+    // True if 'other' calls the same method (or a functor of the same type) on
+    // the same object as this one does, whatever the arguments
+    virtual bool IsSameCall(const wxAsyncMethodCallEvent& other) const = 0;
+
+    void SetReEntry(wxReEntry reEntry) { m_reEntry = reEntry; }
+    wxReEntry GetReEntry() const { return m_reEntry; }
+
+private:
+    wxReEntry m_reEntry;
 };
 
 // This is a version for calling methods without parameters.
@@ -1454,6 +1637,12 @@ public:
     wxNODISCARD virtual wxEvent *Clone() const override
     {
         return new wxAsyncMethodCallEvent0(*this);
+    }
+
+    virtual bool IsSameCall(const wxAsyncMethodCallEvent& other) const override
+    {
+        const wxAsyncMethodCallEvent0* const p = dynamic_cast<const wxAsyncMethodCallEvent0*>(&other);
+        return p && p->m_object == m_object && p->m_method == m_method;
     }
 
     virtual void Execute() override
@@ -1496,6 +1685,12 @@ public:
     wxNODISCARD virtual wxEvent *Clone() const override
     {
         return new wxAsyncMethodCallEvent1(*this);
+    }
+
+    virtual bool IsSameCall(const wxAsyncMethodCallEvent& other) const override
+    {
+        const wxAsyncMethodCallEvent1* const p = dynamic_cast<const wxAsyncMethodCallEvent1*>(&other);
+        return p && p->m_object == m_object && p->m_method == m_method;
     }
 
     virtual void Execute() override
@@ -1545,6 +1740,12 @@ public:
         return new wxAsyncMethodCallEvent2(*this);
     }
 
+    virtual bool IsSameCall(const wxAsyncMethodCallEvent& other) const override
+    {
+        const wxAsyncMethodCallEvent2* const p = dynamic_cast<const wxAsyncMethodCallEvent2*>(&other);
+        return p && p->m_object == m_object && p->m_method == m_method;
+    }
+
     virtual void Execute() override
     {
         (m_object->*m_method)(m_param1, m_param2);
@@ -1579,6 +1780,13 @@ public:
     wxNODISCARD virtual wxEvent *Clone() const override
     {
         return new wxAsyncMethodCallEventFunctor(*this);
+    }
+
+    virtual bool IsSameCall(const wxAsyncMethodCallEvent& other) const override
+    {
+        // the same functor type (e.g. the same lambda) on the same object
+        return dynamic_cast<const wxAsyncMethodCallEventFunctor*>(&other) &&
+               other.GetEventObject() == GetEventObject();
     }
 
     virtual void Execute() override
@@ -3694,7 +3902,8 @@ struct WXDLLIMPEXP_BASE wxEventTableEntryBase
         : m_id( entry.m_id ),
           m_lastId( entry.m_lastId ),
           m_fn( entry.m_fn ),
-          m_callbackUserData( entry.m_callbackUserData )
+          m_callbackUserData( entry.m_callbackUserData ),
+          m_reEntry( entry.m_reEntry )
     {
         // This is a 'hack' to ensure that only one instance tries to delete
         // the functor pointer. It is safe as long as the only place where the
@@ -3720,6 +3929,20 @@ struct WXDLLIMPEXP_BASE wxEventTableEntryBase
 
     // arbitrary user data associated with the callback
     wxObject* m_callbackUserData;
+
+    // what becomes of an event that arrives while the handler is running
+    wxReEntry m_reEntry;
+
+    // How many calls of the handler are running, and the events held back
+    // for wxReEntry::Requeue until the outermost one returns (a handler in a
+    // group has them held back for the group instead). Mutable, as the
+    // entries of the static event tables are const.
+    mutable unsigned m_running = 0;
+    mutable struct wxHeldBackEvents* m_heldBack = nullptr;
+
+    // Unbind() was called while the handler was running: the entry is
+    // deleted when the outermost call returns
+    bool m_unbound = false;
 
 private:
     wxDECLARE_NO_ASSIGN_CLASS(wxEventTableEntryBase);
@@ -3989,6 +4212,36 @@ public:
         QueueEvent(new wxAsyncMethodCallEventFunctor<T>(this, fn));
     }
 
+    // The same, saying what becomes of the call if it arrives while an
+    // earlier call of the same method (or functor type) on this object is
+    // still running
+    template <typename T>
+    void CallAfter(wxReEntry reEntry, void (T::*method)())
+    {
+        DoQueueAsyncCall(reEntry,
+            new wxAsyncMethodCallEvent0<T>(static_cast<T*>(this), method));
+    }
+
+    template <typename T, typename T1, typename P1>
+    void CallAfter(wxReEntry reEntry, void (T::*method)(T1 x1), P1 x1)
+    {
+        DoQueueAsyncCall(reEntry,
+            new wxAsyncMethodCallEvent1<T, T1>(static_cast<T*>(this), method, x1));
+    }
+
+    template <typename T, typename T1, typename T2, typename P1, typename P2>
+    void CallAfter(wxReEntry reEntry, void (T::*method)(T1 x1, T2 x2), P1 x1, P2 x2)
+    {
+        DoQueueAsyncCall(reEntry,
+            new wxAsyncMethodCallEvent2<T, T1, T2>(static_cast<T*>(this), method, x1, x2));
+    }
+
+    template <typename T>
+    void CallAfter(wxReEntry reEntry, const T& fn)
+    {
+        DoQueueAsyncCall(reEntry, new wxAsyncMethodCallEventFunctor<T>(this, fn));
+    }
+
 
     // Connecting and disconnecting
     // ----------------------------
@@ -4031,6 +4284,36 @@ public:
                  wxEvtHandler *eventSink = nullptr)
         { Connect(wxID_ANY, wxID_ANY, eventType, func, userData, eventSink); }
 
+    // The same three, saying what becomes of an event that arrives while the
+    // handler is still running (see wxReEntry)
+    void Connect(wxReEntry reEntry,
+                 int winid,
+                 int lastId,
+                 wxEventType eventType,
+                 wxObjectEventFunction func,
+                 wxObject *userData = nullptr,
+                 wxEvtHandler *eventSink = nullptr)
+    {
+        DoBind(winid, lastId, eventType,
+                  wxNewEventFunctor(eventType, func, eventSink),
+                  userData, reEntry);
+    }
+
+    void Connect(wxReEntry reEntry,
+                 int winid,
+                 wxEventType eventType,
+                 wxObjectEventFunction func,
+                 wxObject *userData = nullptr,
+                 wxEvtHandler *eventSink = nullptr)
+        { Connect(reEntry, winid, wxID_ANY, eventType, func, userData, eventSink); }
+
+    void Connect(wxReEntry reEntry,
+                 wxEventType eventType,
+                 wxObjectEventFunction func,
+                 wxObject *userData = nullptr,
+                 wxEvtHandler *eventSink = nullptr)
+        { Connect(reEntry, wxID_ANY, wxID_ANY, eventType, func, userData, eventSink); }
+
     bool Disconnect(int winid,
                     int lastId,
                     wxEventType eventType,
@@ -4055,6 +4338,76 @@ public:
                     wxObject *userData = nullptr,
                     wxEvtHandler *eventSink = nullptr)
         { return Disconnect(wxID_ANY, eventType, func, userData, eventSink); }
+
+    // Say what becomes of an event that arrives while its handler is still
+    // running. The handler must already be connected: these find it as
+    // Disconnect() and Unbind() do, and return false if it isn't there.
+    bool SetReEntry(wxReEntry reEntry, int winid, wxEventType eventType,
+                    wxObjectEventFunction func,
+                    wxEvtHandler *eventSink = nullptr)
+        { return DoSetReEntry(winid, wxID_ANY, eventType,
+                              wxObjectEventFunctor(func, eventSink), reEntry); }
+
+    bool SetReEntry(wxReEntry reEntry, wxEventType eventType,
+                    wxObjectEventFunction func, wxEvtHandler *eventSink = nullptr)
+        { return SetReEntry(reEntry, wxID_ANY, eventType, func, eventSink); }
+
+    template <typename EventTag, typename Class, typename EventArg, typename EventHandler>
+    bool SetReEntry(wxReEntry reEntry,
+                    const EventTag &eventType,
+                    void (Class::*method)(EventArg &),
+                    EventHandler *handler,
+                    int winid = wxID_ANY,
+                    int lastId = wxID_ANY)
+    {
+        return DoSetReEntry(winid, lastId, eventType,
+                            wxMakeEventFunctor(eventType, method, handler),
+                            reEntry);
+    }
+
+    // The three kinds of Bind() below, saying what becomes of an event that
+    // arrives while the handler is still running (see wxReEntry): with a
+    // functor (e.g. a lambda), the only practical way, as SetReEntry() can
+    // only find a functor through the very object that was bound
+    template <typename EventTag, typename EventArg>
+    void Bind(wxReEntry reEntry,
+              const EventTag& eventType,
+              void (*function)(EventArg &),
+              int winid = wxID_ANY,
+              int lastId = wxID_ANY,
+              wxObject *userData = nullptr)
+    {
+        DoBind(winid, lastId, eventType,
+                  wxNewEventFunctor(eventType, function),
+                  userData, reEntry);
+    }
+
+    template <typename EventTag, typename Functor>
+    void Bind(wxReEntry reEntry,
+              const EventTag& eventType,
+              const Functor &functor,
+              int winid = wxID_ANY,
+              int lastId = wxID_ANY,
+              wxObject *userData = nullptr)
+    {
+        DoBind(winid, lastId, eventType,
+                  wxNewEventFunctor(eventType, functor),
+                  userData, reEntry);
+    }
+
+    template <typename EventTag, typename Class, typename EventArg, typename EventHandler>
+    void Bind(wxReEntry reEntry,
+              const EventTag &eventType,
+              void (Class::*method)(EventArg &),
+              EventHandler *handler,
+              int winid = wxID_ANY,
+              int lastId = wxID_ANY,
+              wxObject *userData = nullptr)
+    {
+        DoBind(winid, lastId, eventType,
+                  wxNewEventFunctor(eventType, method, handler),
+                  userData, reEntry);
+    }
 
     // Bind functions to an event:
     template <typename EventTag, typename EventArg>
@@ -4180,13 +4533,22 @@ private:
                    int lastId,
                    wxEventType eventType,
                    wxEventFunctor *func,
-                   wxObject* userData = nullptr);
+                   wxObject* userData = nullptr,
+                   wxReEntry reEntry = wxReEntry());
 
     bool DoUnbind(int winid,
                       int lastId,
                       wxEventType eventType,
                       const wxEventFunctor& func,
                       wxObject *userData = nullptr);
+
+    bool DoSetReEntry(int winid,
+                      int lastId,
+                      wxEventType eventType,
+                      const wxEventFunctor& func,
+                      wxReEntry reEntry);
+
+    void DoQueueAsyncCall(wxReEntry reEntry, wxAsyncMethodCallEvent *event);
 
     static const wxEventTableEntry sm_eventTableEntries[];
 
