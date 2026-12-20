@@ -5121,8 +5121,11 @@ bool wxWindowGTK::Show( bool show )
 
 bool wxWindowGTK::IsShown() const
 {
-    // return false for non-selected wxNotebook pages
-    return m_isShown && (m_widget == nullptr || gtk_widget_get_child_visible(m_widget));
+    // return false for non-selected wxNotebook pages, but not for the empty
+    // children which wxPizza hides in the same way
+    return m_isShown && (m_widget == nullptr ||
+                         WX_IS_PIZZA(gtk_widget_get_parent(m_widget)) ||
+                         gtk_widget_get_child_visible(m_widget));
 }
 
 void wxWindowGTK::DoEnable( bool enable )

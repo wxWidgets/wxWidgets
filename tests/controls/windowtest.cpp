@@ -39,6 +39,7 @@
 
 #ifdef __WXGTK__
     #include "wx/gtk/private/backend.h"
+    #include "wx/gtk/private/wrapgtk.h"
 #endif // __WXGTK__
 
 #if defined(__WXMSW__) && wxUSE_ACCESSIBILITY
@@ -783,6 +784,27 @@ TEST_CASE_METHOD(WindowTestCase, "Window::Show", "[window]")
 
     CHECK(!m_window->IsShown());
 }
+
+#ifdef __WXGTK__
+TEST_CASE_METHOD(WindowTestCase, "Window::ShowEmpty", "[window]")
+{
+    GtkWidget* const widget = static_cast<GtkWidget*>(m_window->GetHandle());
+
+    m_window->SetSize(50, 50);
+    REQUIRE( WaitFor("window to be mapped",
+                     [widget]() { return gtk_widget_get_mapped(widget); }) );
+
+    // An empty window is still shown, but nothing of it may stay on screen.
+    m_window->SetSize(0, 50);
+    CHECK( WaitFor("empty window to be unmapped",
+                   [widget]() { return !gtk_widget_get_mapped(widget); }) );
+    CHECK( m_window->IsShown() );
+
+    m_window->SetSize(50, 50);
+    CHECK( WaitFor("window to be mapped again",
+                   [widget]() { return gtk_widget_get_mapped(widget); }) );
+}
+#endif // __WXGTK__
 
 TEST_CASE_METHOD(WindowTestCase, "Window::Enable", "[window]")
 {
