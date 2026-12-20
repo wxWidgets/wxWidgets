@@ -1122,9 +1122,6 @@ void wxPizza::move(GtkWidget* widget, int x, int y, int width, int height)
 void wxPizza::size_allocate_child(
     GtkWidget* child, int x, int y, int width, int height, int parent_width)
 {
-    if (width <= 0 || height <= 0)
-        return;
-
     GtkAllocation child_alloc;
     // note that child positions do not take border into account, they need to
     // be relative to widget->window, which has already been adjusted

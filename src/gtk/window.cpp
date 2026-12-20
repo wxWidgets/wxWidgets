@@ -4630,6 +4630,10 @@ void wxWindowGTK::DoSetSize( int x, int y, int width, int height, int sizeFlags 
     if (height == -1)
         height = m_height;
 
+    // GTK requires positive size
+    if (width  < 1) width  = 1;
+    if (height < 1) height = 1;
+
     const bool sizeChange = m_width != width || m_height != height;
     const bool positionChange = m_x != x || m_y != y;
 
