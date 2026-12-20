@@ -89,7 +89,14 @@ static bool HasClientDecor(GtkWidget* widget)
 
     GdkDisplay* display = gtk_widget_get_display(widget);
     if (wxGTKImpl::IsX11(display))
+    {
+#if GTK_CHECK_VERSION(3,14,0)
+        GtkStyleContext* context = gtk_widget_get_style_context(widget);
+        return gtk_style_context_has_class(context, GTK_STYLE_CLASS_CSD);
+#else
         return false;
+#endif
+    }
 
     // Contrary to the annotation in the header, this function has become
     // available only in 3.22.25 and not 3.22.0.
