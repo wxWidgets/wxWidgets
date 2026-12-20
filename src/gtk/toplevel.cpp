@@ -87,13 +87,10 @@ static bool HasClientDecor(GtkWidget* widget)
     if (!gtk_window_get_decorated(GTK_WINDOW(widget)))
         return false;
 
-    GdkDisplay* display = gtk_widget_get_display(widget);
-    if (wxGTKImpl::IsX11(display))
-        return false;
-
     // Contrary to the annotation in the header, this function has become
     // available only in 3.22.25 and not 3.22.0.
 #if defined(GDK_WINDOWING_WAYLAND) && GTK_CHECK_VERSION(3,22,25)
+    GdkDisplay* display = gtk_widget_get_display(widget);
     if (wxGTKImpl::IsWayland(display))
     {
 #ifndef __WXGTK4__
@@ -102,7 +99,7 @@ static bool HasClientDecor(GtkWidget* widget)
             return !gdk_wayland_display_prefers_ssd(display);
     }
 #endif
-    return true;
+    return g_strcmp0(getenv("GTK_CSD"), "1") == 0;
 }
 #else
 static inline bool HasClientDecor(GtkWidget*)
