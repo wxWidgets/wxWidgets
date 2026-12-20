@@ -3069,6 +3069,43 @@ void wxCairoContext::GetTextExtent( const wxString &str, wxDouble *width, wxDoub
     }
 }
 
+#ifdef __WXGTK__
+#if PANGO_VERSION_CHECK(1, 50, 0)
+// Character extents divide ligatures evenly. Keep the font's own caret positions.
+static int GetLigatureCaretX(PangoLayoutIter* iter,
+                            const PangoGlyphItemIter& cluster,
+                            const char* text,
+                            const PangoLogAttr* attrs,
+                            int byteIndex)
+{
+    PangoRectangle bounds;
+    pango_layout_iter_get_cluster_extents(iter, nullptr, &bounds);
+
+    int glyphOffset = 0;
+    PangoGlyphString glyph{};
+    glyph.num_glyphs = 1;
+    glyph.glyphs = cluster.glyph_item->glyphs->glyphs + cluster.start_glyph;
+    glyph.log_clusters = &glyphOffset;
+
+    const char* const clusterText = text + cluster.start_index;
+    const int clusterLength = cluster.end_index - cluster.start_index;
+    const int offset = byteIndex - cluster.start_index;
+    auto* const analysis = &cluster.glyph_item->item->analysis;
+    auto* const clusterAttrs =
+        const_cast<PangoLogAttr*>(attrs + cluster.start_char);
+
+    int leading, trailing;
+    pango_glyph_string_index_to_x_full(&glyph, clusterText, clusterLength,
+                                       analysis, clusterAttrs, offset,
+                                       false, &leading);
+    pango_glyph_string_index_to_x_full(&glyph, clusterText, clusterLength,
+                                       analysis, clusterAttrs, offset,
+                                       true, &trailing);
+    return bounds.x + wxMin(leading, trailing);
+}
+#endif // Pango >= 1.50
+#endif // __WXGTK__
+
 void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& widths) const
 {
     widths.Empty();
@@ -3154,34 +3191,10 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
                     }
 
 #if PANGO_VERSION_CHECK(1, 50, 0)
-                    // The iterator divides a ligature evenly. Ask Pango for
-                    // the font's caret positions using just this glyph.
                     if ( useClusterCarets && cluster.end_glyph == cluster.start_glyph + 1 )
                     {
-                        PangoRectangle bounds;
-                        pango_layout_iter_get_cluster_extents(iter, nullptr, &bounds);
-
-                        int glyphOffset = 0;
-                        PangoGlyphString glyph{};
-                        glyph.num_glyphs = 1;
-                        glyph.glyphs = cluster.glyph_item->glyphs->glyphs + cluster.start_glyph;
-                        glyph.log_clusters = &glyphOffset;
-
-                        const char* const clusterText = data.data() + cluster.start_index;
-                        const int clusterLength = cluster.end_index - cluster.start_index;
-                        const int offset = byte_index - cluster.start_index;
-                        auto* const analysis = &cluster.glyph_item->item->analysis;
-                        auto* const clusterAttrs =
-                            const_cast<PangoLogAttr*>(attrs + cluster.start_char);
-
-                        int leading, trailing;
-                        pango_glyph_string_index_to_x_full(&glyph, clusterText, clusterLength,
-                                                           analysis, clusterAttrs, offset,
-                                                           false, &leading);
-                        pango_glyph_string_index_to_x_full(&glyph, clusterText, clusterLength,
-                                                           analysis, clusterAttrs, offset,
-                                                           true, &trailing);
-                        widths.Add(PANGO_PIXELS(bounds.x + wxMin(leading, trailing)));
+                        widths.Add(PANGO_PIXELS(GetLigatureCaretX(
+                            iter, cluster, data.data(), attrs, byte_index)));
                         continue;
                     }
 #endif // Pango >= 1.50
