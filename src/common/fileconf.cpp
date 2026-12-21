@@ -767,6 +767,10 @@ void wxFileConfig::Parse(const wxTextBuffer& buffer, bool bLocal)
         wxLogError(_("file '%s', line %zu: '=' expected."),
                    buffer.GetName(), n + 1);
       }
+      else if ( strKey.empty() ) {
+        wxLogWarning(_("file '%s', line %zu: entry with empty name ignored."),
+                     buffer.GetName(), n + 1);
+      }
       else {
         wxFileConfigEntry *pEntry = m_pCurrentGroup->FindEntry(strKey);
 

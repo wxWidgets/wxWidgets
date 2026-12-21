@@ -666,6 +666,19 @@ bar=1
 [foo]
 baz=2
 )", "duplicate group 'foo'");
+
+    // Check that entries with empty names are ignored instead of asserting,
+    // including the ones whose name only becomes empty after removing the
+    // surrounding whitespace and the trailing backslash.
+    checkWarning("=1", "entry with empty name ignored");
+    checkWarning("\t \t=1", "entry with empty name ignored");
+    checkWarning(" \\ =1", "entry with empty name ignored");
+
+    wxStringInputStream sis("=1\nfoo=2\n");
+    wxFileConfig fc(sis);
+    CHECK( fc.GetNumberOfEntries() == 1 );
+    CHECK( fc.Read("foo", 0L) == 2 );
+    m_log->Clear();
 }
 
 // This test is disabled by default as it takes a long time to run.
