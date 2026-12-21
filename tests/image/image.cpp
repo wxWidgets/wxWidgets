@@ -1732,6 +1732,27 @@ TEST_CASE_METHOD(ImageHandlersInit, "wxImage::BadANI", "[image][ani][error]")
     REQUIRE( !img.LoadFile(mis, wxBITMAP_TYPE_ANI) );
 }
 
+TEST_CASE_METHOD(ImageHandlersInit, "wxImage::FrameIndexOutOfRange",
+                 "[image][error]")
+{
+    // The number of frames comes from the file while the index of the frame to
+    // load comes from the caller, so the decoder has to check it before using
+    // it to index its own frame array.
+    wxImage img;
+
+#if wxUSE_GIF
+    const int countGIF = wxImage::GetImageCount("horse.gif", wxBITMAP_TYPE_GIF);
+    REQUIRE( countGIF > 0 );
+    CHECK( img.LoadFile("horse.gif", wxBITMAP_TYPE_GIF, countGIF - 1) );
+    CHECK( !img.LoadFile("horse.gif", wxBITMAP_TYPE_GIF, countGIF) );
+#endif // wxUSE_GIF
+
+    const int countANI = wxImage::GetImageCount("horse.ani", wxBITMAP_TYPE_ANI);
+    REQUIRE( countANI > 0 );
+    CHECK( img.LoadFile("horse.ani", wxBITMAP_TYPE_ANI, countANI - 1) );
+    CHECK( !img.LoadFile("horse.ani", wxBITMAP_TYPE_ANI, countANI) );
+}
+
 #if wxUSE_XPM
 
 TEST_CASE_METHOD(ImageHandlersInit, "wxImage::BadXPM", "[image][xpm][error]")

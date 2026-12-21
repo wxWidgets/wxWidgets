@@ -52,6 +52,9 @@ wxANIDecoder::~wxANIDecoder()
 
 bool wxANIDecoder::ConvertToImage(unsigned int frame, wxImage *image) const
 {
+    if ( frame >= m_nFrames )
+        return false;
+
     unsigned int idx = m_info[frame].m_imageIndex;
     *image = m_images[idx];       // copy
     return image->IsOk();
@@ -82,11 +85,17 @@ wxAnimationDisposal wxANIDecoder::GetDisposalMethod(unsigned int WXUNUSED(frame)
 
 long wxANIDecoder::GetDelay(unsigned int frame) const
 {
+    if ( frame >= m_nFrames )
+        return 0;
+
     return m_info[frame].m_delay;
 }
 
 wxColour wxANIDecoder::GetTransparentColour(unsigned int frame) const
 {
+    if ( frame >= m_nFrames )
+        return wxNullColour;
+
     unsigned int idx = m_info[frame].m_imageIndex;
 
     if (!m_images[idx].HasMask())
