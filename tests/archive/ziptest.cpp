@@ -327,4 +327,54 @@ TEST_CASE("Zip::BadZip64ExtraField", "[zip][error]")
     CHECK( entry->GetCompressedSize() == wxFileOffset(0xffffffff) );
 }
 
+TEST_CASE("Zip::Symlink", "[zip]")
+{
+    // The Unix file type stored in the external attributes of an entry used
+    // to be replaced with "regular file" when reading it back, as SetName()
+    // called from ReadCentral() reset it, so symlinks were not recognizable.
+    const wxUint32 symlinkAttrs = 0xA1FF0000; // S_IFLNK | 0777
+
+    wxMemoryOutputStream mos;
+    {
+        wxZipOutputStream zip(mos);
+
+        wxZipEntry* entry = new wxZipEntry("link");
+        entry->SetSystemMadeBy(wxZIP_SYSTEM_UNIX);
+        entry->SetExternalAttributes(symlinkAttrs);
+        REQUIRE( zip.PutNextEntry(entry) );
+        zip.Write("target", 6);
+
+        // Check that the type of regular files and directories is still set.
+        entry = new wxZipEntry("file");
+        entry->SetSystemMadeBy(wxZIP_SYSTEM_UNIX);
+        REQUIRE( zip.PutNextEntry(entry) );
+
+        entry = new wxZipEntry("dir/");
+        entry->SetSystemMadeBy(wxZIP_SYSTEM_UNIX);
+        REQUIRE( zip.PutNextEntry(entry) );
+
+        REQUIRE( zip.Close() );
+    }
+
+    wxMemoryInputStream mis(mos);
+    wxZipInputStream zip(mis);
+
+    std::unique_ptr<wxZipEntry> entry(zip.GetNextEntry());
+    REQUIRE( entry );
+    CHECK( entry->GetName() == "link" );
+    CHECK( entry->GetExternalAttributes() == symlinkAttrs );
+    CHECK( !entry->IsDir() );
+    CHECK( entry->GetMode() == 0777 );
+
+    entry.reset(zip.GetNextEntry());
+    REQUIRE( entry );
+    CHECK( !entry->IsDir() );
+    CHECK( (entry->GetExternalAttributes() & 0xF0000000) == 0x80000000 );
+
+    entry.reset(zip.GetNextEntry());
+    REQUIRE( entry );
+    CHECK( entry->IsDir() );
+    CHECK( (entry->GetExternalAttributes() & 0xF0000000) == 0x40000000 );
+}
+
 #endif // wxUSE_STREAMS && wxUSE_ZIPSTREAM
