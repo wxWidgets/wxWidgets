@@ -14,6 +14,8 @@
     #include "wx/wx.h"
 #endif
 
+#if wxUSE_STREAMS
+
 #include "wx/mstream.h"
 #include "wx/private/fileback.h"
 #include "bstream.h"
@@ -184,3 +186,5 @@ WX_STREAM_TEST_CASE(backStream, SeekReadLen)
 WX_STREAM_TEST_CASE(backStream, ReadAll)
 WX_STREAM_TEST_CASE(backStream, ReadTooMuch)
 WX_STREAM_TEST_CASE(backStream, EmptyStream)
+
+#endif // wxUSE_STREAMS

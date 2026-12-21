@@ -13,7 +13,7 @@
 #include "testprec.h"
 
 
-#if wxUSE_FILECONFIG
+#if wxUSE_FILECONFIG && wxUSE_STREAMS
 
 #ifndef WX_PRECOMP
 #endif // WX_PRECOMP
@@ -725,5 +725,5 @@ TEST_CASE("wxFileConfig::Load", "[.]")
     WARN("Dump of " << file << ":\n" << Dump(*fc));
 }
 
-#endif // wxUSE_FILECONFIG
+#endif // wxUSE_FILECONFIG && wxUSE_STREAMS
 
