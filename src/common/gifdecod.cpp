@@ -129,6 +129,9 @@ void wxGIFDecoder::Destroy()
 
 bool wxGIFDecoder::ConvertToImage(unsigned int frame, wxImage *image) const
 {
+    if ( frame >= m_nFrames )
+        return false;
+
     unsigned char *src, *dst, *pal;
     unsigned long i;
     int      transparent;
@@ -267,26 +270,41 @@ bool wxGIFDecoder::ConvertToImage(unsigned int frame, wxImage *image) const
 
 wxSize wxGIFDecoder::GetFrameSize(unsigned int frame) const
 {
+    if ( frame >= m_nFrames )
+        return wxSize(0, 0);
+
     return wxSize(GetFrame(frame)->w, GetFrame(frame)->h);
 }
 
 wxPoint wxGIFDecoder::GetFramePosition(unsigned int frame) const
 {
+    if ( frame >= m_nFrames )
+        return wxPoint(0, 0);
+
     return wxPoint(GetFrame(frame)->left, GetFrame(frame)->top);
 }
 
 wxAnimationDisposal wxGIFDecoder::GetDisposalMethod(unsigned int frame) const
 {
+    if ( frame >= m_nFrames )
+        return wxANIM_UNSPECIFIED;
+
     return GetFrame(frame)->disposal;
 }
 
 long wxGIFDecoder::GetDelay(unsigned int frame) const
 {
+    if ( frame >= m_nFrames )
+        return 0;
+
     return GetFrame(frame)->delay;
 }
 
 wxColour wxGIFDecoder::GetTransparentColour(unsigned int frame) const
 {
+    if ( frame >= m_nFrames )
+        return wxNullColour;
+
     unsigned char *pal = GetFrame(frame)->pal;
     int n = GetFrame(frame)->transparent;
     if (n == -1)
