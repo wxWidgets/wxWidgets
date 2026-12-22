@@ -564,7 +564,6 @@ void MyFrame::OnSetStatusFont(wxCommandEvent& WXUNUSED(event))
     if (fnt.IsOk())
     {
         sb->SetFont(fnt);
-        sb->SetSize(sb->GetBestSize());
     }
 }
 
