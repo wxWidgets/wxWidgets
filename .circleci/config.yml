@@ -41,8 +41,8 @@ jobs:
 
             # Get extra conversions for iconv used by the tests and langpacks
             # to run the tests using the corresponding locales that would be
-            # skipped otherwise.
-            export WX_EXTRA_PACKAGES='ccache glibc-gconv-extra langpacks-core-de langpacks-core-en langpacks-core-fr langpacks-core-sv'
+            # skipped otherwise, and liblzma for building with it.
+            export WX_EXTRA_PACKAGES='ccache glibc-gconv-extra langpacks-core-de langpacks-core-en langpacks-core-fr langpacks-core-sv xz-devel'
             ./build/tools/before_install.sh
 
             echo "PATH=/usr/lib64/ccache:$PATH" >> $BASH_ENV
@@ -60,7 +60,7 @@ jobs:
 
       - run:
           name: Configure
-          command: ./configure --disable-debug-info
+          command: ./configure --disable-debug-info --with-liblzma
 
       - run:
           name: Build libraries
