@@ -3465,7 +3465,7 @@ void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD, bool mouseInW
             ? wxColourToRGB(attr->GetTextColour())
             : wxColourToRGB(listctrl->GetTextColour());
         pLVCD->clrTextBk = clrFullBG;
-        if ( nmcd.uItemState & CDIS_SELECTED && !(attr && attr->HasTextColour()) )
+        if ( (nmcd.uItemState & CDIS_SELECTED) && !(attr && attr->HasTextColour()) )
             pLVCD->clrText = wxColourToRGB(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT));
         if ( !(nmcd.uItemState & CDIS_SELECTED) && !(nmcd.uItemState & CDIS_HOT)
                                           && attr && attr->HasBackgroundColour() )
@@ -3486,19 +3486,19 @@ void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD, bool mouseInW
 WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD, bool mouseInWindow)
 {
     wxItemAttr* attr = listctrl->MSWGetItemColumnAttr(pLVCD->nmcd.dwItemSpec, pLVCD->iSubItem);
-
-    pLVCD->clrText = attr && attr->HasTextColour()
-        ? wxColourToRGB(attr->GetTextColour())
-        : wxColourToRGB(listctrl->GetTextColour());
-    pLVCD->clrTextBk = attr && attr->HasBackgroundColour()
-        ? wxColourToRGB(attr->GetBackgroundColour())
-        : wxColourToRGB(GetEffectiveBackgroundColour(listctrl));
-
     if ( !attr )
     {
         // nothing to do for this item
         return CDRF_DODEFAULT;
     }
+
+    // set the colours to use for text drawing
+    pLVCD->clrText = attr->HasTextColour()
+                     ? wxColourToRGB(attr->GetTextColour())
+                     : wxColourToRGB(listctrl->GetTextColour());
+    pLVCD->clrTextBk = attr->HasBackgroundColour()
+                       ? wxColourToRGB(attr->GetBackgroundColour())
+                       : wxColourToRGB(GetEffectiveBackgroundColour(listctrl));
 
     // select the font if non default one is specified
     if ( attr->HasFont() )
@@ -3529,17 +3529,11 @@ WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD, bool m
     // lucky as HandleItemPaint() doesn't result in the same appearance as with
     // the system theme, so we should avoid using it in this case to ensure
     // that all items appear consistently.
-    if ( listctrl->IsSystemThemeDisabled() )
+    if ( listctrl->IsSystemThemeDisabled() &&
+            pLVCD->clrTextBk == ::GetSysColor(COLOR_BTNFACE) )
     {
-        COLORREF bgCol = attr->HasBackgroundColour()
-            ? wxColourToRGB(attr->GetBackgroundColour())
-            : wxColourToRGB(GetEffectiveBackgroundColour(listctrl));
-
-        if ( bgCol == ::GetSysColor(COLOR_BTNFACE) )
-        {
-            HandleItemPaint(listctrl, pLVCD, mouseInWindow);
-            return CDRF_SKIPDEFAULT;
-        }
+        HandleItemPaint(listctrl, pLVCD, mouseInWindow);
+        return CDRF_SKIPDEFAULT;
     }
 
     return CDRF_DODEFAULT;
@@ -3596,10 +3590,13 @@ WXLPARAM wxListCtrl::OnCustomDraw(WXLPARAM lParam)
                 }
             }
 
-            // set the text foreground and background colour for listview
-            // and icon view, these don't get messages for subitems
-            pLVCD->clrText = wxColourToRGB(GetForegroundColour());
-            pLVCD->clrTextBk = wxColourToRGB(GetEffectiveBackgroundColour(this));
+            if ( wxMSWDarkMode::IsActive() && !InReportView() )
+            {
+                // set the text foreground and background colour for listview
+                // and icon view, these don't get messages for subitems
+                pLVCD->clrText = wxColourToRGB(GetTextColour());
+                pLVCD->clrTextBk = wxColourToRGB(GetEffectiveBackgroundColour(this));
+            }
 
             // get a message for each subitem
             return CDRF_NOTIFYITEMDRAW;
