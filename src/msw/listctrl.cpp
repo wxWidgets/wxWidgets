@@ -3366,7 +3366,7 @@ wxColour GetEffectiveBackgroundColour(wxListCtrl* listctrl)
 // also called when using dark mode as we have to draw the selected item
 // ourselves when using it, and if we do this, we have to paint all the items
 // for consistency.
-void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
+void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD, bool mouseInWindow)
 {
     NMCUSTOMDRAW& nmcd = pLVCD->nmcd; // just a shortcut
 
@@ -3412,7 +3412,7 @@ void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
     POINT point;
     wxGetCursorPosMSW(&point);
     ::ScreenToClient(GetHwndOf(listctrl), &point);
-    if ( listctrl->IsEnabled() && ::PtInRect(&rc, point) != 0 )
+    if ( mouseInWindow && listctrl->IsEnabled() && ::PtInRect(&rc, point) != 0 )
     {
         nmcd.uItemState |= CDIS_HOT;
     }
@@ -3483,7 +3483,7 @@ void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
     HandleItemPostpaint(nmcd);
 }
 
-WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
+WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD, bool mouseInWindow)
 {
     wxItemAttr* attr = listctrl->MSWGetItemColumnAttr(pLVCD->nmcd.dwItemSpec, pLVCD->iSubItem);
 
@@ -3511,7 +3511,7 @@ WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
             // with recent comctl32.dll versions (5 and 6, it uses to work with
             // 4.something) so we have to draw the item entirely ourselves in
             // this case
-            HandleItemPaint(listctrl, pLVCD);
+            HandleItemPaint(listctrl, pLVCD, mouseInWindow);
             return CDRF_SKIPDEFAULT;
         }
 
@@ -3537,7 +3537,7 @@ WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
 
         if ( bgCol == ::GetSysColor(COLOR_BTNFACE) )
         {
-            HandleItemPaint(listctrl, pLVCD);
+            HandleItemPaint(listctrl, pLVCD, mouseInWindow);
             return CDRF_SKIPDEFAULT;
         }
     }
@@ -3591,7 +3591,7 @@ WXLPARAM wxListCtrl::OnCustomDraw(WXLPARAM lParam)
                 // for an empty control, so check that the item really exists.
                 if ( item >= 0 && item < GetItemCount() )
                 {
-                    HandleItemPaint(this, pLVCD);
+                    HandleItemPaint(this, pLVCD, m_mouseInWindow);
                     return CDRF_SKIPDEFAULT;
                 }
             }
@@ -3617,7 +3617,7 @@ WXLPARAM wxListCtrl::OnCustomDraw(WXLPARAM lParam)
             if ( column < 0 || column >= GetColumnCount() )
                 break;
 
-            return HandleItemPrepaint(this, pLVCD);
+            return HandleItemPrepaint(this, pLVCD, m_mouseInWindow);
         }
     }
 
@@ -3827,6 +3827,12 @@ wxListCtrl::MSWWindowProc(WXUINT nMsg, WXWPARAM wParam, WXLPARAM lParam)
                     Refresh();
                 return rc;
             }
+            break;
+
+        case WM_MOUSELEAVE:
+            // Erase hot-tracking after mouse leaves the control.
+            if ( wxMSWDarkMode::IsActive() && InReportView() )
+                Refresh();
             break;
 
         case WM_SIZE:
