@@ -904,11 +904,16 @@ void wxZipEntry::SetIsDir(bool isDir /*=true*/)
         m_ExternalAttributes &= ~wxZIP_A_SUBDIR;
 
     if (IsMadeByUnix()) {
-        m_ExternalAttributes &= ~wxZIP_S_IFMT;
-        if (isDir)
+        // Keep the other file types, e.g. symbolic links, if this is not
+        // a directory.
+        const wxUint32 type = m_ExternalAttributes & wxZIP_S_IFMT;
+        if (isDir) {
+            m_ExternalAttributes &= ~wxZIP_S_IFMT;
             m_ExternalAttributes |= wxZIP_S_IFDIR;
-        else
+        } else if (type == 0 || type == wxZIP_S_IFDIR) {
+            m_ExternalAttributes &= ~wxZIP_S_IFMT;
             m_ExternalAttributes |= wxZIP_S_IFREG;
+        }
     }
 }
 
