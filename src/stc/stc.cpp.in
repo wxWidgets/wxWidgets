@@ -933,6 +933,11 @@ void wxStyledTextCtrl::OnChar(wxKeyEvent& evt) {
     // to allow the char events to be processed when Alt is pressed.
     // TODO:  Should we check MetaDown instead in this case?
     bool alt = false;
+
+    // ControlDown() is the Command key here, but the physical Control key
+    // doesn't produce text either and would insert control characters.
+    if ( evt.RawControlDown() )
+        ctrl = true;
 #else
     bool alt  = evt.AltDown();
 #endif

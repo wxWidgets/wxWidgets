@@ -69,33 +69,39 @@ TEST_CASE("wxStyledTextCtrl::GetCurLine", "[wxStyledTextCtrl]")
 
 #ifdef __WXOSX_COCOA__
 
-TEST_CASE("wxStyledTextCtrl::ControlAE", "[wxStyledTextCtrl]")
+TEST_CASE("wxStyledTextCtrl::ControlKeys", "[wxStyledTextCtrl]")
 {
     wxStyledTextCtrl stc(wxTheApp->GetTopWindow(), wxID_ANY);
-    const wxString text = "one\n  hello\nend";
+
+    // Use identical lines to make vertical movement independent of the font.
+    const wxString text = "  hello\n  hello\n  hello";
+    const int start = 12;
     stc.SetText(text);
 
-    const auto checkMove = [&](int key, bool shift, int dest)
+    const auto pressKey = [&](int key, bool shift)
     {
-        INFO("key=" << key << ", shift=" << shift);
-        stc.GotoPos(8);
+        stc.GotoPos(start);
         wxKeyEvent event(wxEVT_KEY_DOWN);
         event.m_keyCode = key;
         event.SetRawControlDown(true);
         event.SetShiftDown(shift);
-
-        // An unhandled key down would let Cocoa send the control character.
-        CHECK( stc.ProcessWindowEvent(event) );
-        CHECK( stc.GetCurrentPos() == dest );
-        CHECK( stc.GetAnchor() == (shift ? 8 : dest) );
+        return stc.ProcessWindowEvent(event);
     };
 
-    checkMove('A', false, 4);
-    checkMove('E', false, 11);
-    checkMove('A', true, 4);
-    checkMove('E', true, 11);
-    checkMove(WXK_CONTROL_A, false, 4);
-    checkMove(WXK_CONTROL_E, false, 11);
+    const auto checkMove = [&](int key, bool shift, int dest)
+    {
+        INFO("key=" << key << ", shift=" << shift);
+        CHECK( pressKey(key, shift) );
+        CHECK( stc.GetCurrentPos() == dest );
+        CHECK( stc.GetAnchor() == (shift ? start : dest) );
+    };
+
+    checkMove('A', false, 8);
+    checkMove('E', false, 15);
+    checkMove('A', true, 8);
+    checkMove('E', true, 15);
+    checkMove(WXK_CONTROL_A, false, 8);
+    checkMove(WXK_CONTROL_E, false, 15);
     CHECK( stc.GetText() == text );
 
     wxKeyEvent cmdA(wxEVT_KEY_DOWN);
@@ -103,6 +109,17 @@ TEST_CASE("wxStyledTextCtrl::ControlAE", "[wxStyledTextCtrl]")
     cmdA.SetControlDown(true);
     CHECK( stc.ProcessWindowEvent(cmdA) );
     CHECK( stc.GetSelectedText() == text );
+
+    // Characters typed with Control must be ignored if the key isn't handled.
+    stc.SetText(text);
+    CHECK( !pressKey('G', false) );
+
+    wxKeyEvent ctrlG(wxEVT_CHAR);
+    ctrlG.m_keyCode = WXK_CONTROL_G;
+    ctrlG.m_uniChar = WXK_CONTROL_G;
+    ctrlG.SetRawControlDown(true);
+    CHECK( !stc.ProcessWindowEvent(ctrlG) );
+    CHECK( stc.GetText() == text );
 }
 
 #endif // __WXOSX_COCOA__
