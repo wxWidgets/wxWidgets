@@ -1783,6 +1783,23 @@ int  ScintillaWX::DoKeyDown(const wxKeyEvent& evt, bool* consumed)
         }
     }
 
+#ifdef __WXMAC__
+    // Unlike SCI_DELLINERIGHT, Control+K deletes just the selection, if there
+    // is any, or the line end if there is nothing else left before it.
+    if (key == 'K' && evt.GetModifiers() == wxMOD_RAW_CONTROL &&
+            kmap.Find(key, SCI_META) == SCI_DELLINERIGHT)
+    {
+        const Sci::Position pos = sel.MainCaret();
+        if (!sel.Empty() ||
+                pos == pdoc->LineEnd(pdoc->SciLineFromPosition(pos)))
+        {
+            if (consumed)
+                *consumed = true;
+            return static_cast<int>(WndProc(SCI_CLEAR, 0, 0));
+        }
+    }
+#endif // __WXMAC__
+
     int rv = KeyDownWithModifiers
              (
                 key,

@@ -132,6 +132,21 @@ TEST_CASE("wxStyledTextCtrl::ControlKeys", "[wxStyledTextCtrl]")
     checkDelete('H', "  hllo", 11);
     checkDelete('K', "  he", 12);
 
+    // Control+K only deletes the selection if there is any...
+    wxKeyEvent ctrlK(wxEVT_KEY_DOWN);
+    ctrlK.m_keyCode = 'K';
+    ctrlK.SetRawControlDown(true);
+
+    stc.SetText("abc\ndef");
+    stc.SetSelection(1, 2);
+    CHECK( stc.ProcessWindowEvent(ctrlK) );
+    CHECK( stc.GetText() == "ac\ndef" );
+
+    // ...and joins the lines at the end of the line.
+    stc.GotoPos(2);
+    CHECK( stc.ProcessWindowEvent(ctrlK) );
+    CHECK( stc.GetText() == "acdef" );
+
     // Characters typed with Control must be ignored if the key isn't handled.
     stc.SetText(text);
     CHECK( !pressKey('G', false) );
