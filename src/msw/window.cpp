@@ -5898,7 +5898,14 @@ bool wxWindowMSW::HandlePrintClient(WXHDC hDC)
     // also note that in this case lParam == PRF_CLIENT but we're
     // clearly expected to paint the background and nothing else!
 
-    if ( IsTopLevel() || InheritsBackgroundColour() )
+    if ( IsTopLevel() )
+        return false;
+
+    // draw our own background colour behind themed controls, e.g. buttons
+    if ( UseBgCol() )
+        return DoEraseBackground(hDC);
+
+    if ( InheritsBackgroundColour() )
         return false;
 
     // sometimes we don't want the parent to handle it at all, instead
