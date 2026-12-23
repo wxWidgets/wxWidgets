@@ -34,6 +34,7 @@
 #include "wx/tokenzr.h"
 
 #include "wx/private/graphics.h"
+#include "wx/qt/private/compat.h"
 #include "wx/qt/private/converter.h"
 
 #include <memory>
@@ -1137,16 +1138,28 @@ public:
             metrics = m_qtPainter->fontMetrics();
         }
 
-        const QRect boundingRect = metrics.boundingRect(wxQtConvertString(str));
+        // Measure each line separately, as DoDrawText() draws them, and use the
+        // advance width, as the bounding rectangle doesn't include spaces.
+        const QFontMetricsF metricsF(metrics);
+        double maxWidth = 0;
+        int numLines = 0;
+
+        wxStringTokenizer tokenizer(str, "\n", wxTOKEN_RET_EMPTY_ALL);
+        while ( tokenizer.HasMoreTokens() )
+        {
+            const QString line = wxQtConvertString(tokenizer.GetNextToken());
+            maxWidth = wxMax(maxWidth, wxQtGetWidthFromMetrics(metricsF, line));
+            numLines++;
+        }
 
         if ( width )
-            *width = boundingRect.width();
-        if ( height )
-            *height = boundingRect.height();
+            *width = maxWidth;
+        if ( height && numLines )
+            *height = metrics.height() + (numLines - 1)*metrics.lineSpacing();
         if ( descent )
             *descent = metrics.descent();
         if ( externalLeading )
-            *externalLeading = metrics.leading() - (metrics.ascent() + metrics.descent());
+            *externalLeading = wxQtGetExternalLeading(metrics);
     }
 
     virtual void
@@ -1166,6 +1179,7 @@ public:
             metrics = m_qtPainter->fontMetrics();
         }
 
+        const QFontMetricsF metricsF(metrics);
         const size_t textLength = text.length();
 
         widths.clear();
@@ -1174,9 +1188,8 @@ public:
         for ( size_t i = 0; i < textLength; ++i )
         {
             const wxString subString = text.substr(0, i+1);
-            const QRect
-                boundingRect = metrics.boundingRect(wxQtConvertString(subString));
-            widths[i] = boundingRect.width();
+            widths[i] = wxQtGetWidthFromMetrics(metricsF,
+                                                wxQtConvertString(subString));
         }
     }
 
@@ -1205,7 +1218,8 @@ protected:
 
         QFontMetrics metrics = m_qtPainter->fontMetrics();
 
-        wxStringTokenizer tokenizer(str, "\n");
+        // Don't skip the empty lines.
+        wxStringTokenizer tokenizer(str, "\n", wxTOKEN_RET_EMPTY_ALL);
         while ( tokenizer.HasMoreTokens() )
         {
             const wxString line = tokenizer.GetNextToken();

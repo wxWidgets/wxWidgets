@@ -36,6 +36,8 @@
 
 #include "asserthelper.h"
 
+#include <memory>
+
 // ----------------------------------------------------------------------------
 // helper for XXXTextExtent() methods
 // ----------------------------------------------------------------------------
@@ -263,7 +265,84 @@ TEST_CASE("wxGC::GetTextExtent", "[dc][text-extent]")
     // TODO: Determine a way to make these tests more robust.
     CHECK(width > 0.0);
     CHECK(height > 0.0);
+    CHECK(externalLeading >= 0.0);
 }
+
+TEST_CASE("wxGC::GetTextExtentSpaces", "[gc][text-extent]")
+{
+    std::unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create());
+    REQUIRE(gc);
+    gc->SetFont(*wxNORMAL_FONT, *wxBLACK);
+
+    const auto getWidth = [&gc](const wxString& s)
+    {
+        double width = 0.0;
+        gc->GetTextExtent(s, &width, nullptr);
+        return width;
+    };
+
+    // Spaces must be taken into account, even at the end of the string.
+    CHECK( getWidth(" ") > 0.0 );
+    CHECK( getWidth("a ") > getWidth("a") );
+    CHECK( getWidth("a  ") > getWidth("a ") );
+
+    wxArrayDouble widths;
+    gc->GetPartialTextExtents("a b", widths);
+    REQUIRE( widths.size() == 3 );
+    CHECK( widths[1] > widths[0] );
+    CHECK( widths[2] > widths[1] );
+}
+
+// wxGraphicsContext doesn't support multiline text in wxOSX.
+#ifndef __WXOSX__
+
+TEST_CASE("wxGC::MultiLineText", "[gc][text-extent]")
+{
+    // Empty lines don't have any height in Wine implementation of GDI+.
+    if ( wxIsRunningUnderWine() )
+        return;
+
+    wxImage image(100, 200); // All black.
+    std::unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create(image));
+    REQUIRE(gc);
+    gc->SetFont(*wxNORMAL_FONT, *wxWHITE);
+
+    double width1, height1;
+    gc->GetTextExtent("Ag", &width1, &height1);
+
+    double width, height;
+    gc->GetTextExtent("Ag\nAg", &width, &height);
+    // GDI+ adds some extra space to the width, so don't check for equality.
+    CHECK( width < 1.5*width1 );
+    CHECK( height > 1.5*height1 );
+
+    // Empty lines count too.
+    gc->GetTextExtent("Ag\n\nAg", &width, &height);
+    CHECK( width < 1.5*width1 );
+    CHECK( height > 2.5*height1 );
+
+    // And must be taken into account when drawing.
+    gc->DrawText("\n\nAg", 0, 0);
+    gc.reset(); // Update the image.
+
+    int firstInkY = 0;
+    while ( firstInkY < image.GetHeight() )
+    {
+        int x = 0;
+        while ( x < image.GetWidth() && image.GetRed(x, firstInkY) < 128 )
+            ++x;
+
+        if ( x < image.GetWidth() )
+            break;
+
+        ++firstInkY;
+    }
+
+    CHECK( firstInkY > 1.5*height1 );
+    CHECK( firstInkY < 3.5*height1 );
+}
+
+#endif // !__WXOSX__
 
 #endif // TEST_GC
 

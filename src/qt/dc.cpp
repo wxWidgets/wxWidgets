@@ -420,7 +420,7 @@ void wxQtDCImpl::DoGetTextExtent(const wxString& string,
         *descent = metrics.descent();
 
     if (externalLeading != nullptr)
-        *externalLeading = metrics.leading();
+        *externalLeading = wxQtGetExternalLeading(metrics);
 }
 
 void wxQtDCImpl::Clear()
