@@ -285,6 +285,17 @@ void ScintillaWX::Initialise() {
     kmap.AssignCmdKey('E', SCI_META, SCI_LINEEND);
     kmap.AssignCmdKey('A', SCI_META | SCI_SHIFT, SCI_HOMEEXTEND);
     kmap.AssignCmdKey('E', SCI_META | SCI_SHIFT, SCI_LINEENDEXTEND);
+    kmap.AssignCmdKey('F', SCI_META, SCI_CHARRIGHT);
+    kmap.AssignCmdKey('B', SCI_META, SCI_CHARLEFT);
+    kmap.AssignCmdKey('P', SCI_META, SCI_LINEUP);
+    kmap.AssignCmdKey('N', SCI_META, SCI_LINEDOWN);
+    kmap.AssignCmdKey('F', SCI_META | SCI_SHIFT, SCI_CHARRIGHTEXTEND);
+    kmap.AssignCmdKey('B', SCI_META | SCI_SHIFT, SCI_CHARLEFTEXTEND);
+    kmap.AssignCmdKey('P', SCI_META | SCI_SHIFT, SCI_LINEUPEXTEND);
+    kmap.AssignCmdKey('N', SCI_META | SCI_SHIFT, SCI_LINEDOWNEXTEND);
+    kmap.AssignCmdKey('D', SCI_META, SCI_CLEAR);
+    kmap.AssignCmdKey('H', SCI_META, SCI_DELETEBACK);
+    kmap.AssignCmdKey('K', SCI_META, SCI_DELLINERIGHT);
     kmap.AssignCmdKey(SCK_LEFT, SCI_CTRL, SCI_VCHOME);
     kmap.AssignCmdKey(SCK_RIGHT, SCI_CTRL, SCI_LINEEND);
     kmap.AssignCmdKey(SCK_LEFT, SCI_ALT, SCI_WORDLEFT);

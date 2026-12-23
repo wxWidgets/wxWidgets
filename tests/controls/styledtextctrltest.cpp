@@ -81,6 +81,7 @@ TEST_CASE("wxStyledTextCtrl::ControlKeys", "[wxStyledTextCtrl]")
     const auto pressKey = [&](int key, bool shift)
     {
         stc.GotoPos(start);
+        stc.ChooseCaretX(); // GotoPos() doesn't update it.
         wxKeyEvent event(wxEVT_KEY_DOWN);
         event.m_keyCode = key;
         event.SetRawControlDown(true);
@@ -100,6 +101,14 @@ TEST_CASE("wxStyledTextCtrl::ControlKeys", "[wxStyledTextCtrl]")
     checkMove('E', false, 15);
     checkMove('A', true, 8);
     checkMove('E', true, 15);
+    checkMove('F', false, 13);
+    checkMove('B', false, 11);
+    checkMove('F', true, 13);
+    checkMove('B', true, 11);
+    checkMove('P', false, 4);
+    checkMove('N', false, 20);
+    checkMove('P', true, 4);
+    checkMove('N', true, 20);
     checkMove(WXK_CONTROL_A, false, 8);
     checkMove(WXK_CONTROL_E, false, 15);
     CHECK( stc.GetText() == text );
@@ -109,6 +118,19 @@ TEST_CASE("wxStyledTextCtrl::ControlKeys", "[wxStyledTextCtrl]")
     cmdA.SetControlDown(true);
     CHECK( stc.ProcessWindowEvent(cmdA) );
     CHECK( stc.GetSelectedText() == text );
+
+    const auto checkDelete = [&](int key, const wxString& line, int dest)
+    {
+        INFO("key=" << key);
+        stc.SetText(text);
+        CHECK( pressKey(key, false) );
+        CHECK( stc.GetText() == "  hello\n" + line + "\n  hello" );
+        CHECK( stc.GetCurrentPos() == dest );
+    };
+
+    checkDelete('D', "  helo", 12);
+    checkDelete('H', "  hllo", 11);
+    checkDelete('K', "  he", 12);
 
     // Characters typed with Control must be ignored if the key isn't handled.
     stc.SetText(text);
