@@ -279,11 +279,23 @@ void ScintillaWX::Initialise() {
     stc->SetDropTarget(dropTarget);
 #endif // wxUSE_DRAG_AND_DROP
 
-    // Set up default OS X key mappings. Remember that SCI_CTRL stands for
-    // "Cmd" key here, as elsewhere in wx API, while SCI_ALT is the "Option"
-    // key (and "Ctrl" key, if we ever need it, should be represented by
-    // SCI_META).
 #ifdef __WXMAC__
+    // On macOS SCI_CTRL is Command, SCI_ALT is Option and SCI_META is Control.
+    kmap.AssignCmdKey('A', SCI_META, SCI_HOME);
+    kmap.AssignCmdKey('E', SCI_META, SCI_LINEEND);
+    kmap.AssignCmdKey('A', SCI_META | SCI_SHIFT, SCI_HOMEEXTEND);
+    kmap.AssignCmdKey('E', SCI_META | SCI_SHIFT, SCI_LINEENDEXTEND);
+    kmap.AssignCmdKey('F', SCI_META, SCI_CHARRIGHT);
+    kmap.AssignCmdKey('B', SCI_META, SCI_CHARLEFT);
+    kmap.AssignCmdKey('P', SCI_META, SCI_LINEUP);
+    kmap.AssignCmdKey('N', SCI_META, SCI_LINEDOWN);
+    kmap.AssignCmdKey('F', SCI_META | SCI_SHIFT, SCI_CHARRIGHTEXTEND);
+    kmap.AssignCmdKey('B', SCI_META | SCI_SHIFT, SCI_CHARLEFTEXTEND);
+    kmap.AssignCmdKey('P', SCI_META | SCI_SHIFT, SCI_LINEUPEXTEND);
+    kmap.AssignCmdKey('N', SCI_META | SCI_SHIFT, SCI_LINEDOWNEXTEND);
+    kmap.AssignCmdKey('D', SCI_META, SCI_CLEAR);
+    kmap.AssignCmdKey('H', SCI_META, SCI_DELETEBACK);
+    kmap.AssignCmdKey('K', SCI_META, SCI_DELLINERIGHT);
     kmap.AssignCmdKey(SCK_LEFT, SCI_CTRL, SCI_VCHOME);
     kmap.AssignCmdKey(SCK_RIGHT, SCI_CTRL, SCI_LINEEND);
     kmap.AssignCmdKey(SCK_LEFT, SCI_ALT, SCI_WORDLEFT);
@@ -1770,6 +1782,27 @@ int  ScintillaWX::DoKeyDown(const wxKeyEvent& evt, bool* consumed)
             return 0;
         }
     }
+
+#ifdef __WXMAC__
+    // Unlike SCI_DELLINERIGHT, Control+K deletes just the selection, if there
+    // is any, or the line end if there is nothing else left before it.
+    if (key == 'K' && evt.GetModifiers() == wxMOD_RAW_CONTROL &&
+            kmap.Find(key, SCI_META) == SCI_DELLINERIGHT)
+    {
+        // SCI_CLEAR doesn't delete line ends if there are multiple selections.
+        const Sci::Position pos = sel.MainCaret();
+        const bool atLineEnd = sel.Count() == 1 &&
+            pos == pdoc->LineEnd(pdoc->SciLineFromPosition(pos));
+
+        if (!sel.Empty() || atLineEnd)
+        {
+            DwellEnd(false);
+            if (consumed)
+                *consumed = true;
+            return static_cast<int>(WndProc(SCI_CLEAR, 0, 0));
+        }
+    }
+#endif // __WXMAC__
 
     int rv = KeyDownWithModifiers
              (

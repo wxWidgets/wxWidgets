@@ -67,6 +67,100 @@ TEST_CASE("wxStyledTextCtrl::GetCurLine", "[wxStyledTextCtrl]")
     CHECK( pos == 3 );
 }
 
+#ifdef __WXOSX_COCOA__
+
+TEST_CASE("wxStyledTextCtrl::ControlKeys", "[wxStyledTextCtrl]")
+{
+    wxStyledTextCtrl stc(wxTheApp->GetTopWindow(), wxID_ANY);
+
+    // Use identical lines to make vertical movement independent of the font.
+    const wxString text = "  hello\n  hello\n  hello";
+    const int start = 12;
+    stc.SetText(text);
+
+    const auto pressKey = [&](int key, bool shift)
+    {
+        stc.GotoPos(start);
+        stc.ChooseCaretX(); // GotoPos() doesn't update it.
+        wxKeyEvent event(wxEVT_KEY_DOWN);
+        event.m_keyCode = key;
+        event.SetRawControlDown(true);
+        event.SetShiftDown(shift);
+        return stc.ProcessWindowEvent(event);
+    };
+
+    const auto checkMove = [&](int key, bool shift, int dest)
+    {
+        INFO("key=" << key << ", shift=" << shift);
+        CHECK( pressKey(key, shift) );
+        CHECK( stc.GetCurrentPos() == dest );
+        CHECK( stc.GetAnchor() == (shift ? start : dest) );
+    };
+
+    checkMove('A', false, 8);
+    checkMove('E', false, 15);
+    checkMove('A', true, 8);
+    checkMove('E', true, 15);
+    checkMove('F', false, 13);
+    checkMove('B', false, 11);
+    checkMove('F', true, 13);
+    checkMove('B', true, 11);
+    checkMove('P', false, 4);
+    checkMove('N', false, 20);
+    checkMove('P', true, 4);
+    checkMove('N', true, 20);
+    checkMove(WXK_CONTROL_A, false, 8);
+    checkMove(WXK_CONTROL_E, false, 15);
+    CHECK( stc.GetText() == text );
+
+    wxKeyEvent cmdA(wxEVT_KEY_DOWN);
+    cmdA.m_keyCode = 'A';
+    cmdA.SetControlDown(true);
+    CHECK( stc.ProcessWindowEvent(cmdA) );
+    CHECK( stc.GetSelectedText() == text );
+
+    const auto checkDelete = [&](int key, const wxString& line, int dest)
+    {
+        INFO("key=" << key);
+        stc.SetText(text);
+        CHECK( pressKey(key, false) );
+        CHECK( stc.GetText() == "  hello\n" + line + "\n  hello" );
+        CHECK( stc.GetCurrentPos() == dest );
+    };
+
+    checkDelete('D', "  helo", 12);
+    checkDelete('H', "  hllo", 11);
+    checkDelete('K', "  he", 12);
+
+    // Control+K only deletes the selection if there is any...
+    wxKeyEvent ctrlK(wxEVT_KEY_DOWN);
+    ctrlK.m_keyCode = 'K';
+    ctrlK.SetRawControlDown(true);
+
+    stc.SetText("abc\ndef");
+    stc.SetSelection(1, 2);
+    CHECK( stc.ProcessWindowEvent(ctrlK) );
+    CHECK( stc.GetText() == "ac\ndef" );
+
+    // ...and joins the lines at the end of the line.
+    stc.GotoPos(2);
+    CHECK( stc.ProcessWindowEvent(ctrlK) );
+    CHECK( stc.GetText() == "acdef" );
+
+    // Characters typed with Control must be ignored if the key isn't handled.
+    stc.SetText(text);
+    CHECK( !pressKey('G', false) );
+
+    wxKeyEvent ctrlG(wxEVT_CHAR);
+    ctrlG.m_keyCode = WXK_CONTROL_G;
+    ctrlG.m_uniChar = WXK_CONTROL_G;
+    ctrlG.SetRawControlDown(true);
+    CHECK( !stc.ProcessWindowEvent(ctrlG) );
+    CHECK( stc.GetText() == text );
+}
+
+#endif // __WXOSX_COCOA__
+
 #if defined(__WXOSX_COCOA__) || defined(__WXMSW__) || defined(__WXGTK__)
 
 class StcPopupWindowsTestCase
