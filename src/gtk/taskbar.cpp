@@ -378,6 +378,12 @@ void wxTaskBarIcon::Private::SetIcon()
     else
     {
         menu = m_taskBarIcon->CreatePopupMenu();
+
+        // AppIndicator isn't shown at all without a menu, so use an empty one
+        // if the application doesn't provide any.
+        if ( !menu )
+            menu = new wxMenu;
+
         m_appIndicatorMenu.reset(menu);
     }
 
