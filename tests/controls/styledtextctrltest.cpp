@@ -453,6 +453,58 @@ TEST_CASE_METHOD(StcTextInputTestCase,
 #ifdef __WXOSX_COCOA__
 
 TEST_CASE_METHOD(StcTextInputTestCase,
+                 "wxStyledTextCtrl::CocoaCharHook",
+                 "[wxStyledTextCtrl][ime]")
+{
+    wxTextInputClient* const client = GetTextInputClient();
+    REQUIRE( client );
+
+    int hooks = 0;
+    m_stc->Bind(wxEVT_CHAR_HOOK, [&hooks](wxKeyEvent&) { hooks++; });
+    m_stc->SetFocus();
+
+    const auto pressEnter = [this](unsigned long modifiers)
+    {
+        struct Point { double x, y; };
+        using MakeEvent = void* (*)(Class, SEL, unsigned long, Point,
+                                    unsigned long, double, long, void*, void*,
+                                    void*, signed char, unsigned short);
+        using MakeString = void* (*)(Class, SEL, const char*);
+        using KeyDown = void (*)(void*, SEL, void*);
+
+        void* const chars = reinterpret_cast<MakeString>(objc_msgSend)(
+            objc_getClass("NSString"),
+            sel_registerName("stringWithUTF8String:"), "\r");
+        void* const event = reinterpret_cast<MakeEvent>(objc_msgSend)(
+            objc_getClass("NSEvent"),
+            sel_registerName("keyEventWithType:location:modifierFlags:"
+                             "timestamp:windowNumber:context:characters:"
+                             "charactersIgnoringModifiers:isARepeat:keyCode:"),
+            10 /* NSEventTypeKeyDown */, Point{0, 0},
+            modifiers, 0, 0, nullptr, chars, chars, 0, 36 /* kVK_Return */);
+        reinterpret_cast<KeyDown>(objc_msgSend)(
+            m_stc->GetHandle(), sel_registerName("keyDown:"), event);
+    };
+
+    pressEnter(0);
+    CHECK( hooks == 1 );
+
+    // The IME must get the keys first while composing text.
+    REQUIRE( client->SetMarkedText(
+        wxString::FromUTF8("\xe3\x81\xab"), 1, 0,
+        wxTextInputClient::NoPosition, 0) );
+    pressEnter(0);
+    CHECK( hooks == 1 );
+
+    // But it doesn't use the shortcuts with Command.
+    REQUIRE( client->SetMarkedText(
+        wxString::FromUTF8("\xe3\x81\xab"), 1, 0,
+        wxTextInputClient::NoPosition, 0) );
+    pressEnter(1ul << 20 /* NSEventModifierFlagCommand */);
+    CHECK( hooks == 2 );
+}
+
+TEST_CASE_METHOD(StcTextInputTestCase,
                  "wxStyledTextCtrl::CocoaTextInput",
                  "[wxStyledTextCtrl][ime]")
 {
