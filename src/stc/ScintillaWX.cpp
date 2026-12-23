@@ -1789,10 +1789,14 @@ int  ScintillaWX::DoKeyDown(const wxKeyEvent& evt, bool* consumed)
     if (key == 'K' && evt.GetModifiers() == wxMOD_RAW_CONTROL &&
             kmap.Find(key, SCI_META) == SCI_DELLINERIGHT)
     {
+        // SCI_CLEAR doesn't delete line ends if there are multiple selections.
         const Sci::Position pos = sel.MainCaret();
-        if (!sel.Empty() ||
-                pos == pdoc->LineEnd(pdoc->SciLineFromPosition(pos)))
+        const bool atLineEnd = sel.Count() == 1 &&
+            pos == pdoc->LineEnd(pdoc->SciLineFromPosition(pos));
+
+        if (!sel.Empty() || atLineEnd)
         {
+            DwellEnd(false);
             if (consumed)
                 *consumed = true;
             return static_cast<int>(WndProc(SCI_CLEAR, 0, 0));
