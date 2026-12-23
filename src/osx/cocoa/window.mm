@@ -4469,6 +4469,16 @@ bool wxWidgetCocoaImpl::DoHandleKeyNavigation(const wxKeyEvent &event)
     return handled;
 }
 
+// Check if the IME is composing text in the view currently having the focus:
+// this works for both wxSTC and the native text controls.
+static bool wxOSXIsComposingText(NSView* view)
+{
+    NSResponder* const responder = [[view window] firstResponder];
+
+    return [responder conformsToProtocol:@protocol(NSTextInputClient)] &&
+            [static_cast<id<NSTextInputClient>>(responder) hasMarkedText];
+}
+
 bool wxWidgetCocoaImpl::DoHandleKeyEvent(NSEvent *event)
 {
     wxLogTrace(TRACE_KEYS, "Handling key event for %s",
@@ -4480,7 +4490,13 @@ bool wxWidgetCocoaImpl::DoHandleKeyEvent(NSEvent *event)
     // Generate wxEVT_CHAR_HOOK before sending any other events but only when
     // the key is pressed, not when it's released (the type of wxevent is
     // changed by SetupKeyEvent() so it can be wxEVT_KEY_UP too by now).
-    if ( wxevent.GetEventType() == wxEVT_KEY_DOWN )
+    //
+    // Don't do it, nor use Tab for navigation, while composing text using IME,
+    // as it needs keys such as Enter, Esc or Tab itself. It doesn't use the
+    // modifier keys or shortcuts with Command however, so handle them as usual.
+    const bool deferToIME = [event type] == NSKeyDown && !wxevent.CmdDown() &&
+                            wxOSXIsComposingText(m_osxView);
+    if ( wxevent.GetEventType() == wxEVT_KEY_DOWN && !deferToIME )
     {
         wxKeyEvent eventHook(wxEVT_CHAR_HOOK, wxevent);
         if ( GetWXPeer()->OSXHandleKeyEvent(eventHook)
