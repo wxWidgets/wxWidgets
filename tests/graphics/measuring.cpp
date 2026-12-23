@@ -149,6 +149,11 @@ TEST_CASE("wxMemoryDC::GetTextExtent", "[memdc][text-extent]")
     wxMemoryDC memdc(bmp);
     GetTextExtentTester(memdc);
 
+    // Not all ports set the font by default, but these ones do.
+#if defined(__WXGTK__) || defined(__WXQT__)
+    CHECK( memdc.GetFont().IsOk() );
+#endif // __WXGTK__ || __WXQT__
+
     // Under MSW, this wxDC should work even without any valid font -- but
     // this is not the case under wxGTK and probably neither elsewhere, so
     // restrict this test to that platform only.

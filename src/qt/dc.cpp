@@ -84,6 +84,9 @@ wxQtDCImpl::wxQtDCImpl( wxDC *owner )
     m_qtPainter = nullptr;
     m_ok = true;
 
+    // Use the default Qt font until another one is set.
+    m_font = wxFont(QFont());
+
     m_matrixCurrent.reset(new QTransform);
     m_matrixCurrentInv.reset(new QTransform);
 }

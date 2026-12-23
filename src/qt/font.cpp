@@ -152,10 +152,7 @@ public:
 
 #define M_FONTDATA ((wxFontRefData *)m_refData)->m_nativeFontInfo
 
-wxFont::wxFont()
-{
-    m_refData = new wxFontRefData();
-}
+wxFont::wxFont() = default;
 
 wxFont::wxFont(const wxFontInfo& info)
 {
@@ -247,51 +244,69 @@ bool wxFont::Create(wxSize size, wxFontFamily family, wxFontStyle style,
 
 int wxFont::GetPointSize() const
 {
+    wxCHECK_MSG( IsOk(), 0, "invalid font" );
+
     return M_FONTDATA.wxNativeFontInfo::GetPointSize();
 }
 
 double wxFont::GetFractionalPointSize() const
 {
+    wxCHECK_MSG( IsOk(), 0, "invalid font" );
+
     return M_FONTDATA.GetFractionalPointSize();
 }
 
 wxSize wxFont::GetPixelSize() const
 {
+    wxCHECK_MSG( IsOk(), wxDefaultSize, "invalid font" );
+
     return M_FONTDATA.GetPixelSize();
 }
 
 wxFontStyle wxFont::GetStyle() const
 {
+    wxCHECK_MSG( IsOk(), wxFONTSTYLE_MAX, "invalid font" );
+
     return M_FONTDATA.GetStyle();
 }
 
 int wxFont::GetNumericWeight() const
 {
+    wxCHECK_MSG( IsOk(), wxFONTWEIGHT_MAX, "invalid font" );
+
     return M_FONTDATA.GetNumericWeight();
 }
 
 bool wxFont::GetUnderlined() const
 {
+    wxCHECK_MSG( IsOk(), false, "invalid font" );
+
     return M_FONTDATA.GetUnderlined();
 }
 
 wxString wxFont::GetFaceName() const
 {
+    wxCHECK_MSG( IsOk(), wxString(), "invalid font" );
+
     return M_FONTDATA.GetFaceName();
 }
 
 wxFontEncoding wxFont::GetEncoding() const
 {
+    wxCHECK_MSG( IsOk(), wxFONTENCODING_DEFAULT, "invalid font" );
+
     return M_FONTDATA.GetEncoding();
 }
 
 const wxNativeFontInfo *wxFont::GetNativeFontInfo() const
 {
-    return &M_FONTDATA;
+    return IsOk() ? &M_FONTDATA : nullptr;
 }
 
 bool wxFont::GetStrikethrough() const
 {
+    wxCHECK_MSG( IsOk(), false, "invalid font" );
+
     return M_FONTDATA.GetStrikethrough();
 }
 
@@ -383,7 +398,8 @@ wxGDIRefData *wxFont::CloneGDIRefData(const wxGDIRefData *data) const
 
 QFont wxFont::GetHandle() const
 {
-    return M_FONTDATA.m_qtFont;
+    // This is called for invalid fonts too, use the default font for them.
+    return IsOk() ? M_FONTDATA.m_qtFont : QFont();
 }
 
 wxFontFamily wxFont::DoGetFamily() const

@@ -10,6 +10,7 @@
 
 #include "wx/settings.h"
 #include "wx/qt/private/converter.h"
+#include <QtGui/QFont>
 #include <QtGui/QPalette>
 #include <QtGui/QScreen>
 #include <QtWidgets/QApplication>
@@ -157,8 +158,8 @@ wxFont wxSystemSettingsNative::GetFont(wxSystemFont index)
         case wxSYS_DEVICE_DEFAULT_FONT:
         case wxSYS_DEFAULT_GUI_FONT:
         default:
-            // Let Qt select any sans serif font.
-            font.SetFamily(wxFONTFAMILY_SWISS);
+            // Default-constructed QFont is the application default font.
+            font = wxFont(QFont());
             break;
     }
 
