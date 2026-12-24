@@ -71,6 +71,8 @@ public:     // overrides
     virtual wxControl* AsControl() override { return this; }
 
 protected:
+    virtual wxSize DoGetBestClientSize() const override;
+
     wxFileDialog* m_dialog = nullptr;
 
 private:
@@ -128,6 +130,8 @@ public:     // overrides
     virtual wxControl* AsControl() override { return this; }
 
 protected:
+    virtual wxSize DoGetBestClientSize() const override;
+
     wxDirDialog* m_dialog = nullptr;
 
 public:    // used by the GTK callback only
