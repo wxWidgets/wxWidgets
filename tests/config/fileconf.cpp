@@ -694,6 +694,12 @@ TEST_CASE("wxFileConfig::DeeplyNestedGroups", "[.][time-consuming]")
     std::unique_ptr<wxFileConfig> fc(new wxFileConfig(sis));
     CHECK( fc->GetNumberOfGroups() == 1 );
 
+    // Counting entries/groups recursively must not overflow the stack
+    // either: there is a single entry in the deepest group and
+    // NESTING_LEVEL groups in total.
+    CHECK( fc->GetNumberOfEntries(true) == 1 );
+    CHECK( fc->GetNumberOfGroups(true) == NESTING_LEVEL );
+
     SECTION("Destroy")
     {
         // Nothing to do, just destroy the config below.
