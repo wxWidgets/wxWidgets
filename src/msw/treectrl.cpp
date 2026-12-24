@@ -1779,6 +1779,9 @@ void wxTreeCtrl::DeleteAllItems()
 
     // and all the real items
 
+    // deleting the selected item selects the next one, don't generate events
+    // for this nor take focus because of it
+    TempSetter set(m_changingSelection);
     if ( !TreeView_DeleteAllItems(GetHwnd()) )
     {
         wxLogLastError(wxT("TreeView_DeleteAllItems"));

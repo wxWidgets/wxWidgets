@@ -20,6 +20,7 @@
 
 #ifndef WX_PRECOMP
     #include "wx/app.h"
+    #include "wx/textctrl.h"
 #endif // WX_PRECOMP
 
 #include "wx/artprov.h"
@@ -202,6 +203,30 @@ TEST_CASE_METHOD(TreeCtrlTestCase, "wxTreeCtrl::DeleteAllItems", "[treectrl]")
 
     CHECK( deleteall.GetCount() == 4 );
 }
+
+#ifdef __WXMSW__
+
+// Check that the native control selecting the next item when the selected one
+// is deleted doesn't result in any events nor in taking focus, see #15556.
+TEST_CASE_METHOD(TreeCtrlHideRootTestCase, "wxTreeCtrl::DeleteAllItemsSelected", "[treectrl]")
+{
+    auto text = make_unique<wxTextCtrl>(m_tree->GetParent(), wxID_ANY);
+
+    m_tree->SelectItem(m_child1);
+    text->SetFocus();
+    REQUIRE( wxWindow::FindFocus() == text.get() );
+
+    EventCounter changing(m_tree.get(), wxEVT_TREE_SEL_CHANGING);
+    EventCounter changed(m_tree.get(), wxEVT_TREE_SEL_CHANGED);
+
+    m_tree->DeleteAllItems();
+
+    CHECK( changing.GetCount() == 0 );
+    CHECK( changed.GetCount() == 0 );
+    CHECK( wxWindow::FindFocus() == text.get() );
+}
+
+#endif // __WXMSW__
 
 #if wxUSE_UIACTIONSIMULATOR
 
