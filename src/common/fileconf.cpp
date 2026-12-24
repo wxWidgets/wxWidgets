@@ -914,17 +914,22 @@ bool wxFileConfig::GetNextEntry (wxString& str, long& lIndex) const
 
 size_t wxFileConfig::GetNumberOfEntries(bool bRecursive) const
 {
-    size_t n = m_pCurrentGroup->Entries().GetCount();
-    if ( bRecursive ) {
-        wxFileConfig * const self = const_cast<wxFileConfig *>(this);
+    if ( !bRecursive )
+        return m_pCurrentGroup->Entries().GetCount();
 
-        wxFileConfigGroup *pOldCurrentGroup = m_pCurrentGroup;
-        size_t nSubgroups = m_pCurrentGroup->Groups().GetCount();
-        for ( size_t nGroup = 0; nGroup < nSubgroups; nGroup++ ) {
-            self->m_pCurrentGroup = m_pCurrentGroup->Groups()[nGroup];
-            n += GetNumberOfEntries(true);
-            self->m_pCurrentGroup = pOldCurrentGroup;
-        }
+    // Don't use recursion here as groups can be nested arbitrarily deeply
+    // (e.g. by a malformed file) and recursing could overflow the stack.
+    size_t n = 0;
+    std::vector<const wxFileConfigGroup*> groups{m_pCurrentGroup};
+    while ( !groups.empty() )
+    {
+        const wxFileConfigGroup* const group = groups.back();
+        groups.pop_back();
+
+        n += group->Entries().GetCount();
+
+        const ArrayGroups& subgroups = group->Groups();
+        groups.insert(groups.end(), subgroups.begin(), subgroups.end());
     }
 
     return n;
@@ -932,17 +937,24 @@ size_t wxFileConfig::GetNumberOfEntries(bool bRecursive) const
 
 size_t wxFileConfig::GetNumberOfGroups(bool bRecursive) const
 {
-    size_t n = m_pCurrentGroup->Groups().GetCount();
-    if ( bRecursive ) {
-        wxFileConfig * const self = const_cast<wxFileConfig *>(this);
+    if ( !bRecursive )
+        return m_pCurrentGroup->Groups().GetCount();
 
-        wxFileConfigGroup *pOldCurrentGroup = m_pCurrentGroup;
-        size_t nSubgroups = m_pCurrentGroup->Groups().GetCount();
-        for ( size_t nGroup = 0; nGroup < nSubgroups; nGroup++ ) {
-            self->m_pCurrentGroup = m_pCurrentGroup->Groups()[nGroup];
-            n += GetNumberOfGroups(true);
-            self->m_pCurrentGroup = pOldCurrentGroup;
-        }
+    // Don't use recursion here as groups can be nested arbitrarily deeply
+    // (e.g. by a malformed file) and recursing could overflow the stack.
+    size_t n = 0;
+    const ArrayGroups& subgroups = m_pCurrentGroup->Groups();
+    std::vector<const wxFileConfigGroup*>
+        groups(subgroups.begin(), subgroups.end());
+    while ( !groups.empty() )
+    {
+        const wxFileConfigGroup* const group = groups.back();
+        groups.pop_back();
+
+        n++;
+
+        const ArrayGroups& subgroups2 = group->Groups();
+        groups.insert(groups.end(), subgroups2.begin(), subgroups2.end());
     }
 
     return n;
