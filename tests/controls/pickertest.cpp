@@ -82,6 +82,17 @@ DirPickerCtrlTestCase::DirPickerCtrlTestCase()
                                          wxDIRP_USE_TEXTCTRL);
 }
 
+TEST_CASE_METHOD(DirPickerCtrlTestCase, "DirPickerCtrl::BestSize",
+                 "[dirpicker]")
+{
+    // Best size of the button must not depend on its current size, see #27544.
+    wxControl* const button = m_dir->GetPickerCtrl();
+    const wxSize sizeBest = button->GetBestSize();
+
+    button->SetSize(wxSize(1, 1));
+    button->InvalidateBestSize();
+    CHECK( button->GetBestSize() == sizeBest );
+}
 
 #endif //wxUSE_DIRPICKERCTRL
 
@@ -113,6 +124,17 @@ FilePickerCtrlTestCase::FilePickerCtrlTestCase()
                                            wxFLP_USE_TEXTCTRL);
 }
 
+TEST_CASE_METHOD(FilePickerCtrlTestCase, "FilePickerCtrl::BestSize",
+                 "[filepicker]")
+{
+    // Best size of the button must not depend on its current size, see #27544.
+    wxControl* const button = m_file->GetPickerCtrl();
+    const wxSize sizeBest = button->GetBestSize();
+
+    button->SetSize(wxSize(1, 1));
+    button->InvalidateBestSize();
+    CHECK( button->GetBestSize() == sizeBest );
+}
 
 #endif //wxUSE_FILEPICKERCTRL
 

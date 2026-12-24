@@ -178,6 +178,17 @@ void wxFileButton::OnDialogOK(wxCommandEvent& ev)
     }
 }
 
+wxSize wxFileButton::DoGetBestClientSize() const
+{
+    // Without this, the current size of the generic button would be used as
+    // our best size, which is wrong if it is too small, e.g. because the parent
+    // was laid out before getting its final size.
+    if ( m_genericButton )
+        return m_genericButton->GetBestSize();
+
+    return wxControl::DoGetBestClientSize();
+}
+
 wxString wxFileButton::GetPath() const
 {
     if ( m_genericButton )
@@ -382,6 +393,15 @@ wxDirButton::~wxDirButton()
         gtk_widget_destroy(m_widget);
         delete m_dialog;
     }
+}
+
+wxSize wxDirButton::DoGetBestClientSize() const
+{
+    // See the comment in wxFileButton::DoGetBestClientSize().
+    if ( m_genericButton )
+        return m_genericButton->GetBestSize();
+
+    return wxControl::DoGetBestClientSize();
 }
 
 wxString wxDirButton::GetPath() const
