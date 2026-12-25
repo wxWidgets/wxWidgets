@@ -6147,7 +6147,28 @@ void wxWindowGTK::GTKSendPaintEvents(const GdkRegion* region)
         return;
 
     m_paintContext = cr;
-    m_updateRegion = wxRegion(int(x1), int(y1), int(x2 - x1), int(y2 - y1));
+
+    // Use the individual rectangles of the clip, rather than just the box around
+    // them, which can be much bigger than the area actually needing repainting.
+    m_updateRegion.Clear();
+    cairo_rectangle_list_t* const rects = cairo_copy_clip_rectangle_list(cr);
+    if (rects->status == CAIRO_STATUS_SUCCESS)
+    {
+        for (int i = 0; i < rects->num_rectangles; i++)
+        {
+            const cairo_rectangle_t& r = rects->rectangles[i];
+            const int left = int(floor(r.x));
+            const int top = int(floor(r.y));
+            m_updateRegion.Union(left, top,
+                                 int(ceil(r.x + r.width)) - left,
+                                 int(ceil(r.y + r.height)) - top);
+        }
+    }
+    cairo_rectangle_list_destroy(rects);
+
+    // The clip may be not representable as a list of rectangles.
+    if (m_updateRegion.IsEmpty())
+        m_updateRegion = wxRegion(int(x1), int(y1), int(x2 - x1), int(y2 - y1));
 #else // !__WXGTK3__
     m_updateRegion = wxRegion(region);
 #if wxGTK_HAS_COMPOSITING_SUPPORT
