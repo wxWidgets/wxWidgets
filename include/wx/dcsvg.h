@@ -332,6 +332,10 @@ private:
     // element and start a new one reflecting the latest pen/brush state.
     void NewGraphicsIfNeeded();
 
+    // Return the "transform" attribute corresponding to the current origin,
+    // scale and axis orientation.
+    wxString GetTransform() const;
+
     // Open a new graphics group setting up all the attributes according to
     // their current values in wxDC.
     void DoStartNewGraphics();
