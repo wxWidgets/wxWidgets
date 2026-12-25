@@ -418,8 +418,9 @@ wxSVGBitmapEmbedHandler::ProcessBitmap(const wxBitmap& bmp,
     // write image meta information
     wxString s;
     s.reserve(data.size());
+    const wxSize size = bmp.GetLogicalSize();
     s += wxString::Format("  <image x=\"%d\" y=\"%d\" width=\"%dpx\" height=\"%dpx\"",
-                          x, y, bmp.GetWidth(), bmp.GetHeight());
+                          x, y, size.x, size.y);
     s += wxString::Format(" id=\"image%d\" "
                           "xlink:href=\"data:image/png;base64,\n",
                           sub_images++);
@@ -485,8 +486,9 @@ wxSVGBitmapFileHandler::ProcessBitmap(const wxBitmap& bmp,
 
     // reference the bitmap from the SVG doc
     wxString s;
+    const wxSize size = bmp.GetLogicalSize();
     s += wxString::Format("  <image x=\"%d\" y=\"%d\" width=\"%dpx\" height=\"%dpx\"",
-                          x, y, bmp.GetWidth(), bmp.GetHeight());
+                          x, y, size.x, size.y);
     s += wxString::Format(" xlink:href=\"%s\"/>\n", sPNG.GetFullName());
 
     // write to the SVG file
@@ -1323,6 +1325,9 @@ void wxSVGFileDCImpl::DoSetClippingRegion(wxCoord x, wxCoord y, wxCoord width, w
 
     // End current graphics group to ensure proper xml nesting (e.g. so that
     // graphics can be subsequently changed inside the clipping region)
+    //
+    // Note that this means that the clipping region is defined outside of the
+    // group applying the DC transformation, so apply it here explicitly.
     svg << "</g>\n"
            "<defs>\n"
            "  <clipPath id=\"clip" << clipId << "\">\n"
@@ -1331,6 +1336,7 @@ void wxSVGFileDCImpl::DoSetClippingRegion(wxCoord x, wxCoord y, wxCoord width, w
                 "y=\"" << y << "\" "
                 "width=\"" << width << "\" "
                 "height=\"" << height << "\" "
+             << GetTransform() << " "
                 "stroke=\"none\" fill=\"none\"/>\n"
            "  </clipPath>\n"
            "</defs>\n"
@@ -1474,6 +1480,15 @@ void wxSVGFileDCImpl::NewGraphicsIfNeeded()
     DoStartNewGraphics();
 }
 
+wxString wxSVGFileDCImpl::GetTransform() const
+{
+    return wxString::Format(wxS("transform=\"translate(%d %d) scale(%s %s)\""),
+        (m_deviceOriginX - m_logicalOriginX) * m_signX,
+        (m_deviceOriginY - m_logicalOriginY) * m_signY,
+        NumStr(m_scaleX * m_signX),
+        NumStr(m_scaleY * m_signY));
+}
+
 void wxSVGFileDCImpl::DoStartNewGraphics()
 {
     wxString s;
@@ -1513,15 +1528,12 @@ void wxSVGFileDCImpl::DoStartNewGraphics()
     if ( penStroke.empty() )
         penStroke = GetPenStroke(m_pen.GetColour(), m_pen.GetStyle());
 
-    s = wxString::Format(wxS("<g %s %s %s %s transform=\"translate(%d %d) scale(%s %s)\">\n"),
+    s = wxString::Format(wxS("<g %s %s %s %s %s>\n"),
         GetPenStyle(m_pen),
         brushFill,
         penStroke,
         style,
-        (m_deviceOriginX - m_logicalOriginX) * m_signX,
-        (m_deviceOriginY - m_logicalOriginY) * m_signY,
-        NumStr(m_scaleX * m_signX),
-        NumStr(m_scaleY * m_signY));
+        GetTransform());
 
     write(s);
 }
@@ -1680,7 +1692,7 @@ void wxSVGFileDCImpl::DoDrawBitmap(const wxBitmap& bmp, wxCoord x, wxCoord y,
     NewGraphicsIfNeeded();
 
     if ( AreAutomaticBoundingBoxUpdatesEnabled() )
-        CalcBoundingBox(x, y, x + bmp.GetWidth(), y + bmp.GetHeight());
+        CalcBoundingBox(wxPoint(x, y), bmp.GetLogicalSize());
 
 #if wxUSE_GRAPHICS_CONTEXT
     const bool wrapInGCTransform = !m_writer->GetGCTransform().empty();
