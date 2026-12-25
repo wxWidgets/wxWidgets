@@ -1213,6 +1213,20 @@ void wxEventHashTable::GrowEventTypeTable()
 }
 
 // ----------------------------------------------------------------------------
+// wxEventFilter
+// ----------------------------------------------------------------------------
+
+wxEventFilter::wxEventFilter()
+{
+    m_next = nullptr;
+}
+
+wxEventFilter::~wxEventFilter()
+{
+    wxASSERT_MSG( !m_next, "Forgot to call wxEvtHandler::RemoveFilter()?" );
+}
+
+// ----------------------------------------------------------------------------
 // wxEvtHandler
 // ----------------------------------------------------------------------------
 
