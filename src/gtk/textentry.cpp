@@ -347,6 +347,11 @@ public:
         }
         else
         {
+            // This can be called without the matching call with true argument
+            // if the grab which has just ended wasn't due to our popup.
+            if ( !m_popupShownCount )
+                return;
+
             // If popup is still shown, nothing to do.
             if ( --m_popupShownCount )
                 return;
@@ -584,18 +589,14 @@ wx_gtk_entry_parent_grab_notify (GtkWidget *widget,
 {
     g_return_if_fail (GTK_IS_ENTRY(widget));
 
-    bool shown = false;
-
-    if ( gtk_widget_has_focus(widget) )
-    {
-        // If was_grabbed is FALSE that means the topmost grab widget ancestor
-        // of our GtkEntry becomes shadowed by a call to gtk_grab_add()
-        // which means that the GtkEntryCompletion popup window is actually
-        // shown on screen.
-
-        if ( !was_grabbed )
-            shown = true;
-    }
+    // If was_grabbed is FALSE that means the topmost grab widget ancestor
+    // of our GtkEntry becomes shadowed by a call to gtk_grab_add()
+    // which means that the GtkEntryCompletion popup window is actually
+    // shown on screen, but only if we have focus: otherwise it's something
+    // unrelated to us, such as a modal dialog or a menu, which is being shown.
+    const bool shown = !was_grabbed;
+    if ( shown && !gtk_widget_has_focus(widget) )
+        return;
 
     data->GTKOnPopupShown(shown);
 }
