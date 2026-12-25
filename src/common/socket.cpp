@@ -416,7 +416,7 @@ wxSocketError wxSocketImpl::CreateServer()
 
     if ( IsOk() )
     {
-        if ( listen(m_fd, 5) != 0 )
+        if ( listen(m_fd, SOMAXCONN) != 0 )
             m_error = wxSOCKET_IOERR;
     }
 
