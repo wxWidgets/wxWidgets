@@ -173,6 +173,43 @@ TEST_CASE("wxSVGFileDC::Clipping", "[svg][dcsvg]")
     CHECK_THAT( svg, Catch::Contains("x=\"10\" y=\"10\" width=\"50\" height=\"50\"") );
 }
 
+TEST_CASE("wxSVGFileDC::ClippingTransform", "[svg][dcsvg]")
+{
+    wxSVGFileDC dc = MakeDC();
+    dc.SetDeviceOrigin(-30, 20);
+    dc.SetUserScale(2, 2);
+
+    dc.SetClippingRegion(40, 10, 50, 60);
+    dc.DrawRectangle(40, 10, 100, 100);
+    dc.DestroyClippingRegion();
+
+    // The same transformation must be used for the clipping region as for the
+    // drawing itself.
+    const std::string transform = "transform=\"translate(-30 20) scale(2.00 2.00)\"";
+    CHECK_THAT( dc.GetSVGDocument().utf8_string(),
+                Catch::Contains("x=\"40\" y=\"10\" width=\"50\" height=\"60\" " + transform) );
+}
+
+#ifdef wxHAS_DPI_INDEPENDENT_PIXELS
+
+TEST_CASE("wxSVGFileDC::DrawScaledBitmap", "[svg][dcsvg]")
+{
+    wxSVGFileDC dc = MakeDC();
+    dc.SetBitmapHandler(new wxSVGBitmapEmbedHandler());
+
+    wxBitmap bmp(wxImage(40, 20));
+    bmp.SetScaleFactor(2);
+    dc.DrawBitmap(bmp, 5, 6);
+
+    // The bitmap must use its logical, and not physical, size.
+    CHECK_THAT( dc.GetSVGDocument().utf8_string(),
+                Catch::Contains("<image x=\"5\" y=\"6\" width=\"20px\" height=\"10px\"") );
+    CHECK( dc.MaxX() == 25 );
+    CHECK( dc.MaxY() == 16 );
+}
+
+#endif // wxHAS_DPI_INDEPENDENT_PIXELS
+
 TEST_CASE("wxSVGFileDC::Save", "[svg][dcsvg]")
 {
     TestFile file;
