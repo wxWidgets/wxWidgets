@@ -3009,6 +3009,114 @@ TEST_CASE("GridBlockCoords::SymDifference", "[grid]")
     }
 }
 
+#if wxUSE_GRAPHICS_CONTEXT
+
+// Repainting doesn't work reliably in the tests under Mac.
+#ifndef __WXOSX__
+
+// Check that the cells and labels which are not selected any more are repainted
+// when shrinking the selection from keyboard also scrolls the grid.
+TEST_CASE_METHOD(GridTestCase, "Grid::OverlayShrinkAndScroll", "[grid]")
+{
+    m_grid->AppendRows(40);
+    m_grid->AppendCols(40);
+    m_grid->SetGridCursor(0, 0);
+
+    wxGridCellCoords last;
+    wxGridCellCoords lastAfter;
+    wxWindow* labelWindow = nullptr;
+    int key = 0;
+
+    SECTION("Columns")
+    {
+        last.Set(0, 20);
+        lastAfter.Set(0, 19);
+        labelWindow = m_grid->GetGridColLabelWindow();
+        key = WXK_LEFT;
+    }
+
+    SECTION("Rows")
+    {
+        last.Set(20, 0);
+        lastAfter.Set(19, 0);
+        labelWindow = m_grid->GetGridRowLabelWindow();
+        key = WXK_UP;
+    }
+
+    const bool byCol = key == WXK_LEFT;
+
+    m_grid->SelectBlock(wxGridCellCoords(0, 0), last);
+
+    // Scroll to make the last selected column or row the first visible one.
+    const wxRect lastRect = m_grid->CellToRect(last);
+    int xUnit, yUnit;
+    m_grid->GetScrollPixelsPerUnit(&xUnit, &yUnit);
+    if ( byCol )
+        m_grid->Scroll((lastRect.x + xUnit - 1) / xUnit, 0);
+    else
+        m_grid->Scroll(0, (lastRect.y + yUnit - 1) / yUnit);
+
+    REQUIRE( m_grid->IsVisible(last, false) );
+    REQUIRE_FALSE( m_grid->IsVisible(lastAfter, false) );
+
+    YieldForAWhile();
+
+    const wxPoint viewStart = m_grid->GetViewStart();
+
+    // Record whether the middle of the cell or label was repainted, taking into
+    // account the scroll position at the time of painting, as this can happen
+    // before or after scrolling. The flags are shared with the handlers as they
+    // outlive this scope.
+    const auto cellPainted = std::make_shared<bool>(false);
+    const auto labelPainted = std::make_shared<bool>(false);
+
+    wxGrid* const grid = m_grid;
+    const wxPoint middle(lastRect.x + lastRect.width / 2,
+                         lastRect.y + lastRect.height / 2);
+
+    wxWindow* const cellWindow = m_grid->GetGridWindow();
+    cellWindow->Bind(wxEVT_PAINT,
+        [=](wxPaintEvent& event)
+        {
+            const wxPoint pos = grid->CalcScrolledPosition(middle);
+            if ( cellWindow->GetUpdateRegion().Contains(pos) != wxOutRegion )
+                *cellPainted = true;
+            event.Skip();
+        });
+    labelWindow->Bind(wxEVT_PAINT,
+        [=](wxPaintEvent& event)
+        {
+            wxPoint pos = grid->CalcScrolledPosition(middle);
+            if ( byCol )
+                pos.y = labelWindow->GetClientSize().y / 2;
+            else
+                pos.x = labelWindow->GetClientSize().x / 2;
+            if ( labelWindow->GetUpdateRegion().Contains(pos) != wxOutRegion )
+                *labelPainted = true;
+            event.Skip();
+        });
+
+    wxKeyEvent event(wxEVT_KEY_DOWN);
+    event.SetEventObject(m_grid);
+    event.m_keyCode = key;
+    event.m_shiftDown = true;
+    m_grid->ProcessWindowEvent(event);
+
+    // Check that we did test what we wanted to.
+    REQUIRE_FALSE( m_grid->IsInSelection(last) );
+    REQUIRE( m_grid->IsInSelection(lastAfter) );
+    REQUIRE( m_grid->GetViewStart() != viewStart );
+
+    YieldForAWhile();
+
+    CHECK( *cellPainted );
+    CHECK( *labelPainted );
+}
+
+#endif // !__WXOSX__
+
+#endif // wxUSE_GRAPHICS_CONTEXT
+
 TEST_CASE("wxGrid::Events", "[grid][event]")
 {
     const auto grid = make_unique<wxGrid>();
