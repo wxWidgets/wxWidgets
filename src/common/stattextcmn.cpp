@@ -294,19 +294,11 @@ wxStaticTextBase::GetMinSizeFromKnownDirection(int direction,
     if ( !(style & wxST_NO_AUTORESIZE) )
         SetWindowStyleFlag( style );
 
-    // Now compute the best size for the wrapped label.
-    int numLines = 0;
-    int maxLineWidth = 0;
-    for ( auto line : wxSplit(GetLabel(), '\n', '\0') )
-    {
-        const int w = GetTextExtent(line).x;
-        if ( w > maxLineWidth )
-            maxLineWidth = w;
-
-        ++numLines;
-    }
-
-    return wxSize( maxLineWidth, numLines*GetCharHeight() );
+    // The label contains the line breaks now, so its best size is the size of
+    // the wrapped text. Don't compute it here ourselves as this wouldn't take
+    // into account the platform-specific adjustments, e.g. the native control
+    // may not show all the text under MSW without the extra pixel added there.
+    return GetBestSize();
 }
 
 void wxStaticTextBase::SetWindowStyleFlag(long style)
