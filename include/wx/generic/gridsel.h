@@ -124,6 +124,10 @@ public:
     // Return the SelectionShape object. Call ComputeSelectionShape() if necessary.
     const wxSelectionShape& GetSelectionShape(const wxRect& renderExtent);
 
+    // Refresh the area covered by the current SelectionShape object, if any,
+    // without recomputing it.
+    void RefreshSelectionShape();
+
     void InvalidateSelectionShape();
 
 private:

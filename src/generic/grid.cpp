@@ -2591,7 +2591,11 @@ void wxGrid::Render( wxDC& dc,
 
         DrawOverlaySelection( dc, gridWin, renderExtent );
 
-        InvalidateOverlaySelection();
+        // Don't use InvalidateOverlaySelection() here: the shape used for
+        // rendering doesn't correspond to anything shown in the window, so
+        // there is nothing to refresh.
+        if ( m_selection )
+            m_selection->InvalidateSelectionShape();
     }
 
     // draw frozen row/col borders if any
@@ -7588,6 +7592,10 @@ void wxGrid::InvalidateOverlaySelection()
 {
     if ( UsesOverlaySelection() && IsSelection() )
     {
+        // The selection may change before being repainted and the area covered
+        // by it now won't be known any more then, so refresh it immediately.
+        m_selection->RefreshSelectionShape();
+
         m_selection->InvalidateSelectionShape();
     }
 }

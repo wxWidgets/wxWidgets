@@ -15,6 +15,7 @@
 #ifndef WX_PRECOMP
     #include "wx/app.h"
     #include "wx/dcclient.h"
+    #include "wx/dcmemory.h"
 #endif // WX_PRECOMP
 
 #include "wx/grid.h"
@@ -3111,6 +3112,96 @@ TEST_CASE_METHOD(GridTestCase, "Grid::OverlayShrinkAndScroll", "[grid]")
 
     CHECK( *cellPainted );
     CHECK( *labelPainted );
+}
+
+// Check that the cells and labels which are not selected any more are repainted
+// when the selection is shrunk before repainting the grid after an operation
+// which requires updating the shape of the selection.
+TEST_CASE_METHOD(GridTestCase, "Grid::OverlayShrinkAfterChange", "[grid]")
+{
+    m_grid->AppendCols(8);
+    m_grid->SetDefaultColSize(40, true);
+    m_grid->SetGridCursor(0, 0);
+
+    const wxGridCellCoords last(3, 3);
+    m_grid->SelectBlock(wxGridCellCoords(0, 0), last);
+    m_grid->Refresh();
+
+    YieldForAWhile();
+
+    REQUIRE( m_grid->IsVisible(last) );
+
+    // The flags are shared with the handlers as they outlive this scope.
+    const auto cellPainted = std::make_shared<bool>(false);
+    const auto rowLabelPainted = std::make_shared<bool>(false);
+    const auto colLabelPainted = std::make_shared<bool>(false);
+
+    const wxRect lastRect = m_grid->CellToRect(last);
+    const wxPoint middle(lastRect.x + lastRect.width / 2,
+                         lastRect.y + lastRect.height / 2);
+
+    const auto recordPaint = [](wxWindow* window,
+                                const wxPoint& pos,
+                                const std::shared_ptr<bool>& painted)
+    {
+        window->Bind(wxEVT_PAINT,
+            [=](wxPaintEvent& event)
+            {
+                if ( window->GetUpdateRegion().Contains(pos) != wxOutRegion )
+                    *painted = true;
+                event.Skip();
+            });
+    };
+
+    wxWindow* const rowLabels = m_grid->GetGridRowLabelWindow();
+    wxWindow* const colLabels = m_grid->GetGridColLabelWindow();
+    recordPaint(m_grid->GetGridWindow(), middle, cellPainted);
+    recordPaint(rowLabels,
+                wxPoint(rowLabels->GetClientSize().x / 2, middle.y),
+                rowLabelPainted);
+    recordPaint(colLabels,
+                wxPoint(middle.x, colLabels->GetClientSize().y / 2),
+                colLabelPainted);
+
+    // None of these operations repaints the selected cells and labels itself:
+    // resizing only affects the area well after them.
+    SECTION("Column size")
+    {
+        m_grid->SetColSize(8, 30);
+    }
+
+    SECTION("Row size")
+    {
+        m_grid->SetRowSize(8, m_grid->GetRowSize(8) + 5);
+    }
+
+    SECTION("Render")
+    {
+        wxBitmap bitmap(400, 200);
+        wxMemoryDC dc(bitmap);
+        m_grid->Render(dc, wxDefaultPosition, wxDefaultSize,
+                       wxGridCellCoords(0, 0), wxGridCellCoords(9, 9),
+                       wxGRID_DRAW_DEFAULT | wxGRID_DRAW_SELECTION);
+    }
+
+    // Shrink the selection in both directions without repainting in between.
+    wxKeyEvent event(wxEVT_KEY_DOWN);
+    event.SetEventObject(m_grid);
+    event.m_shiftDown = true;
+    event.m_keyCode = WXK_LEFT;
+    m_grid->ProcessWindowEvent(event);
+    event.m_keyCode = WXK_UP;
+    m_grid->ProcessWindowEvent(event);
+
+    REQUIRE( m_grid->IsInSelection(2, 2) );
+    REQUIRE_FALSE( m_grid->IsInSelection(3, 2) );
+    REQUIRE_FALSE( m_grid->IsInSelection(2, 3) );
+
+    YieldForAWhile();
+
+    CHECK( *cellPainted );
+    CHECK( *rowLabelPainted );
+    CHECK( *colLabelPainted );
 }
 
 #endif // !__WXOSX__
