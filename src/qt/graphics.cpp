@@ -34,6 +34,7 @@
 #include "wx/tokenzr.h"
 
 #include "wx/private/graphics.h"
+#include "wx/qt/private/compat.h"
 #include "wx/qt/private/converter.h"
 
 #include <memory>
@@ -477,6 +478,8 @@ public:
             m_font.setUnderline(true);
         if ( flags & wxFONTFLAG_STRIKETHROUGH )
             m_font.setStrikeOut(true);
+
+        wxQtResolveAllFontProperties(m_font);
     }
 
     const QFont& GetFont() const
