@@ -23,6 +23,24 @@ wxQtGetWidthFromMetrics(const QFontMetrics& metrics, const QString& string)
 #endif
 }
 
+inline double
+wxQtGetWidthFromMetrics(const QFontMetricsF& metrics, const QString& string)
+{
+#if (QT_VERSION >= QT_VERSION_CHECK(5, 11, 0))
+    return metrics.horizontalAdvance( string );
+#else
+    return metrics.width( string );
+#endif
+}
+
+// Qt 5 rounds the ascent and descent up and compensates for it by returning
+// negative leading, but external leading should never be negative in wx API.
+inline int wxQtGetExternalLeading(const QFontMetrics& metrics)
+{
+    const int leading = metrics.leading();
+    return leading > 0 ? leading : 0;
+}
+
 // Hide the difference in getting Qt event position in various Qt versions.
 template<typename T>
 inline QPoint wxQtGetEventPosition(T* event)

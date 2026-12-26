@@ -80,6 +80,21 @@ TEST_CASE("wxFont::Construct", "[font][ctor]")
                       wxFONTSTYLE_NORMAL,
                       wxFONTWEIGHT_NORMAL).IsOk() );
 
+    // Default-constructed font must be invalid.
+    CHECK( !wxFont().IsOk() );
+    CHECK( !wxNullFont.IsOk() );
+    CHECK( wxFont() == wxNullFont );
+
+    // But it should be possible to make it valid by changing it.
+    wxFont font;
+    font.SetPointSize(12);
+    CHECK( font.IsOk() );
+    CHECK( font.GetPointSize() == 12 );
+
+    // Attributes without any font shouldn't pretend to have one.
+    CHECK( !wxTextAttr(*wxRED).HasFont() );
+    CHECK( wxTextAttr(*wxRED, *wxWHITE, *wxNORMAL_FONT).HasFont() );
+
 #if WXWIN_COMPATIBILITY_3_0
     // Disable the warning about deprecated wxNORMAL as we use it here
     // intentionally.

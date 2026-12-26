@@ -84,6 +84,9 @@ wxQtDCImpl::wxQtDCImpl( wxDC *owner )
     m_qtPainter = nullptr;
     m_ok = true;
 
+    // Use the default Qt font until another one is set.
+    m_font = wxFont(QFont());
+
     m_matrixCurrent.reset(new QTransform);
     m_matrixCurrentInv.reset(new QTransform);
 }
@@ -420,7 +423,7 @@ void wxQtDCImpl::DoGetTextExtent(const wxString& string,
         *descent = metrics.descent();
 
     if (externalLeading != nullptr)
-        *externalLeading = metrics.leading();
+        *externalLeading = wxQtGetExternalLeading(metrics);
 }
 
 void wxQtDCImpl::Clear()

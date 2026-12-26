@@ -784,7 +784,7 @@ void wxWindowQt::DoGetTextExtent(const wxString& string, int *x, int *y, int *de
         *descent = fontMetrics.descent();
 
     if ( externalLeading != nullptr )
-        *externalLeading = fontMetrics.lineSpacing();
+        *externalLeading = wxQtGetExternalLeading(fontMetrics);
 }
 
 QWidget *wxWindowQt::QtGetClientWidget() const

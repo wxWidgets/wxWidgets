@@ -18,6 +18,7 @@
 #include "wx/bitmap.h"
 #include "wx/dcmemory.h"
 #include "wx/dcgraph.h"
+#include "wx/image.h"
 
 #include <memory>
 
@@ -847,5 +848,81 @@ static void DoAllTests(wxGraphicsContext* gc)
     TestCurrentPoint(gc);
     TestBox(gc);
 }
+
+#if wxUSE_IMAGE
+
+TEST_CASE("wxGraphicsContext::EnableOffset", "[gc][offset]")
+{
+    // Wine rounds the coordinates of thin lines instead of using the pixels
+    // actually covered by them.
+    if ( wxIsRunningUnderWine() )
+        return;
+
+    wxImage image(20, 20); // All black.
+
+    // Check that exactly the columns in the given range are filled.
+    const auto checkColumns = [&image](int first, int last)
+    {
+        for ( int x = 0; x < image.GetWidth(); ++x )
+        {
+            INFO("Column " << x);
+
+            const int value = image.GetRed(x, 10);
+            if ( x >= first && x <= last )
+                CHECK( value > 250 );
+            else
+                CHECK( value < 5 );
+        }
+    };
+
+    std::unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create(image));
+    REQUIRE(gc);
+
+    SECTION("Line without offset")
+    {
+        gc->DisableOffset();
+        gc->SetPen(*wxWHITE_PEN);
+        gc->StrokeLine(10.5, 0, 10.5, 20);
+
+        gc.reset(); // Update the image.
+        checkColumns(10, 10);
+    }
+
+    SECTION("Wide line without offset")
+    {
+        gc->DisableOffset();
+        gc->SetPen(wxPen(*wxWHITE, 3));
+        gc->StrokeLine(10.5, 0, 10.5, 20);
+
+        gc.reset();
+        checkColumns(9, 11);
+    }
+
+    SECTION("Line with offset")
+    {
+        gc->EnableOffset();
+        gc->SetPen(*wxWHITE_PEN);
+        gc->StrokeLine(10, 0, 10, 20);
+
+        gc.reset();
+        checkColumns(10, 10);
+    }
+
+    SECTION("Fill without offset")
+    {
+        gc->DisableOffset();
+        gc->SetPen(*wxWHITE_PEN);
+        gc->SetBrush(*wxWHITE_BRUSH);
+
+        wxGraphicsPath path = gc->CreatePath();
+        path.AddRectangle(5, 0, 6, 20);
+        gc->FillPath(path);
+
+        gc.reset();
+        checkColumns(5, 10);
+    }
+}
+
+#endif // wxUSE_IMAGE
 
 #endif //  wxUSE_GRAPHICS_CONTEXT
