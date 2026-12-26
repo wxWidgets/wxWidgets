@@ -41,8 +41,14 @@
     #include "wx/gtk/private/backend.h"
 #endif // __WXGTK__
 
-#if defined(__WXMSW__) && wxUSE_ACCESSIBILITY
+#ifdef __WXMSW__
+    #include "wx/dynlib.h"
+    #include "wx/fontutil.h"
     #include "wx/msw/private.h"
+    #include "wx/msw/private/imm.h"
+#endif // __WXMSW__
+
+#if defined(__WXMSW__) && wxUSE_ACCESSIBILITY
     #include "wx/msw/ole/oleutils.h"
     #include <oleacc.h>
 #endif // __WXMSW__ && wxUSE_ACCESSIBILITY
@@ -1036,6 +1042,85 @@ TEST_CASE_METHOD(WindowTestCase, "Window::Refresh", "[window]")
     CHECK(isChild2Painted == true);
     CHECK(isChild3Painted == true);
 }
+
+TEST_CASE_METHOD(WindowTestCase, "Window::InputMethodFont", "[window][ime]")
+{
+    const wxRect rect(10, 20, 1, 15);
+    const wxFont font(wxFontInfo(20).Bold().Family(wxFONTFAMILY_TELETYPE));
+
+    CHECK( m_window->GetInputMethodFont() == m_window->GetFont() );
+
+    m_window->UpdateInputMethodCursorRect(rect, font);
+    CHECK( m_window->GetInputMethodCursorRect() == rect );
+    CHECK( m_window->GetInputMethodFont() == font );
+
+    // Changing just the font must work too.
+    const wxFont font2 = font.Italic();
+    m_window->UpdateInputMethodCursorRect(rect, font2);
+    CHECK( m_window->GetInputMethodFont() == font2 );
+
+    // The font is only used for the window it had been set for.
+    wxWindow* const other = new wxWindow(wxTheApp->GetTopWindow(), wxID_ANY);
+    CHECK( other->GetInputMethodFont() == other->GetFont() );
+
+    m_window->UpdateInputMethodCursorRect(rect);
+    CHECK( m_window->GetInputMethodFont() == m_window->GetFont() );
+}
+
+#ifdef __WXMSW__
+
+TEST_CASE_METHOD(WindowTestCase, "Window::CompositionFont", "[window][ime]")
+{
+    typedef BOOL (WINAPI *ImmGetCompositionFontW_t)(HIMC, LPLOGFONTW);
+
+    wxLoadedDLL dllImm32("imm32.dll");
+    if ( !dllImm32.IsLoaded() )
+        return;
+
+    const auto pfnGetCompositionFont = reinterpret_cast<ImmGetCompositionFontW_t>(
+        dllImm32.RawGetSymbol("ImmGetCompositionFontW"));
+    REQUIRE( pfnGetCompositionFont );
+
+    wxIMCContext hIMC(GetHwndOf(m_window));
+    if ( !hIMC )
+        return;
+
+    // Return the font used when a composition is started in our window.
+    const auto getCompositionFont = [&]()
+    {
+        ::SendMessage(GetHwndOf(m_window), WM_IME_STARTCOMPOSITION, 0, 0);
+
+        wxNativeFontInfo info;
+        CHECK( pfnGetCompositionFont(hIMC, &info.lf) );
+
+        ::SendMessage(GetHwndOf(m_window), WM_IME_ENDCOMPOSITION, 0, 0);
+
+        return info.lf;
+    };
+
+    const auto checkFont = [&](const LOGFONT& lf, wxFont font)
+    {
+        font.WXAdjustToPPI(m_window->GetDPI());
+        const LOGFONT& lfExpected = font.GetNativeFontInfo()->lf;
+
+        CHECK( wxString(lf.lfFaceName) == wxString(lfExpected.lfFaceName) );
+        CHECK( lf.lfHeight == lfExpected.lfHeight );
+        CHECK( lf.lfWeight == lfExpected.lfWeight );
+        CHECK( lf.lfItalic == lfExpected.lfItalic );
+        CHECK( lf.lfCharSet == lfExpected.lfCharSet );
+    };
+
+    const wxRect rect(10, 20, 1, 15);
+    const wxFont font(wxFontInfo(20).Bold().Italic().FaceName("Courier New"));
+
+    m_window->UpdateInputMethodCursorRect(rect, font);
+    checkFont(getCompositionFont(), font);
+
+    m_window->UpdateInputMethodCursorRect(rect);
+    checkFont(getCompositionFont(), m_window->GetFont());
+}
+
+#endif // __WXMSW__
 
 #if defined(__WXMSW__) && wxUSE_ACCESSIBILITY
 

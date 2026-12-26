@@ -515,7 +515,12 @@ wxWindowBase::~wxWindowBase()
     wxPendingDelete.DeleteObject(this);
 
     if ( ms_imeCursorWindow == this )
+    {
         ms_imeCursorWindow = nullptr;
+
+        // Don't keep the font until the global objects are destroyed.
+        ms_imeFont = wxNullFont;
+    }
 
     // Just in case we've loaded a top-level window via LoadNativeDialog but
     // we weren't a dialog class
@@ -1910,25 +1915,38 @@ void wxWindowBase::EnableInputMethod(bool enable)
     DoEnableInputMethod(enable);
 }
 
-// Store just a single IME rectangle for all windows instead of adding wxRect
-// member to each window because only one window can have the IME focus at a
+// Store just a single IME rectangle and font for all windows instead of adding
+// members to each window because only one window can have the IME focus at a
 // time and it would be wasteful to increase the size of all windows when we
 // can avoid it.
 const wxWindowBase* wxWindowBase::ms_imeCursorWindow = nullptr;
 wxRect wxWindowBase::ms_imeCursorRect;
+wxFont wxWindowBase::ms_imeFont;
 
 wxRect wxWindowBase::GetInputMethodCursorRect() const
 {
     return ms_imeCursorWindow == this ? ms_imeCursorRect : wxRect();
 }
 
-void wxWindowBase::UpdateInputMethodCursorRect(const wxRect& rect)
+wxFont wxWindowBase::GetInputMethodFont() const
 {
-    if ( ms_imeCursorWindow == this && rect == ms_imeCursorRect )
+    // Don't use IsOk() here because it returns true even for wxNullFont in wxQt.
+    if ( ms_imeCursorWindow == this && !ms_imeFont.IsSameAs(wxNullFont) )
+        return ms_imeFont;
+
+    return GetFont();
+}
+
+void wxWindowBase::UpdateInputMethodCursorRect(const wxRect& rect,
+                                               const wxFont& font)
+{
+    if ( ms_imeCursorWindow == this &&
+            rect == ms_imeCursorRect && font == ms_imeFont )
         return;
 
     ms_imeCursorWindow = this;
     ms_imeCursorRect = rect;
+    ms_imeFont = font;
 
     // Don't bother updating the position if the input method is not used, it
     // will be updated when it is enabled.

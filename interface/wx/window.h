@@ -670,12 +670,20 @@ public:
         @param rect
             The rectangle in client coordinates or an empty rectangle to let
             the input method use its default position.
+        @param font
+            The font of the text at the insertion point, used for the text
+            being composed if @a rect is not empty. If it is not specified,
+            the font of the window is used. This parameter is available since
+            wxWidgets 3.9.0 and is currently used only in wxMSW: the native
+            APIs used by the other ports don't allow changing the font used by
+            the input method.
 
-        @see GetInputMethodCursorRect()
+        @see GetInputMethodCursorRect(), GetInputMethodFont()
 
         @since 3.3.4
      */
-    void UpdateInputMethodCursorRect(const wxRect& rect);
+    void UpdateInputMethodCursorRect(const wxRect& rect,
+                                     const wxFont& font = wxNullFont);
 
     /**
         Return the area where the text is being entered.
@@ -687,6 +695,17 @@ public:
         @since 3.3.4
      */
     wxRect GetInputMethodCursorRect() const;
+
+    /**
+        Return the font of the text being entered.
+
+        This is the font last passed to UpdateInputMethodCursorRect() for this
+        window or the font of the window itself if it hadn't been given or if
+        another window has called this function since.
+
+        @since 3.9.0
+     */
+    wxFont GetInputMethodFont() const;
 
     ///@}
 
