@@ -271,7 +271,14 @@ wxSize wxStaticText::GTKGetSizeForWidth(int width) const
 wxSize wxStaticText::GetMinSizeFromKnownDirection(int direction, int size, int /*availableOtherDir*/)
 {
     if (HasFlag(wxST_WRAP) && direction == wxHORIZONTAL)
-        return GTKGetSizeForWidth(size);
+    {
+        wxSize retval = GTKGetSizeForWidth(size);
+
+        // Be consistent with what DoGetBestSize() does, see the comment there.
+        retval.x++;
+        return retval;
+    }
+
     return wxDefaultSize;
 }
 

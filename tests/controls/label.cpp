@@ -208,6 +208,37 @@ TEST_CASE("wxStaticText::Wrap", "[wxStaticText][label][wrap]")
     }
 }
 
+TEST_CASE("wxStaticText::WrapMinSize", "[wxStaticText][label][wrap]")
+{
+    // The size used by the sizers for the controls with wxST_WRAP must be the
+    // same as the best size of a control showing the same lines without it.
+    const auto check = [](const wxString& label, const wxString& wrapped,
+                          int width)
+    {
+        INFO("Label \"" << label << "\"");
+
+        wxWindow* const parent = wxTheApp->GetTopWindow();
+
+        const auto st = make_unique<wxStaticText>(parent, wxID_ANY, label,
+                                                  wxDefaultPosition,
+                                                  wxDefaultSize,
+                                                  wxST_WRAP);
+        const auto plain = make_unique<wxStaticText>(parent, wxID_ANY, wrapped);
+
+        CHECK( st->GetMinSizeFromKnownDirection(wxHORIZONTAL, width, -1)
+                == plain->GetBestSize() );
+    };
+
+    const int word = wxTheApp->GetTopWindow()->GetTextExtent("word").x;
+
+    // Enough space for everything, so no wrapping should happen.
+    check("word word", "word word", 10*word);
+    check("&word word", "&word word", 10*word);
+
+    // Only enough space for a single word per line.
+    check("word word", "word\nword", 3*word / 2);
+}
+
 TEST_CASE("wxControl::RemoveMnemonics", "[wxControl][label][mnemonics]")
 {
     CHECK( "mnemonic"  == wxControl::RemoveMnemonics("&mnemonic") );
