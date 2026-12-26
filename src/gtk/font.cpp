@@ -578,7 +578,10 @@ bool wxFontBase::AddPrivateFont(const wxString& filename)
     }
 
     PangoFcFontMap* const fcfmap = PANGO_FC_FONT_MAP(fmap);
-    pango_fc_font_map_set_config(fcfmap, gs_fcConfig);
+    if (pango_fc_font_map_get_config(fcfmap) != gs_fcConfig)
+        pango_fc_font_map_set_config(fcfmap, gs_fcConfig);
+    else
+        pango_fc_font_map_config_changed(fcfmap);
 
     // Ensure that the face names defined by private fonts are recognized by
     // our SetFaceName() which uses wxFontEnumerator to check if the name is in
