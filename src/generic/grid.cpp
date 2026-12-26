@@ -7140,6 +7140,12 @@ void wxGrid::DrawFrozenBorder(wxDC& dc, wxGridWindow *gridWindow, const wxRect& 
         {
             CalcGridWindowUnscrolledPosition( gridOffset.x, gridOffset.y, &left, &top, gridWindow );
             CalcGridWindowUnscrolledPosition( cw + gridOffset.x, ch + gridOffset.y, &right, &bottom, gridWindow );
+
+            // Start the lines outside of the window: the pen has round caps, so
+            // the pixels at the very beginning of the line may not be drawn and
+            // scrolling the window would then move this gap into view.
+            left -= gridFrozenBorderPenWidth;
+            top -= gridFrozenBorderPenWidth;
         }
         else
         {

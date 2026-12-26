@@ -3208,6 +3208,81 @@ TEST_CASE_METHOD(GridTestCase, "Grid::OverlayShrinkAfterChange", "[grid]")
 
 #endif // wxUSE_GRAPHICS_CONTEXT
 
+#ifdef __WXMSW__ // Reading back the window contents only works reliably here.
+
+// Check that there are no gaps in the border of the frozen rows and columns,
+// neither initially nor after scrolling.
+TEST_CASE_METHOD(GridTestCase, "Grid::FrozenBorder", "[grid]")
+{
+    m_grid->AppendRows(40);
+    m_grid->AppendCols(40);
+    m_grid->SetGridFrozenBorderColour(*wxRED);
+
+    SECTION("Default width")
+    {
+    }
+
+    SECTION("Thick border")
+    {
+        m_grid->SetGridFrozenBorderPenWidth(4);
+    }
+
+    REQUIRE( m_grid->FreezeTo(1, 1) );
+
+    // Return the number of pixels in the outermost visible line of the border,
+    // where the gaps appear, which don't have the border colour.
+    const int border = m_grid->GetGridFrozenBorderPenWidth() / 2;
+    const auto countGaps = [border](wxWindow* window, bool horizontal)
+    {
+        const wxSize size = window->GetClientSize();
+        wxBitmap bitmap(size);
+        {
+            wxClientDC dc(window);
+            wxMemoryDC memDC(bitmap);
+            memDC.Blit(wxPoint(0, 0), size, &dc, wxPoint(0, 0));
+        }
+
+        const wxImage image = bitmap.ConvertToImage();
+        const int length = horizontal ? size.x : size.y;
+        int gaps = 0;
+        for ( int n = 0; n < length; ++n )
+        {
+            const int x = horizontal ? n : size.x - border;
+            const int y = horizontal ? size.y - border : n;
+            if ( image.GetRed(x, y) != 255 ||
+                    image.GetGreen(x, y) != 0 ||
+                        image.GetBlue(x, y) != 0 )
+                ++gaps;
+        }
+
+        return gaps;
+    };
+
+    m_grid->Refresh();
+    YieldForAWhile();
+
+    wxWindow* const frozenRow = m_grid->GetFrozenRowGridWindow();
+    wxWindow* const frozenCol = m_grid->GetFrozenColGridWindow();
+
+    CHECK( countGaps(frozenRow, true) == 0 );
+    CHECK( countGaps(frozenCol, false) == 0 );
+
+    // Scroll back step by step, repainting just the newly exposed part of the
+    // window each time.
+    m_grid->Scroll(5, 5);
+    m_grid->Update();
+    for ( int pos = 4; pos >= 1; --pos )
+    {
+        m_grid->Scroll(pos, pos);
+        m_grid->Update();
+    }
+
+    CHECK( countGaps(frozenRow, true) == 0 );
+    CHECK( countGaps(frozenCol, false) == 0 );
+}
+
+#endif // __WXMSW__
+
 TEST_CASE("wxGrid::Events", "[grid][event]")
 {
     const auto grid = make_unique<wxGrid>();
