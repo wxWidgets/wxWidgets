@@ -6140,14 +6140,33 @@ void wxWindowGTK::GTKSendPaintEvents(const GdkRegion* region)
         cairo_translate(cr, w, 0);
         cairo_scale(cr, -1, 1);
     }
-    double x1, y1, x2, y2;
-    cairo_clip_extents(cr, &x1, &y1, &x2, &y2);
+    m_updateRegion.Clear();
+    auto* const list = cairo_copy_clip_rectangle_list(cr);
+    if (list->status == CAIRO_STATUS_SUCCESS)
+    {
+        for (int i = 0; i < list->num_rectangles; i++)
+        {
+            const auto& r = list->rectangles[i];
+            int x1 = int(r.x);
+            int y1 = int(r.y);
+            int x2 = int(ceil(r.x + r.width));
+            int y2 = int(ceil(r.y + r.height));
+            m_updateRegion.Union(x1, y1, x2 - x1, y2 - y1);
+        }
+    }
+    else
+    {
+        double x1, y1, x2, y2;
+        cairo_clip_extents(cr, &x1, &y1, &x2, &y2);
+        if (x1 < x2 && y1 < y2)
+            m_updateRegion = wxRegion(int(x1), int(y1), int(ceil(x2 - x1)), int(ceil(y2 - y1)));
+    }
+    cairo_rectangle_list_destroy(list);
 
-    if (x1 >= x2 || y1 >= y2)
+    if (m_updateRegion.IsEmpty())
         return;
 
     m_paintContext = cr;
-    m_updateRegion = wxRegion(int(x1), int(y1), int(x2 - x1), int(y2 - y1));
 #else // !__WXGTK3__
     m_updateRegion = wxRegion(region);
 #if wxGTK_HAS_COMPOSITING_SUPPORT
