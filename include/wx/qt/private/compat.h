@@ -10,6 +10,7 @@
 #ifndef _WX_QT_PRIVATE_COMPAT_H_
 #define _WX_QT_PRIVATE_COMPAT_H_
 
+#include <QtGui/QFont>
 #include <QtGui/QFontMetrics>
 
 // Hide the difference in name of QFontMetrics::width() in various Qt versions.
@@ -31,6 +32,27 @@ inline QPoint wxQtGetEventPosition(T* event)
     return event->position().toPoint();
 #else
     return event->pos();
+#endif
+}
+
+// Return true if any property of the font was explicitly set.
+inline bool wxQtHasFontProperties(const QFont& font)
+{
+#if QT_VERSION_MAJOR >= 6
+    return font.resolveMask() != 0;
+#else
+    return font.resolve() != 0;
+#endif
+}
+
+// Mark all properties of the font as being explicitly set, so that Qt doesn't
+// take any of them from the font of the widget or painter it is used with.
+inline void wxQtResolveAllFontProperties(QFont& font)
+{
+#if QT_VERSION_MAJOR >= 6
+    font.setResolveMask(QFont::AllPropertiesResolved);
+#else
+    font.resolve(QFont::AllPropertiesResolved);
 #endif
 }
 

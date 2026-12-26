@@ -515,7 +515,15 @@ void wxWindowQt::PostCreation(bool generic)
             wxQtChangeRoleColour(widget->foregroundRole(), widget, m_foregroundColour);
     }
 
-    GetHandle()->setFont( wxWindowBase::GetFont().GetHandle() );
+    // Similarly, only apply the font if it was explicitly set, as otherwise the
+    // widget should use its default font or the one inherited from its parent.
+    if ( m_hasFont )
+        GetHandle()->setFont( m_font.GetHandle() );
+
+    // Do this even though Qt widgets inherit the font of their parent on their
+    // own, as GetFont() wouldn't know about it in the classes overriding
+    // GetDefaultAttributes().
+    InheritAttributes();
 
     if ( !IsThisEnabled() )
         DoEnable(false);
@@ -1449,9 +1457,12 @@ wxVisualAttributes wxWindowQt::GetDefaultAttributes() const
 {
     wxVisualAttributes attrs = wxWindowBase::GetDefaultAttributes();
 
-    // Use the colours of the native widget, if it already exists.
+    // Use the font and the colours of the native widget, if it already exists:
+    // this also takes into account those that it inherited from its parent.
     if ( const QWidget* const widget = GetHandle() )
     {
+        attrs.font = wxFont(widget->font());
+
         const QPalette& palette = widget->palette();
         attrs.colFg = wxColour(palette.windowText().color());
         attrs.colBg = wxColour(palette.window().color());

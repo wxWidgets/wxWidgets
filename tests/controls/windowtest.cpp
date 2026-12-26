@@ -548,6 +548,66 @@ TEST_CASE_METHOD(WindowTestCase, "Window::ToolTip", "[window]")
 }
 #endif // wxUSE_TOOLTIPS
 
+TEST_CASE_METHOD(WindowTestCase, "Window::InheritFont", "[window][font]")
+{
+#ifdef __WXQT__
+    wxWindow* const childBefore = new wxWindow(m_window, wxID_ANY);
+    const int sizeDefault = childBefore->GetFont().GetPointSize();
+#endif // __WXQT__
+
+    m_window->SetFont(wxFontInfo(30));
+
+    wxPanel* const panel = new wxPanel(m_window);
+    CHECK( panel->GetFont().GetPointSize() == 30 );
+
+    wxStaticText* const text = new wxStaticText(panel, wxID_ANY, "Text");
+    CHECK( text->GetFont().GetPointSize() == 30 );
+
+#if wxUSE_TEXTCTRL
+    // Unlike the other ones, this class overrides GetDefaultAttributes().
+    wxTextCtrl* const entry = new wxTextCtrl(panel, wxID_ANY);
+    CHECK( entry->GetFont().GetPointSize() == 30 );
+#endif // wxUSE_TEXTCTRL
+
+    // wxDC must use the same font as the window itself.
+    CHECK( wxClientDC(panel).GetTextExtent("Text").y ==
+                panel->GetTextExtent("Text").y );
+
+    // The font set explicitly must not be overridden.
+    text->SetFont(wxFontInfo(15));
+    CHECK( text->GetFont().GetPointSize() == 15 );
+    CHECK( panel->GetFont().GetPointSize() == 30 );
+
+    // Even if it is the default font.
+    wxPanel* const panelNormal = new wxPanel(m_window);
+    panelNormal->SetFont(*wxNORMAL_FONT);
+    CHECK( panelNormal->GetFont().GetPointSize() ==
+                wxNORMAL_FONT->GetPointSize() );
+    CHECK( wxClientDC(panelNormal).GetTextExtent("Text").y ==
+                panelNormal->GetTextExtent("Text").y );
+
+    // This includes the font set for wxDC.
+    wxClientDC dc(panel);
+    dc.SetFont(*wxNORMAL_FONT);
+    CHECK( dc.GetCharHeight() == wxClientDC(panelNormal).GetCharHeight() );
+
+    // In wxQt the children created before changing the font of their parent use
+    // its current font too, but GetFont() can only return it if the default
+    // font is invalid, see #27608.
+#ifdef __WXQT__
+    if ( !wxNullFont.IsOk() )
+    {
+        CHECK( childBefore->GetFont().GetPointSize() == 30 );
+
+        m_window->SetFont(wxFontInfo(20));
+        CHECK( childBefore->GetFont().GetPointSize() == 20 );
+
+        m_window->SetFont(wxNullFont);
+        CHECK( childBefore->GetFont().GetPointSize() == sizeDefault );
+    }
+#endif // __WXQT__
+}
+
 #if wxUSE_RICHTOOLTIP
 TEST_CASE_METHOD(WindowTestCase, "Window::RichToolTip", "[window][richtooltip]")
 {

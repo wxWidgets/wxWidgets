@@ -14,6 +14,7 @@
 
 #include "wx/font.h"
 #include "wx/fontutil.h"
+#include "wx/qt/private/compat.h"
 #include "wx/qt/private/utils.h"
 #include "wx/qt/private/converter.h"
 
@@ -183,6 +184,10 @@ wxFont::wxFont(const QFont& font)
     m_refData = new wxFontRefData();
 
     M_FONTDATA.m_qtFont = font;
+
+    // Ensure that GetHandle() returns exactly this font, even if it is the
+    // default one.
+    wxQtResolveAllFontProperties(M_FONTDATA.m_qtFont);
 }
 
 wxFont::wxFont(int size,
@@ -383,7 +388,17 @@ wxGDIRefData *wxFont::CloneGDIRefData(const wxGDIRefData *data) const
 
 QFont wxFont::GetHandle() const
 {
-    return M_FONTDATA.m_qtFont;
+    // This is called for invalid fonts too, use the default font for them: as
+    // none of its properties are set, it doesn't override the existing font.
+    if ( !IsOk() )
+        return QFont();
+
+    // But a valid font must always be used as is, unless nothing was set in it.
+    QFont qtFont = M_FONTDATA.m_qtFont;
+    if ( wxQtHasFontProperties(qtFont) )
+        wxQtResolveAllFontProperties(qtFont);
+
+    return qtFont;
 }
 
 wxFontFamily wxFont::DoGetFamily() const
