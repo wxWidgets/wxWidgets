@@ -16,6 +16,7 @@
 #include "wx/mediactrl.h"
 
 #ifndef  WX_PRECOMP
+    #include "wx/intl.h"
     #include "wx/log.h"             // wxLogDebug/wxLogSysError/wxLogTrace
     #include "wx/app.h"             // wxTheApp->argc, wxTheApp->argv
     #include "wx/timer.h"           // wxTimer
@@ -365,6 +366,18 @@ bool wxGStreamerMediaBackend::CreateControl(wxControl* ctrl, wxWindow* parent,
     // don't erase the background of our control window
     // so that resizing is a bit smoother
     m_ctrl->SetBackgroundStyle(wxBG_STYLE_PAINT);
+
+    // GstPlayer aborts the entire program if it can't create the playbin element
+    // (either "playbin" or "playbin3", depending on its version), so check that
+    // the plugin providing both of them is available before using it.
+    GstPlugin* const
+        playback = gst_registry_find_plugin(gst_registry_get(), "playback");
+    if ( !playback )
+    {
+        wxLogError(_("GStreamer \"playback\" plugin is not installed."));
+        return false;
+    }
+    gst_object_unref(playback);
 
     // Tell gstreamer to play in our window
     gpointer window_handle = nullptr;
