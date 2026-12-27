@@ -60,7 +60,7 @@ CustomPaint(HWND hwnd, FuncDefPaint defPaint, FuncPostProcess postProcess)
     const wxSize size{rc.right - rc.left, rc.bottom - rc.top};
 
     // Don't bother doing anything with the empty windows.
-    if ( size == wxSize() )
+    if ( size.IsEmpty() )
         return;
 
     // Ask the control to paint itself on the given bitmap.
