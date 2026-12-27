@@ -352,7 +352,9 @@ wxBEGIN_EVENT_TABLE( GridFrame, wxFrame )
     EVT_MENU( ID_BUGS_TABLE, GridFrame::OnBugsTable)
     EVT_MENU( ID_TABULAR_TABLE, GridFrame::OnTabularTable)
 
-    EVT_MENU( ID_SELECT_OVERLAY, GridFrame::OnOverlaySelection)
+    EVT_MENU_RANGE( ID_OVERLAY_ENABLE, ID_OVERLAY_MULTIPLE_BLOCKS,
+                    GridFrame::OnOverlayOptions )
+    EVT_MENU( ID_OVERLAY_RESET, GridFrame::OnOverlayReset )
     EVT_MENU( ID_DESELECT_CELL, GridFrame::DeselectCell)
     EVT_MENU( ID_DESELECT_COL, GridFrame::DeselectCol)
     EVT_MENU( ID_DESELECT_ROW, GridFrame::DeselectRow)
@@ -552,7 +554,34 @@ GridFrame::GridFrame()
     editMenu->AppendCheckItem( ID_FREEZE_OR_THAW, "Freeze up to cursor\tCtrl-F" );
 
     wxMenu *selectMenu = new wxMenu;
-    selectMenu->Append( ID_SELECT_OVERLAY, "Disable &overlay selection\tCtrl+Shift+O" );
+    wxMenu *overlayMenu = new wxMenu;
+    overlayMenu->AppendCheckItem( ID_OVERLAY_ENABLE,
+                                  "&Use overlay selection\tCtrl+Shift+O" );
+    overlayMenu->AppendSeparator();
+    overlayMenu->AppendCheckItem( ID_OVERLAY_SELECTED_CELLS,
+                                  "Show over &selected cells" );
+    overlayMenu->AppendCheckItem( ID_OVERLAY_CURRENT_CELL,
+                                  "Show over &current cell" );
+    overlayMenu->AppendSeparator();
+    overlayMenu->AppendCheckItem( ID_OVERLAY_WITHOUT_FOCUS,
+                                  "Show without &focus" );
+    overlayMenu->AppendCheckItem( ID_OVERLAY_CHANGE_COLOUR,
+                                  "Change colour &without focus" );
+    overlayMenu->AppendSeparator();
+    overlayMenu->AppendCheckItem( ID_OVERLAY_ROW_LABELS,
+                                  "Highlight &row labels" );
+    overlayMenu->AppendCheckItem( ID_OVERLAY_COL_LABELS,
+                                  "Highlight co&lumn labels" );
+    overlayMenu->AppendCheckItem( ID_OVERLAY_ROW_LABELS_ENTIRE_COLS,
+                                  "Highlight row labels for &entire columns" );
+    overlayMenu->AppendCheckItem( ID_OVERLAY_COL_LABELS_ENTIRE_ROWS,
+                                  "Highlight column labels for e&ntire rows" );
+    overlayMenu->AppendCheckItem( ID_OVERLAY_MULTIPLE_BLOCKS,
+                                  "Highlight labels for &multiple blocks" );
+    overlayMenu->AppendSeparator();
+    overlayMenu->Append( ID_OVERLAY_RESET, "Reset to &defaults" );
+
+    selectMenu->AppendSubMenu( overlayMenu, "&Overlay selection" );
     selectMenu->AppendSeparator();
     selectMenu->Append( ID_SELECT_UNSELECT, "Add new cells to the selection",
                         "When off, old selection is deselected before "
@@ -838,6 +867,7 @@ GridFrame::~GridFrame()
 
 void GridFrame::SetDefaults()
 {
+    UpdateOverlayMenu();
     GetMenuBar()->Check( ID_TOGGLEROWLABELS, true );
     GetMenuBar()->Check( ID_TOGGLECOLLABELS, true );
     GetMenuBar()->Check( ID_TOGGLEEDIT, true );
@@ -1719,12 +1749,53 @@ void GridFrame::SelectAll(wxCommandEvent& WXUNUSED(event))
       grid->SelectAll();
 }
 
-void GridFrame::OnOverlaySelection(wxCommandEvent& WXUNUSED(event))
+void GridFrame::OnOverlayOptions(wxCommandEvent& WXUNUSED(event))
 {
-    grid->DisableOverlaySelection();
-    grid->ForceRefresh();
+    const wxMenuBar* const mb = GetMenuBar();
 
-    wxLogMessage("Overlay selection disabled");
+    wxGridOverlayOptions options;
+    options
+        .Enable(mb->IsChecked(ID_OVERLAY_ENABLE))
+        .ShowSelectedCells(mb->IsChecked(ID_OVERLAY_SELECTED_CELLS))
+        .ShowCurrentCell(mb->IsChecked(ID_OVERLAY_CURRENT_CELL))
+        .ShowWithoutFocus(mb->IsChecked(ID_OVERLAY_WITHOUT_FOCUS))
+        .HighlightRowLabels(mb->IsChecked(ID_OVERLAY_ROW_LABELS))
+        .HighlightColLabels(mb->IsChecked(ID_OVERLAY_COL_LABELS))
+        .HighlightRowLabelsForEntireCols(mb->IsChecked(ID_OVERLAY_ROW_LABELS_ENTIRE_COLS))
+        .HighlightColLabelsForEntireRows(mb->IsChecked(ID_OVERLAY_COL_LABELS_ENTIRE_ROWS))
+        .HighlightLabelsForMultipleBlocks(mb->IsChecked(ID_OVERLAY_MULTIPLE_BLOCKS));
+
+    if ( mb->IsChecked(ID_OVERLAY_CHANGE_COLOUR) )
+        options.ChangeColourWithoutFocus();
+
+    grid->UseOverlaySelection(options);
+}
+
+void GridFrame::OnOverlayReset(wxCommandEvent& WXUNUSED(event))
+{
+    grid->UseOverlaySelection();
+
+    UpdateOverlayMenu();
+}
+
+void GridFrame::UpdateOverlayMenu()
+{
+    const wxGridOverlayOptions& options = grid->GetOverlayOptions();
+
+    wxMenuBar* const mb = GetMenuBar();
+    mb->Check(ID_OVERLAY_ENABLE, options.IsEnabled());
+    mb->Check(ID_OVERLAY_SELECTED_CELLS, options.ShouldShowSelectedCells());
+    mb->Check(ID_OVERLAY_CURRENT_CELL, options.ShouldShowCurrentCell());
+    mb->Check(ID_OVERLAY_WITHOUT_FOCUS, options.ShouldShowWithoutFocus());
+    mb->Check(ID_OVERLAY_CHANGE_COLOUR, options.ShouldChangeColourWithoutFocus());
+    mb->Check(ID_OVERLAY_ROW_LABELS, options.ShouldHighlightRowLabels());
+    mb->Check(ID_OVERLAY_COL_LABELS, options.ShouldHighlightColLabels());
+    mb->Check(ID_OVERLAY_ROW_LABELS_ENTIRE_COLS,
+              options.ShouldHighlightRowLabelsForEntireCols());
+    mb->Check(ID_OVERLAY_COL_LABELS_ENTIRE_ROWS,
+              options.ShouldHighlightColLabelsForEntireRows());
+    mb->Check(ID_OVERLAY_MULTIPLE_BLOCKS,
+              options.ShouldHighlightLabelsForMultipleBlocks());
 }
 
 void GridFrame::OnAddToSelectToggle(wxCommandEvent& event)

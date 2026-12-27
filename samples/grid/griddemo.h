@@ -88,7 +88,12 @@ class GridFrame : public wxFrame
 
     void FreezeOrThaw( wxCommandEvent& );
 
-    void OnOverlaySelection(wxCommandEvent& event);
+    void OnOverlayOptions(wxCommandEvent& event);
+    void OnOverlayReset(wxCommandEvent& event);
+
+    // Update the menu items to correspond to the current overlay options.
+    void UpdateOverlayMenu();
+
     void DeselectCell(wxCommandEvent& event);
     void DeselectCol(wxCommandEvent& event);
     void DeselectRow(wxCommandEvent& event);
@@ -221,7 +226,17 @@ public:
         ID_VTABLE,
         ID_BUGS_TABLE,
         ID_TABULAR_TABLE,
-        ID_SELECT_OVERLAY,
+        ID_OVERLAY_ENABLE,
+        ID_OVERLAY_SELECTED_CELLS,
+        ID_OVERLAY_CURRENT_CELL,
+        ID_OVERLAY_WITHOUT_FOCUS,
+        ID_OVERLAY_CHANGE_COLOUR,
+        ID_OVERLAY_ROW_LABELS,
+        ID_OVERLAY_COL_LABELS,
+        ID_OVERLAY_ROW_LABELS_ENTIRE_COLS,
+        ID_OVERLAY_COL_LABELS_ENTIRE_ROWS,
+        ID_OVERLAY_MULTIPLE_BLOCKS,
+        ID_OVERLAY_RESET,
         ID_SELECT_UNSELECT,
         ID_SELECT_ALL,
         ID_SELECT_ROW,

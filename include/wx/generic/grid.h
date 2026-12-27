@@ -1550,6 +1550,107 @@ struct WXDLLIMPEXP_CORE wxGridSizesInfo
 };
 
 // ----------------------------------------------------------------------------
+// wxGridOverlayOptions: configures how wxGrid shows the selection when using
+// overlay selection. All setters return the object itself to allow chaining
+// them, as with wxSizerFlags.
+// ----------------------------------------------------------------------------
+
+class WXDLLIMPEXP_CORE wxGridOverlayOptions
+{
+public:
+    // Default ctor creates the options corresponding to the default appearance.
+    wxGridOverlayOptions() = default;
+
+    // Use overlay selection at all? If not, all the other options are ignored.
+    wxGridOverlayOptions& Enable(bool enable = true)
+        { m_enabled = enable; return *this; }
+    wxGridOverlayOptions& Disable()
+        { return Enable(false); }
+
+    // Which cells should the overlay be drawn over?
+    wxGridOverlayOptions& ShowSelectedCells(bool show = true)
+        { m_showSelectedCells = show; return *this; }
+    wxGridOverlayOptions& ShowCurrentCell(bool show = true)
+        { m_showCurrentCell = show; return *this; }
+
+    // What happens to the overlay when the grid doesn't have focus?
+    wxGridOverlayOptions& ShowWithoutFocus(bool show = true)
+        { m_showWithoutFocus = show; return *this; }
+
+    // Use a different colour without focus: the default one if it is invalid.
+    wxGridOverlayOptions&
+    ChangeColourWithoutFocus(const wxColour& colour = wxColour())
+    {
+        m_changeColourWithoutFocus = true;
+        m_colourWithoutFocus = colour;
+        return *this;
+    }
+    wxGridOverlayOptions& KeepColourWithoutFocus()
+    {
+        m_changeColourWithoutFocus = false;
+        m_colourWithoutFocus = wxColour();
+        return *this;
+    }
+
+    // Which labels should be highlighted? The first two functions are the main
+    // switches, the other ones only matter for the labels enabled by them.
+    wxGridOverlayOptions& HighlightRowLabels(bool highlight = true)
+        { m_highlightRowLabels = highlight; return *this; }
+    wxGridOverlayOptions& HighlightColLabels(bool highlight = true)
+        { m_highlightColLabels = highlight; return *this; }
+
+    // Highlight all row labels when entire columns are selected?
+    wxGridOverlayOptions& HighlightRowLabelsForEntireCols(bool highlight = true)
+        { m_highlightRowLabelsForEntireCols = highlight; return *this; }
+
+    // Highlight all column labels when entire rows are selected?
+    wxGridOverlayOptions& HighlightColLabelsForEntireRows(bool highlight = true)
+        { m_highlightColLabelsForEntireRows = highlight; return *this; }
+
+    // Highlight labels if the selection consists of more than one block?
+    wxGridOverlayOptions& HighlightLabelsForMultipleBlocks(bool highlight = true)
+        { m_highlightLabelsForMultipleBlocks = highlight; return *this; }
+
+    // Accessors.
+    bool IsEnabled() const { return m_enabled; }
+
+    bool ShouldShowSelectedCells() const { return m_showSelectedCells; }
+    bool ShouldShowCurrentCell() const { return m_showCurrentCell; }
+
+    bool ShouldShowWithoutFocus() const { return m_showWithoutFocus; }
+    bool ShouldChangeColourWithoutFocus() const
+        { return m_changeColourWithoutFocus; }
+
+    // Returns invalid colour if the colour doesn't change without focus.
+    wxColour GetColourWithoutFocus() const;
+
+    bool ShouldHighlightRowLabels() const { return m_highlightRowLabels; }
+    bool ShouldHighlightColLabels() const { return m_highlightColLabels; }
+    bool ShouldHighlightRowLabelsForEntireCols() const
+        { return m_highlightRowLabelsForEntireCols; }
+    bool ShouldHighlightColLabelsForEntireRows() const
+        { return m_highlightColLabelsForEntireRows; }
+    bool ShouldHighlightLabelsForMultipleBlocks() const
+        { return m_highlightLabelsForMultipleBlocks; }
+
+private:
+    // May be invalid even if m_changeColourWithoutFocus is true, this means
+    // that the default colour is used.
+    wxColour m_colourWithoutFocus;
+
+    bool m_enabled = true;
+    bool m_showSelectedCells = true;
+    bool m_showCurrentCell = false;
+    bool m_showWithoutFocus = true;
+    bool m_changeColourWithoutFocus = false;
+    bool m_highlightRowLabels = true;
+    bool m_highlightColLabels = true;
+    bool m_highlightRowLabelsForEntireCols = true;
+    bool m_highlightColLabelsForEntireRows = true;
+    bool m_highlightLabelsForMultipleBlocks = false;
+};
+
+// ----------------------------------------------------------------------------
 // wxGrid
 // ----------------------------------------------------------------------------
 
@@ -1700,6 +1801,24 @@ public:
     void DrawFrozenBorder( wxDC& dc, wxGridWindow *gridWindow, const wxRect& renderExtent = {} );
     void DrawLabelFrozenBorder( wxDC& dc, wxWindow *window, bool isRow );
     void DrawOverlaySelection( wxDC& dc, wxGridWindow *gridWindow, const wxRect& renderExtent = {} );
+
+    // Return the rectangle to use for the given cell when drawing the overlay,
+    // clipped to the given window. It is empty if the cell is not visible.
+    wxRect GetOverlayCellRect(const wxGridCellCoords& coords,
+                              const wxGridWindow* gridWindow) const;
+
+    // Helper of the above: convert the rectangle from logical coordinates.
+    wxRect OverlayRectToDevice(const wxRect& rect,
+                               const wxGridWindow* gridWindow) const;
+
+    // Does the overlay look different depending on whether we have focus?
+    bool OverlayDependsOnFocus() const;
+
+    // Should the overlay, including the labels highlighting, be shown now?
+    bool IsOverlayShown() const;
+
+    // Unlike HasFocus(), this also returns true if the cell editor has focus.
+    bool IsFocusInside() const;
 
     void ScrollWindow( int dx, int dy, const wxRect *rect ) override;
 
@@ -2323,7 +2442,8 @@ public:
     wxGridCellEditor *GetDefaultEditor() const;
     wxGridCellEditor* GetCellEditor(int row, int col) const;
 
-    // Determine (in constant time) whether the row/col should be highlighted or not.
+    // Determine whether the row/col label should be highlighted or not according
+    // to the current overlay options.
     bool IsRowLabelHighlighted(int row) const;
     bool IsColLabelHighlighted(int col) const;
 
@@ -2355,10 +2475,24 @@ public:
     void SetReadOnly(int row, int col, bool isReadOnly = true);
 
     // Return @true if overlay selection can be used (wxUSE_GRAPHICS_CONTEXT=1)
-    // and DisableOverlaySelection() hadn't been called.
+    // and is enabled in the current overlay options.
     bool UsesOverlaySelection() const;
 
+    // Replace the current overlay options with the given ones. This enables
+    // overlay selection unless it is disabled in the options themselves.
+    void UseOverlaySelection(const wxGridOverlayOptions&
+                                options = wxGridOverlayOptions());
+
+    // Disable overlay selection without changing the other overlay options.
     void DisableOverlaySelection();
+
+    const wxGridOverlayOptions& GetOverlayOptions() const
+        { return m_overlayOptions; }
+
+    // Return the colour to use for the overlay and the highlighted labels: this
+    // is the selection background unless the overlay options specify a
+    // different one to use without focus and the grid doesn't have it.
+    wxColour GetOverlaySelectionColour() const;
 
     // ------ select blocks of cells
     //
@@ -2594,9 +2728,9 @@ protected:
     wxColour    m_selectionBackground;
     wxColour    m_selectionForeground;
 
-#if wxUSE_GRAPHICS_CONTEXT
-    bool m_usesOverlaySelection = true;
-#endif
+    // Use UsesOverlaySelection() rather than checking if these options are
+    // enabled, as overlay selection may be unavailable in this build.
+    wxGridOverlayOptions m_overlayOptions;
 
     // NB: *never* access m_row/col arrays directly because they are created
     //     on demand, *always* use accessor functions instead!

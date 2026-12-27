@@ -3010,10 +3010,299 @@ TEST_CASE("GridBlockCoords::SymDifference", "[grid]")
     }
 }
 
+TEST_CASE("GridOverlayOptions", "[grid]")
+{
+    wxGridOverlayOptions options;
+
+    SECTION("Defaults")
+    {
+        CHECK( options.IsEnabled() );
+        CHECK( options.ShouldShowSelectedCells() );
+        CHECK_FALSE( options.ShouldShowCurrentCell() );
+        CHECK( options.ShouldShowWithoutFocus() );
+        CHECK_FALSE( options.ShouldChangeColourWithoutFocus() );
+        CHECK_FALSE( options.GetColourWithoutFocus().IsOk() );
+        CHECK( options.ShouldHighlightRowLabels() );
+        CHECK( options.ShouldHighlightColLabels() );
+        CHECK( options.ShouldHighlightRowLabelsForEntireCols() );
+        CHECK( options.ShouldHighlightColLabelsForEntireRows() );
+        CHECK_FALSE( options.ShouldHighlightLabelsForMultipleBlocks() );
+    }
+
+    SECTION("Chaining")
+    {
+        // Change each option from its default value.
+        wxGridOverlayOptions& result = options
+            .Disable()
+            .ShowSelectedCells(false)
+            .ShowCurrentCell()
+            .ShowWithoutFocus(false)
+            .ChangeColourWithoutFocus(*wxRED)
+            .HighlightRowLabels(false)
+            .HighlightColLabels(false)
+            .HighlightRowLabelsForEntireCols(false)
+            .HighlightColLabelsForEntireRows(false)
+            .HighlightLabelsForMultipleBlocks();
+
+        CHECK( &result == &options );
+
+        CHECK_FALSE( options.IsEnabled() );
+        CHECK_FALSE( options.ShouldShowSelectedCells() );
+        CHECK( options.ShouldShowCurrentCell() );
+        CHECK_FALSE( options.ShouldShowWithoutFocus() );
+        CHECK( options.ShouldChangeColourWithoutFocus() );
+        CHECK( options.GetColourWithoutFocus() == *wxRED );
+        CHECK_FALSE( options.ShouldHighlightRowLabels() );
+        CHECK_FALSE( options.ShouldHighlightColLabels() );
+        CHECK_FALSE( options.ShouldHighlightRowLabelsForEntireCols() );
+        CHECK_FALSE( options.ShouldHighlightColLabelsForEntireRows() );
+        CHECK( options.ShouldHighlightLabelsForMultipleBlocks() );
+    }
+
+    SECTION("Options are independent")
+    {
+        options.HighlightRowLabels(false);
+        CHECK( options.ShouldHighlightColLabels() );
+
+        options.HighlightRowLabelsForEntireCols(false);
+        CHECK( options.ShouldHighlightColLabelsForEntireRows() );
+
+        options.ShowSelectedCells(false);
+        CHECK_FALSE( options.ShouldShowCurrentCell() );
+        CHECK( options.ShouldShowWithoutFocus() );
+
+        // Disabling the overlay doesn't lose the other options.
+        options.Disable().Enable();
+        CHECK( options.IsEnabled() );
+        CHECK_FALSE( options.ShouldHighlightRowLabels() );
+        CHECK_FALSE( options.ShouldShowSelectedCells() );
+    }
+
+    SECTION("Colour without focus")
+    {
+        const wxColour
+            colDefault = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNSHADOW);
+
+        options.ChangeColourWithoutFocus();
+        CHECK( options.ShouldChangeColourWithoutFocus() );
+        CHECK( options.GetColourWithoutFocus() == colDefault );
+
+        options.ChangeColourWithoutFocus(*wxRED);
+        CHECK( options.GetColourWithoutFocus() == *wxRED );
+
+        // Not specifying the colour resets it to the default one.
+        options.ChangeColourWithoutFocus();
+        CHECK( options.GetColourWithoutFocus() == colDefault );
+
+        options.ChangeColourWithoutFocus(*wxRED).KeepColourWithoutFocus();
+        CHECK_FALSE( options.ShouldChangeColourWithoutFocus() );
+        CHECK_FALSE( options.GetColourWithoutFocus().IsOk() );
+    }
+}
+
 #if wxUSE_GRAPHICS_CONTEXT
 
-// Repainting doesn't work reliably in the tests under Mac.
+TEST_CASE_METHOD(GridTestCase, "Grid::OverlayOptions", "[grid]")
+{
+    // Overlay selection is used by default.
+    CHECK( m_grid->UsesOverlaySelection() );
+    CHECK( m_grid->GetOverlayOptions().IsEnabled() );
+
+    SECTION("Custom options")
+    {
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .ShowCurrentCell()
+                                        .HighlightRowLabels(false));
+        CHECK( m_grid->UsesOverlaySelection() );
+        CHECK( m_grid->GetOverlayOptions().ShouldShowCurrentCell() );
+        CHECK_FALSE( m_grid->GetOverlayOptions().ShouldHighlightRowLabels() );
+
+        // Disabling the overlay must not affect the other options.
+        m_grid->DisableOverlaySelection();
+        CHECK_FALSE( m_grid->UsesOverlaySelection() );
+        CHECK_FALSE( m_grid->GetOverlayOptions().IsEnabled() );
+        CHECK( m_grid->GetOverlayOptions().ShouldShowCurrentCell() );
+
+        // But using the default options must reset all of them.
+        m_grid->UseOverlaySelection();
+        CHECK( m_grid->UsesOverlaySelection() );
+        CHECK_FALSE( m_grid->GetOverlayOptions().ShouldShowCurrentCell() );
+        CHECK( m_grid->GetOverlayOptions().ShouldHighlightRowLabels() );
+    }
+
+    SECTION("Disabled in the options")
+    {
+        m_grid->UseOverlaySelection(wxGridOverlayOptions().Disable());
+        CHECK_FALSE( m_grid->UsesOverlaySelection() );
+    }
+
+    SECTION("Before creation")
+    {
+        wxGrid grid;
+        grid.UseOverlaySelection(wxGridOverlayOptions().ShowCurrentCell());
+        grid.DisableOverlaySelection();
+
+        REQUIRE( grid.Create(m_grid->GetParent(), wxID_ANY) );
+        CHECK_FALSE( grid.UsesOverlaySelection() );
+        CHECK( grid.GetOverlayOptions().ShouldShowCurrentCell() );
+    }
+
+    SECTION("Labels for the current cell")
+    {
+        m_grid->SetGridCursor(2, 1);
+        CHECK( m_grid->IsRowLabelHighlighted(2) );
+        CHECK( m_grid->IsColLabelHighlighted(1) );
+
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .HighlightRowLabels(false));
+        CHECK_FALSE( m_grid->IsRowLabelHighlighted(2) );
+        CHECK( m_grid->IsColLabelHighlighted(1) );
+
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .HighlightColLabels(false));
+        CHECK( m_grid->IsRowLabelHighlighted(2) );
+        CHECK_FALSE( m_grid->IsColLabelHighlighted(1) );
+
+        m_grid->DisableOverlaySelection();
+        CHECK_FALSE( m_grid->IsRowLabelHighlighted(2) );
+    }
+
+    SECTION("Labels for entire rows")
+    {
+        m_grid->SelectRow(1);
+        CHECK( m_grid->IsRowLabelHighlighted(1) );
+        CHECK( m_grid->IsColLabelHighlighted(0) );
+
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .HighlightColLabelsForEntireRows(false));
+        CHECK( m_grid->IsRowLabelHighlighted(1) );
+        CHECK_FALSE( m_grid->IsColLabelHighlighted(0) );
+
+        // Only selections covering all the columns are affected.
+        m_grid->SelectBlock(1, 0, 1, 0);
+        CHECK( m_grid->IsColLabelHighlighted(0) );
+        CHECK_FALSE( m_grid->IsColLabelHighlighted(1) );
+    }
+
+    SECTION("Labels for entire columns")
+    {
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .HighlightRowLabelsForEntireCols(false));
+        m_grid->SelectCol(1);
+        CHECK( m_grid->IsColLabelHighlighted(1) );
+        CHECK_FALSE( m_grid->IsColLabelHighlighted(0) );
+        CHECK_FALSE( m_grid->IsRowLabelHighlighted(1) );
+    }
+
+    SECTION("Labels for all cells")
+    {
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .HighlightRowLabelsForEntireCols(false)
+                                        .HighlightColLabelsForEntireRows(false));
+        m_grid->SelectAll();
+        CHECK_FALSE( m_grid->IsRowLabelHighlighted(1) );
+        CHECK_FALSE( m_grid->IsColLabelHighlighted(1) );
+
+        // Entire columns can't be selected in this mode, only rows can.
+        m_grid->SetSelectionMode(wxGrid::wxGridSelectRows);
+        m_grid->SelectAll();
+        CHECK( m_grid->IsRowLabelHighlighted(1) );
+        CHECK_FALSE( m_grid->IsColLabelHighlighted(1) );
+    }
+
+    SECTION("Labels for multiple blocks")
+    {
+        m_grid->SelectBlock(1, 0, 1, 0);
+        m_grid->SelectBlock(3, 1, 4, 1, true);
+        CHECK_FALSE( m_grid->IsRowLabelHighlighted(1) );
+        CHECK_FALSE( m_grid->IsColLabelHighlighted(0) );
+
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .HighlightLabelsForMultipleBlocks());
+        CHECK( m_grid->IsRowLabelHighlighted(1) );
+        CHECK_FALSE( m_grid->IsRowLabelHighlighted(2) );
+        CHECK( m_grid->IsRowLabelHighlighted(3) );
+        CHECK( m_grid->IsColLabelHighlighted(0) );
+        CHECK( m_grid->IsColLabelHighlighted(1) );
+    }
+
+    SECTION("Without focus")
+    {
+        // The grid can't have focus while it is hidden.
+        m_grid->SetGridCursor(2, 1);
+        m_grid->Hide();
+        YieldForAWhile();
+
+        CHECK( m_grid->IsRowLabelHighlighted(2) );
+        CHECK( m_grid->GetOverlaySelectionColour()
+                == m_grid->GetSelectionBackground() );
+
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .ChangeColourWithoutFocus(*wxRED));
+        CHECK( m_grid->IsRowLabelHighlighted(2) );
+        CHECK( m_grid->GetOverlaySelectionColour() == *wxRED );
+
+        m_grid->UseOverlaySelection(wxGridOverlayOptions()
+                                        .ShowWithoutFocus(false));
+        CHECK_FALSE( m_grid->IsRowLabelHighlighted(2) );
+        CHECK_FALSE( m_grid->IsColLabelHighlighted(1) );
+    }
+
+    // Repainting doesn't work reliably in the tests under Mac.
 #ifndef __WXOSX__
+    SECTION("Refresh")
+    {
+        m_grid->SelectRow(1);
+        YieldForAWhile();
+
+        // EventCounter can't be used here because it doesn't distinguish
+        // between the events of the same type from different windows. These
+        // flags are shared with the handlers, which outlive this scope.
+        const auto cellsPainted = std::make_shared<bool>(false);
+        const auto labelsPainted = std::make_shared<bool>(false);
+
+        m_grid->GetGridWindow()->Bind(wxEVT_PAINT,
+            [cellsPainted](wxPaintEvent& event)
+            {
+                *cellsPainted = true;
+                event.Skip();
+            });
+        m_grid->GetGridRowLabelWindow()->Bind(wxEVT_PAINT,
+            [labelsPainted](wxPaintEvent& event)
+            {
+                *labelsPainted = true;
+                event.Skip();
+            });
+
+        const auto isRepainted = [&]()
+        {
+            return WaitFor("repaint", [&]() {
+                return *cellsPainted && *labelsPainted;
+            });
+        };
+
+        const auto reset = [&]()
+        {
+            // Handle any still pending events first.
+            YieldForAWhile();
+            *cellsPainted = *labelsPainted = false;
+        };
+
+        reset();
+        m_grid->DisableOverlaySelection();
+        CHECK( isRepainted() );
+
+        // Change the selection while the overlay is not used.
+        m_grid->SelectRow(3);
+
+        reset();
+        m_grid->UseOverlaySelection();
+        CHECK( isRepainted() );
+    }
+#endif // !__WXOSX__
+}
+
+#ifndef __WXOSX__ // As above, this test relies on getting the paint events.
 
 // Check that the cells and labels which are not selected any more are repainted
 // when shrinking the selection from keyboard also scrolls the grid.

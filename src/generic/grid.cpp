@@ -474,7 +474,7 @@ void wxGridRowHeaderRendererDefault::DrawHighlighted(const wxGrid& grid,
                                                      int row,
                                                      int flags) const
 {
-    const wxColour colBg = grid.GetSelectionBackground();
+    const wxColour colBg = grid.GetOverlaySelectionColour();
 
     dc.SetPen(*wxTRANSPARENT_PEN);
     dc.SetBrush(wxBrush(colBg.ChangeLightness(130)));
@@ -520,7 +520,7 @@ void wxGridColumnHeaderRendererDefault::DrawHighlighted(const wxGrid& grid,
                                                         int col,
                                                         int flags) const
 {
-    const wxColour colBg = grid.GetSelectionBackground();
+    const wxColour colBg = grid.GetOverlaySelectionColour();
 
     dc.SetPen(*wxTRANSPARENT_PEN);
     dc.SetBrush(wxBrush(colBg.ChangeLightness(130)));
@@ -2836,9 +2836,15 @@ void wxGridWindow::OnChar( wxKeyEvent& event )
 
 void wxGridWindow::OnFocus(wxFocusEvent& event)
 {
+    if ( m_owner->OverlayDependsOnFocus() )
+    {
+        // The labels and the other grid windows, if there are any frozen rows
+        // or columns, need to be repainted too in this case.
+        m_owner->Refresh();
+    }
     // and if we have any selection, it has to be repainted, because it
     // uses different colour when the grid is not focused:
-    if ( m_owner->IsSelection() )
+    else if ( m_owner->IsSelection() )
     {
         Refresh();
     }
@@ -7508,14 +7514,37 @@ void wxGrid::DrawRowLabel( wxDC& dc, int row )
 
 void wxGrid::DrawOverlaySelection(wxDC& paintDC, wxGridWindow *gridWindow, const wxRect& renderExtent)
 {
-    if ( !UsesOverlaySelection() || !IsSelection() )
+    if ( !UsesOverlaySelection() )
         return;
 
-    const auto& selectionShape = m_selection->GetSelectionShape(renderExtent);
+    // Get the shape even if we don't draw it below: this updates it if it had
+    // been invalidated, which is also needed to refresh the labels correctly.
+    const wxSelectionShape* const selectionShape =
+        IsSelection() ? &m_selection->GetSelectionShape(renderExtent) : nullptr;
 
-    wxRect updateRect = selectionShape.GetBoundingBox();
+    if ( !IsOverlayShown() )
+        return;
 
-    if ( updateRect.IsEmpty() )
+    wxRect updateRect;
+    if ( selectionShape && m_overlayOptions.ShouldShowSelectedCells() )
+        updateRect = selectionShape->GetBoundingBox();
+
+    // The current cell is never shown when rendering on external DC.
+    wxRect currentRect;
+    if ( m_overlayOptions.ShouldShowCurrentCell() &&
+            renderExtent.IsEmpty() &&
+                m_currentCellCoords != wxGridNoCellCoords &&
+                    CellToGridWindow(m_currentCellCoords) == gridWindow )
+    {
+        // Don't draw the overlay twice over the same cell.
+        if ( !m_overlayOptions.ShouldShowSelectedCells() ||
+                !IsInSelection(m_currentCellCoords) )
+        {
+            currentRect = GetOverlayCellRect(m_currentCellCoords, gridWindow);
+        }
+    }
+
+    if ( updateRect.IsEmpty() && currentRect.IsEmpty() )
     {
         return; // nothing to draw
     }
@@ -7561,12 +7590,18 @@ void wxGrid::DrawOverlaySelection(wxDC& paintDC, wxGridWindow *gridWindow, const
 
     wxDCClipper clip(dc, clipRect);
 
-    const wxColour colBg = GetSelectionBackground();
+    const wxColour colBg = GetOverlaySelectionColour();
 
     dc.SetPen(wxPen(colBg));
     dc.SetBrush(wxColour(colBg.Red(), colBg.Green(), colBg.Blue(), 64));
 
-    const int n = selectionShape.GetSize();
+    if ( !currentRect.IsEmpty() )
+        dc.DrawRectangle(currentRect);
+
+    if ( updateRect.IsEmpty() )
+        return;
+
+    const int n = selectionShape->GetSize();
 
     if ( n == 0 )
     {
@@ -7576,8 +7611,8 @@ void wxGrid::DrawOverlaySelection(wxDC& paintDC, wxGridWindow *gridWindow, const
     }
     else
     {
-        const int* counts = selectionShape.GetCounts();
-        const wxPoint* points = selectionShape.GetPoints();
+        const int* counts = selectionShape->GetCounts();
+        const wxPoint* points = selectionShape->GetPoints();
 
         if ( n == 1 )
         {
@@ -7592,6 +7627,74 @@ void wxGrid::DrawOverlaySelection(wxDC& paintDC, wxGridWindow *gridWindow, const
             wxLogTrace("gridsel", "[n:%d] dc.DrawPolyPolygon()", n);
         }
     }
+}
+
+wxRect wxGrid::GetOverlayCellRect(const wxGridCellCoords& coords,
+                                  const wxGridWindow* gridWindow) const
+{
+    if ( GetColWidth(coords.GetCol()) <= 0 || GetRowHeight(coords.GetRow()) <= 0 )
+        return wxRect();
+
+    // Compensate for the 1 subtracted in CellToRect().
+    return OverlayRectToDevice(CellToRect(coords).Inflate(1), gridWindow);
+}
+
+wxRect wxGrid::OverlayRectToDevice(const wxRect& rect,
+                                   const wxGridWindow* gridWindow) const
+{
+    const wxPoint offset = GetGridWindowOffset(gridWindow);
+
+    int cw, ch;
+    gridWindow->GetClientSize(&cw, &ch);
+
+    int left, top, right, bottom;
+
+    // Convert to scrolled coords
+    CalcGridWindowScrolledPosition( rect.GetLeft() - offset.x, rect.GetTop() - offset.y,
+                                    &left, &top, gridWindow );
+    CalcGridWindowScrolledPosition( rect.GetRight() - offset.x, rect.GetBottom() - offset.y,
+                                    &right, &bottom, gridWindow );
+
+    if ( right < 0 || bottom < 0 || left > cw || top > ch )
+        return wxRect();
+
+    wxRect result(wxPoint(wxMax(0, left), wxMax(0, top)),
+                  wxPoint(wxMin(cw, right), wxMin(ch, bottom)));
+
+    result.Offset(offset);
+
+    return result;
+}
+
+bool wxGrid::IsFocusInside() const
+{
+    // This is also true if the window with focus is the grid itself.
+    return IsDescendant(FindFocus());
+}
+
+bool wxGrid::OverlayDependsOnFocus() const
+{
+    return UsesOverlaySelection() &&
+            (!m_overlayOptions.ShouldShowWithoutFocus() ||
+                m_overlayOptions.ShouldChangeColourWithoutFocus());
+}
+
+bool wxGrid::IsOverlayShown() const
+{
+    return UsesOverlaySelection() &&
+            (m_overlayOptions.ShouldShowWithoutFocus() || IsFocusInside());
+}
+
+wxColour wxGrid::GetOverlaySelectionColour() const
+{
+    if ( UsesOverlaySelection() &&
+            m_overlayOptions.ShouldChangeColourWithoutFocus() &&
+                !IsFocusInside() )
+    {
+        return m_overlayOptions.GetColourWithoutFocus();
+    }
+
+    return GetSelectionBackground();
 }
 
 void wxGrid::InvalidateOverlaySelection()
@@ -8382,7 +8485,15 @@ void wxGrid::DoHideCellEditControl()
     // focus from the window which just received it if we are hiding the
     // editor precisely because we lost focus
     if ( editorHadFocus )
+    {
         gridWindow->SetFocus();
+    }
+    else if ( OverlayDependsOnFocus() )
+    {
+        // The editor has lost focus to some other window, but the grid itself
+        // is not going to get any focus event about it, so refresh it here.
+        Refresh();
+    }
 
     // refresh whole row to the right
     wxRect rect( CellToRect(m_currentCellCoords) );
@@ -10058,17 +10169,34 @@ bool wxGrid::IsReadOnly(int row, int col) const
 
 bool wxGrid::IsRowLabelHighlighted(int row) const
 {
-    if ( UsesOverlaySelection() )
-    {
-        if ( !IsSelection() )
-            return m_currentCellCoords.GetRow() == row;
+    if ( !IsOverlayShown() || !m_overlayOptions.ShouldHighlightRowLabels() )
+        return false;
 
-        const auto& blocks = m_selection->GetBlocks();
-        if ( blocks.size() == 1 )
-        {
-            return row >= blocks[0].GetTopRow() &&
-                   row <= blocks[0].GetBottomRow();
-        }
+    if ( !IsSelection() )
+        return m_currentCellCoords.GetRow() == row;
+
+    const auto& blocks = m_selection->GetBlocks();
+    if ( blocks.size() > 1 &&
+            !m_overlayOptions.ShouldHighlightLabelsForMultipleBlocks() )
+        return false;
+
+    // Blocks covering all rows don't count as entire columns if only entire
+    // rows can be selected.
+    const bool skipEntireCols =
+        !m_overlayOptions.ShouldHighlightRowLabelsForEntireCols() &&
+            m_selection->GetSelectionMode() != wxGridSelectRows;
+
+    for ( const auto& block : blocks )
+    {
+        if ( row < block.GetTopRow() || row > block.GetBottomRow() )
+            continue;
+
+        if ( skipEntireCols &&
+                block.GetTopRow() == 0 &&
+                    block.GetBottomRow() == m_numRows - 1 )
+            continue;
+
+        return true;
     }
 
     return false;
@@ -10076,17 +10204,33 @@ bool wxGrid::IsRowLabelHighlighted(int row) const
 
 bool wxGrid::IsColLabelHighlighted(int col) const
 {
-    if ( UsesOverlaySelection() )
-    {
-        if ( !IsSelection() )
-            return m_currentCellCoords.GetCol() == col;
+    if ( !IsOverlayShown() || !m_overlayOptions.ShouldHighlightColLabels() )
+        return false;
 
-        const auto& blocks = m_selection->GetBlocks();
-        if ( blocks.size() == 1 )
-        {
-            return col >= blocks[0].GetLeftCol() &&
-                   col <= blocks[0].GetRightCol();
-        }
+    if ( !IsSelection() )
+        return m_currentCellCoords.GetCol() == col;
+
+    const auto& blocks = m_selection->GetBlocks();
+    if ( blocks.size() > 1 &&
+            !m_overlayOptions.ShouldHighlightLabelsForMultipleBlocks() )
+        return false;
+
+    // As above, but for columns.
+    const bool skipEntireRows =
+        !m_overlayOptions.ShouldHighlightColLabelsForEntireRows() &&
+            m_selection->GetSelectionMode() != wxGridSelectColumns;
+
+    for ( const auto& block : blocks )
+    {
+        if ( col < block.GetLeftCol() || col > block.GetRightCol() )
+            continue;
+
+        if ( skipEntireRows &&
+                block.GetLeftCol() == 0 &&
+                    block.GetRightCol() == m_numCols - 1 )
+            continue;
+
+        return true;
     }
 
     return false;
@@ -11390,18 +11534,38 @@ void wxGrid::SetCellValue( int row, int col, const wxString& s )
 bool wxGrid::UsesOverlaySelection() const
 {
 #if wxUSE_GRAPHICS_CONTEXT
-    return m_usesOverlaySelection;
+    return m_overlayOptions.IsEnabled();
 #else
     // Drawing overlay selection can only be done via a graphics context.
     return false;
 #endif
 }
 
+void wxGrid::UseOverlaySelection(const wxGridOverlayOptions& options)
+{
+    m_overlayOptions = options;
+
+    // The selection shape isn't updated while overlay selection is disabled,
+    // so it could be out of date if it has just been enabled. Note that we
+    // can't use InvalidateOverlaySelection() here, as it doesn't do anything
+    // if overlay selection is disabled or if there is no selection.
+    if ( m_selection )
+        m_selection->InvalidateSelectionShape();
+
+    // Both the cells and the labels may need to be redrawn. There is nothing
+    // to refresh if the grid window hasn't been created yet.
+    if ( m_gridWin )
+        Refresh();
+}
+
 void wxGrid::DisableOverlaySelection()
 {
-#if wxUSE_GRAPHICS_CONTEXT
-    m_usesOverlaySelection = false;
-#endif
+    if ( !m_overlayOptions.IsEnabled() )
+        return;
+
+    // Keep all the other options.
+    wxGridOverlayOptions options = m_overlayOptions;
+    UseOverlaySelection(options.Disable());
 }
 
 void wxGrid::SelectRow( int row, bool addToSelected )
@@ -11911,25 +12075,9 @@ void wxGrid::BlockToDeviceRect(const wxGridCellCoords& topLeft,
 
         if ( renderExtent.IsEmpty() )
         {
-            int left, top, right, bottom;
-
-            // Convert to scrolled coords
-            CalcGridWindowScrolledPosition( rect.GetLeft() - offset.x, rect.GetTop() - offset.y,
-                                            &left, &top, gridWin );
-            CalcGridWindowScrolledPosition( rect.GetRight() - offset.x, rect.GetBottom() - offset.y,
-                                            &right, &bottom, gridWin );
-
-            if ( right < 0 || bottom < 0 || left > cw || top > ch )
-            {
+            rect = OverlayRectToDevice(rect, gridWin);
+            if ( rect.IsEmpty() )
                 continue;
-            }
-
-            rect.SetLeft( wxMax(0, left) );
-            rect.SetTop( wxMax(0, top) );
-            rect.SetRight( wxMin(cw, right) );
-            rect.SetBottom( wxMin(ch, bottom) );
-
-            rect.Offset(offset);
         }
         else
         {
@@ -12149,6 +12297,18 @@ wxAccessible* wxGrid::CreateAccessible()
 }
 
 #endif // wxUSE_ACCESSIBILITY
+
+wxColour wxGridOverlayOptions::GetColourWithoutFocus() const
+{
+    if ( !m_changeColourWithoutFocus )
+        return wxColour();
+
+    // Don't store the default colour, as system colours can change. Use the
+    // same one as wxGridCellRenderer does for non-overlay selection.
+    return m_colourWithoutFocus.IsOk()
+            ? m_colourWithoutFocus
+            : wxSystemSettings::GetColour(wxSYS_COLOUR_BTNSHADOW);
+}
 
 wxGridSizesInfo::wxGridSizesInfo(int defSize, const wxArrayInt& allSizes)
 {
