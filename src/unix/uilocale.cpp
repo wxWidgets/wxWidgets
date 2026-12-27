@@ -30,6 +30,10 @@
     #include <langinfo.h>
 #endif
 
+#ifdef __GLIBC__
+    #include <libintl.h>
+#endif
+
 #include "wx/uilocale.h"
 #include "wx/private/glibc.h"
 #include "wx/private/uilocale.h"
@@ -1166,6 +1170,52 @@ wxUILocaleImpl* wxUILocaleImpl::CreateForLocale(const wxLocaleIdent& locIdOrig)
 #endif // HAVE_LOCALE_T/!HAVE_LOCALE_T
 }
 
+namespace
+{
+
+// The value of LANGUAGE before it was changed by wxSetSystemTranslationsLanguage(),
+// i.e. the one containing the languages preferred by the user.
+struct UserLanguageEnv
+{
+    bool changed = false;
+    bool wasSet = false;
+    wxString value;
+} gs_userLanguage;
+
+} // anonymous namespace
+
+void wxSetSystemTranslationsLanguage(const wxString& lang)
+{
+    if ( lang.empty() )
+    {
+        if ( !gs_userLanguage.changed )
+            return;
+
+        if ( gs_userLanguage.wasSet )
+            wxSetEnv(wxS("LANGUAGE"), gs_userLanguage.value);
+        else
+            wxUnsetEnv(wxS("LANGUAGE"));
+
+        gs_userLanguage.changed = false;
+    }
+    else
+    {
+        if ( !gs_userLanguage.changed )
+        {
+            gs_userLanguage.wasSet = wxGetEnv(wxS("LANGUAGE"), &gs_userLanguage.value);
+            gs_userLanguage.changed = true;
+        }
+
+        wxSetEnv(wxS("LANGUAGE"), lang);
+    }
+
+#ifdef __GLIBC__
+    // This is the documented way to make gettext() forget the translations it
+    // had already returned, as it doesn't notice that LANGUAGE has changed.
+    textdomain(textdomain(nullptr));
+#endif // __GLIBC__
+}
+
 /* static */
 wxVector<wxString> wxUILocaleImpl::GetPreferredUILanguages()
 {
@@ -1209,7 +1259,9 @@ wxVector<wxString> wxUILocaleImpl::GetPreferredUILanguages()
     // codes in the order of preference.
     // http://www.gnu.org/software/gettext/manual/html_node/The-LANGUAGE-variable.html
     wxString languageFromEnv;
-    if (wxGetNonEmptyEnvVar("LANGUAGE", &languageFromEnv))
+    if (gs_userLanguage.changed
+            ? !(languageFromEnv = gs_userLanguage.value).empty()
+            : wxGetNonEmptyEnvVar("LANGUAGE", &languageFromEnv))
     {
         wxStringTokenizer tknzr(languageFromEnv, ":");
         while (tknzr.HasMoreTokens())

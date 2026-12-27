@@ -60,6 +60,12 @@
 #include <memory>
 #include <unordered_set>
 
+#if defined(__UNIX__) && !defined(__DARWIN__)
+    #include "wx/unix/private/uilocale.h"
+
+    #define wxHAS_SYSTEM_TRANSLATIONS_LANGUAGE
+#endif
+
 // ----------------------------------------------------------------------------
 // simple types
 // ----------------------------------------------------------------------------
@@ -1213,6 +1219,17 @@ namespace
 wxTranslations *gs_translations = nullptr;
 bool gs_translationsOwned = false;
 
+// Use the same language for the strings translated by the system libraries, e.g.
+// the labels of GTK stock buttons, as for our own ones.
+void UseLanguageForSystem(const wxString& lang)
+{
+#ifdef wxHAS_SYSTEM_TRANSLATIONS_LANGUAGE
+    wxSetSystemTranslationsLanguage(lang);
+#else
+    wxUnusedVar(lang);
+#endif
+}
+
 } // anonymous namespace
 
 
@@ -1229,6 +1246,8 @@ void wxTranslations::Set(wxTranslations *t)
         delete gs_translations;
     gs_translations = t;
     gs_translationsOwned = true;
+
+    UseLanguageForSystem(t ? t->m_lang : wxString());
 }
 
 /*static*/
@@ -1238,6 +1257,8 @@ void wxTranslations::SetNonOwned(wxTranslations *t)
         delete gs_translations;
     gs_translations = t;
     gs_translationsOwned = false;
+
+    UseLanguageForSystem(t ? t->m_lang : wxString());
 }
 
 
@@ -1283,6 +1304,9 @@ void wxTranslations::SetLanguage(wxLanguage lang)
 void wxTranslations::SetLanguage(const wxString& lang)
 {
     m_lang = lang;
+
+    if ( this == gs_translations )
+        UseLanguageForSystem(m_lang);
 }
 
 
