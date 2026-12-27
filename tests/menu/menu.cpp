@@ -992,6 +992,64 @@ TEST_CASE_METHOD(MenuTestCase, "Menu::AcceleratorKeyEvent", "[menu][accelentry]"
     }
 }
 
+#ifdef __WXGTK__
+
+TEST_CASE_METHOD(MenuTestCase, "Menu::StockAccel", "[menu][accelentry]")
+{
+    if ( !EnableUITests() )
+        return;
+
+    wxMenu* const menu = m_frame->GetMenuBar()->GetMenu(0);
+
+    // Items using stock label also use the stock accelerator.
+    wxMenuItem* const itemHelp = menu->Append(wxID_HELP);
+    std::unique_ptr<wxAcceleratorEntry> accel(itemHelp->GetAccel());
+    REQUIRE( accel );
+    CHECK( accel->GetFlags() == wxACCEL_NORMAL );
+    CHECK( accel->GetKeyCode() == WXK_F1 );
+
+    accel.reset(menu->Append(wxID_EXIT)->GetAccel());
+    REQUIRE( accel );
+    CHECK( accel->GetFlags() == wxACCEL_CTRL );
+    CHECK( accel->GetKeyCode() == 'Q' );
+
+    // But those with custom label only have the accelerator specified in it.
+    wxMenuItem* const itemNew = menu->Append(wxID_NEW, "Custom");
+    accel.reset(itemNew->GetAccel());
+    CHECK( !accel );
+
+    m_frame->Show();
+
+    wxWindow* const win = new wxWindow(m_frame, wxID_ANY);
+    win->SetFocus();
+
+    WaitFor("the window to become focused", [win]() {
+        return win->HasFocus();
+    });
+
+    MenuEventHandler menuHandler(m_frame);
+    wxUIActionSimulator sim;
+
+    sim.Char('Q', wxMOD_CONTROL);
+    wxYield();
+    menuHandler.CheckGot(wxID_EXIT);
+
+    sim.Char('N', wxMOD_CONTROL);
+    wxYield();
+    CHECK( !menuHandler.GotEvent() );
+
+    // And this must remain the case after changing the label.
+    itemNew->SetItemLabel("Custom\tF7");
+    itemNew->SetItemLabel("Custom");
+    wxYield();
+
+    sim.Char('N', wxMOD_CONTROL);
+    wxYield();
+    CHECK( !menuHandler.GotEvent() );
+}
+
+#endif // __WXGTK__
+
 #endif // wxUSE_ACCEL && wxUSE_UIACTIONSIMULATOR
 
 TEST_CASE( "wxMenuItemAccelEntry", "[menu][accelentry]" )

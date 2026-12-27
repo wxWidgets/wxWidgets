@@ -315,6 +315,10 @@ wxAcceleratorEntry wxGetStockAccelerator(wxWindowID id)
 #ifdef __WXOSX__
         STOCKITEM(wxID_PREFERENCES,         wxACCEL_CTRL,',')
 #endif
+#ifdef __WXGTK__
+        STOCKITEM(wxID_EXIT,                wxACCEL_CTRL,'Q')
+        STOCKITEM(wxID_HELP,                wxACCEL_NORMAL,WXK_F1)
+#endif
 
         default:
             // set the wxAcceleratorEntry to return into an invalid state:
