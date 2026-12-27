@@ -6990,6 +6990,14 @@ if test "$wxUSE_STC" = "yes"; then
    to fix this.])
    fi
 
+   if (test "$wxUSE_MSW" != "yes" && test "$wxUSE_GTK" != "yes" && test "$wxUSE_OSX_COCOA" != "yes") || \
+           test "$wxUSE_UNIVERSAL" = "yes"; then
+       AC_MSG_WARN([wxStyledTextCtrl not built, it requires wxMSW, wxGTK or WXOSX_COCOA])
+       wxUSE_STC=no
+   fi
+fi
+
+if test "$wxUSE_STC" = "yes"; then
    AC_DEFINE(wxUSE_STC)
    USE_STC=1
    SAMPLES_SUBDIRS="$SAMPLES_SUBDIRS stc"

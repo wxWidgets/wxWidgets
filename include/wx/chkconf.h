@@ -2321,6 +2321,15 @@
 #endif /* wxUSE_PRIVATE_FONTS */
 
 #if wxUSE_STC
+#   if (!defined(__WXMSW__) && !defined(__WXGTK__) && !defined(__WXOSX_COCOA__)) || defined(__WXUNIVERSAL__)
+#       ifdef wxABORT_ON_CONFIG_ERROR
+#           error "wxStyledTextCtrl requires wxMSW, wxGTK or WXOSX_COCOA"
+#       else
+#           undef wxUSE_STC
+#           define wxUSE_STC 0
+#       endif
+#   endif
+
 #   if !wxUSE_STOPWATCH
 #       ifdef wxABORT_ON_CONFIG_ERROR
 #           error "wxStyledTextCtrl requires wxUSE_STOPWATCH"

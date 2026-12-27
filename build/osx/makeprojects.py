@@ -52,13 +52,18 @@ def addNode(project, groupName, entries, fileGroups, targets):
             varname = entry[2:-1]
             addNode(project, groupName, fileGroups[varname], fileGroups, targets)
         else:
-            project.add_file("../../"+entry, parent=group, target_name=targets)
+            build_files = project.add_file("../../"+entry, parent=group, target_name=targets)
+            if entry.endswith(".mm") and "scintilla/cocoa" in entry:
+                for bf in build_files:
+                    bf.add_compiler_flags("-fobjc-arc")
 
 
-def populateProject(projectfile, fileGroups, nodes):
+def populateProject(projectfile, fileGroups, nodes, skip_groups=()):
     project = XcodeProject.load(projectfile)
     for node in nodes:
         groupName = node[0]
+        if groupName in skip_groups:
+            continue
         entries = node[1]
         targets = node[2]
         addNode(project, groupName, entries, fileGroups, targets)
@@ -93,7 +98,7 @@ def readFilesList(bklFileList, conditions):
     return fileGroups
 
 
-def makeProject(projectName, conditions):
+def makeProject(projectName, conditions, skip_groups=()):
     # make new copy from template
     template = os.path.join(osxBuildFolder, projectName + "_in.xcodeproj")
     projectFile = os.path.join(osxBuildFolder, projectName + ".xcodeproj")
@@ -103,10 +108,10 @@ def makeProject(projectName, conditions):
     # read file list from bkls
     fileGroups = readFilesList(bklfiles, conditions)
     # create xcode project
-    populateProject(projectFile + "/project.pbxproj", fileGroups, nodes)
+    populateProject(projectFile + "/project.pbxproj", fileGroups, nodes, skip_groups)
     processFile(projectFile + "/project.pbxproj")
 
 osxBuildFolder = os.path.dirname(os.path.realpath(__file__))
 
 makeProject("wxcocoa", ["PLATFORM_MACOSX=='1'", "TOOLKIT=='OSX_COCOA'", "WXUNIV=='0'", "USE_GUI=='1' and WXUNIV=='0'"])
-makeProject("wxiphone", ["PLATFORM_MACOSX=='1'", "TOOLKIT=='OSX_IPHONE'", "WXUNIV=='0'", "USE_GUI=='1' and WXUNIV=='0'"])
+makeProject("wxiphone", ["PLATFORM_MACOSX=='1'", "TOOLKIT=='OSX_IPHONE'", "WXUNIV=='0'", "USE_GUI=='1' and WXUNIV=='0'"], skip_groups=("stc", "libscintilla", "liblexilla"))

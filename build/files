@@ -2861,8 +2861,6 @@ RICHTEXT_HDR =
 STC_CMN_SRC =
     src/stc/minimap.cpp
     src/stc/stc.cpp
-    src/stc/PlatWX.cpp
-    src/stc/ScintillaWX.cpp
     src/xrc/xh_styledtextctrl.cpp
 
 STC_CMN_HDR =
@@ -2870,7 +2868,15 @@ STC_CMN_HDR =
     wx/stc/stc.h
     wx/xrc/xh_styledtextctrl.h
 
+STC_MSW_SRC =
+    src/stc/stc_msw.cpp
+STC_MSW_HDR =
+
+STC_GTK_SRC =
+    src/stc/stc_gtk.cpp
+STC_GTK_HDR =
+
 STC_OSX_COCOA_SRC =
-    src/stc/PlatWXcocoa.mm
+    src/stc/stc_osx.mm
 STC_OSX_COCOA_HDR =
 

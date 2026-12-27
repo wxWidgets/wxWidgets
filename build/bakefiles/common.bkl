@@ -544,6 +544,14 @@ $(TAB)cl /EP /nologo "$(DOLLAR)(InputPath)" > "$(SETUPHDIR)\wx\msw\rcdefs.h"
         <msvc-create-rcdefs-h/>
     </template>
 
+    <set var="3rdparty_no_unused_parameter_cxxflags">
+        <if cond="IS_MSVC=='0'">-Wno-unused-parameter</if>
+    </set>
+
+    <template id="3rdparty_no_unused_parameter">
+        <cxxflags>$(3rdparty_no_unused_parameter_cxxflags)</cxxflags>
+    </template>
+
     <!-- =============================================================== -->
     <!--                         3rd party libs:                         -->
     <!-- =============================================================== -->
