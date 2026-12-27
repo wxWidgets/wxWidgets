@@ -431,6 +431,10 @@ void wxWindowMSW::Init()
 // Destructor
 wxWindowMSW::~wxWindowMSW()
 {
+#if wxUSE_ACCESSIBILITY
+    SetAccessible(nullptr);
+#endif // wxUSE_ACCESSIBILITY
+
     SendDestroyEvent();
 
     // VS: destroy children first and _then_ detach *this from its parent.
