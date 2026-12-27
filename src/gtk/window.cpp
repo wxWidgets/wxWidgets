@@ -5122,7 +5122,11 @@ bool wxWindowGTK::Show( bool show )
 bool wxWindowGTK::IsShown() const
 {
     // return false for non-selected wxNotebook pages
-    return m_isShown && (m_widget == nullptr || gtk_widget_get_child_visible(m_widget));
+    // but not for widgets which are invisible due to zero size
+    return m_isShown && (
+        m_widget == nullptr ||
+        gtk_widget_get_child_visible(m_widget) ||
+        m_width < 1 || m_height < 1);
 }
 
 void wxWindowGTK::DoEnable( bool enable )
