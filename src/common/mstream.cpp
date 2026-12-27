@@ -97,7 +97,7 @@ wxMemoryInputStream::InitFromStream(wxInputStream& stream, wxFileOffset lenFile)
 
 bool wxMemoryInputStream::CanRead() const
 {
-    return m_i_streambuf->GetIntPosition() != m_length;
+    return m_i_streambuf->GetIntPosition() < m_length;
 }
 
 wxMemoryInputStream::~wxMemoryInputStream()
@@ -109,7 +109,7 @@ char wxMemoryInputStream::Peek()
 {
     char *buf = (char *)m_i_streambuf->GetBufferStart();
     size_t pos = m_i_streambuf->GetIntPosition();
-    if ( pos == m_length )
+    if ( pos >= m_length )
     {
         m_lasterror = wxSTREAM_READ_ERROR;
         m_lastcount = 0;
@@ -124,12 +124,20 @@ char wxMemoryInputStream::Peek()
 size_t wxMemoryInputStream::OnSysRead(void *buffer, size_t nbytes)
 {
     size_t pos = m_i_streambuf->GetIntPosition();
-    if ( pos == m_length )
+    if ( pos >= m_length )
     {
         m_lasterror = wxSTREAM_EOF;
 
         return 0;
     }
+
+    // The buffer may be longer than the data we actually have, e.g. when this
+    // stream was created from another stream which turned out to be shorter
+    // than its advertised length. Never read past the valid data or we would
+    // hand out the uninitialized tail of the buffer as if it were stream data.
+    const size_t avail = m_length - pos;
+    if ( nbytes > avail )
+        nbytes = avail;
 
     m_i_streambuf->Read(buffer, nbytes);
     m_lasterror = wxSTREAM_NO_ERROR;

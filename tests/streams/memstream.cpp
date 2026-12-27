@@ -35,6 +35,7 @@ public:
 protected:
     // Tests specific to this stream.
     void Ctor_InFromIn();
+    void Ctor_InFromShortIn();
     void Ctor_InFromOut();
 
 private:
@@ -110,6 +111,40 @@ void memStream::Ctor_InFromIn()
     delete pMemInStream1;
 }
 
+void memStream::Ctor_InFromShortIn()
+{
+    // Create a stream from another one which is shorter than the length we
+    // ask for: the buffer is allocated for the requested length but only
+    // partly filled in, and the unused tail must never be handed back to the
+    // caller as if it were stream data.
+    static const size_t lenReal = 16;
+    static const size_t lenAsked = 4*lenReal;
+
+    wxMemoryInputStream src(GetDataBuffer(), lenReal);
+    wxMemoryInputStream mis(src, lenAsked);
+
+    CHECK( mis.IsOk() );
+    CHECK( mis.GetLength() == (wxFileOffset)lenReal );
+
+    char buf[lenAsked];
+    memset(buf, 0, sizeof(buf));
+    mis.Read(buf, lenAsked);
+    CHECK( mis.LastRead() == lenReal );
+    CHECK( memcmp(buf, GetDataBuffer(), lenReal) == 0 );
+
+    // Seeking into the unused part of the buffer must not give access to it
+    // either.
+    CHECK( mis.SeekI(lenReal + 1) != wxInvalidOffset );
+    CHECK( !mis.CanRead() );
+
+    mis.Peek();
+    CHECK( mis.GetLastError() == wxSTREAM_READ_ERROR );
+
+    CHECK( mis.SeekI(lenReal + 1) != wxInvalidOffset );
+    mis.Read(buf, lenAsked);
+    CHECK( mis.LastRead() == 0 );
+}
+
 void memStream::Ctor_InFromOut()
 {
     wxMemoryOutputStream *pMemOutStream = DoCreateOutStream();
@@ -148,4 +183,5 @@ WX_STREAM_TEST_CASE(memStream, Output_TellO)
 
 // Other test specific for Memory stream test case.
 WX_STREAM_TEST_CASE(memStream, Ctor_InFromIn)
+WX_STREAM_TEST_CASE(memStream, Ctor_InFromShortIn)
 WX_STREAM_TEST_CASE(memStream, Ctor_InFromOut)
