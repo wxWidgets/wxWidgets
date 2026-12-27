@@ -599,6 +599,12 @@ public:
     /**
         Creates a wxGraphicsContext from a native DC handle. Windows only.
 
+        Note that if @a dc is the handle of a wxDC, as returned by
+        wxDC::GetHandle(), the origin set by wxDC::SetDeviceOrigin() is not taken
+        into account by the returned context, because wxDC doesn't set it in
+        the native DC. Use Create() or CreateFromUnknownDC() to create a
+        context using the device origin of an existing wxDC.
+
         @see wxGraphicsRenderer::CreateContextFromNativeHDC()
 
         @since 3.1.1
@@ -1677,6 +1683,9 @@ public:
 
     /**
         Creates a wxGraphicsContext from a native DC handle. Windows only.
+
+        See wxGraphicsContext::CreateFromNativeHDC() for the handling of the
+        device origin of wxDC.
 
         @since 3.1.1
     */
