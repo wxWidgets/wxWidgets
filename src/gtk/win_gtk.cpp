@@ -1122,7 +1122,13 @@ void wxPizza::move(GtkWidget* widget, int x, int y, int width, int height)
 void wxPizza::size_allocate_child(
     GtkWidget* child, int x, int y, int width, int height, int parent_width)
 {
-    if (width <= 0 || height <= 0)
+    // GTK does not allow zero size allocation, so in that case avoid
+    // the size-allocate and use child visibility to hide the widget
+    const gboolean isVisible = gtk_widget_get_child_visible(child);
+    const gboolean shouldBeVisible = width > 0 && height > 0;
+    if (isVisible != shouldBeVisible)
+         gtk_widget_set_child_visible(child, shouldBeVisible);
+    if (!shouldBeVisible)
         return;
 
     GtkAllocation child_alloc;
