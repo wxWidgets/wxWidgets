@@ -639,7 +639,12 @@ NSView* wxMacEditHelper::ms_viewCurrentlyEdited = nil;
 {
     wxUnusedVar(control);
     wxUnusedVar(words);
-    wxUnusedVar(index);
+
+    // Don't select any completion initially: by default, the first one is
+    // selected and so inserted into the text before the user chooses it, and
+    // then accepted when typing a character that doesn't continue it.
+    if ( index )
+        *index = -1;
 
     NSMutableArray* matches = [NSMutableArray array];
 
