@@ -2774,6 +2774,13 @@ bool wxImage::SaveFile( const wxString& WXUNUSED_UNLESS_STREAMS(filename),
 
     const_cast<wxImage*>(this)->SetOption(wxIMAGE_OPTION_FILENAME, filename);
 
+    // Check for the handler before opening the file, as this truncates it.
+    if ( !FindHandler(type) )
+    {
+        wxLogWarning( _("No image handler for type %d defined."), type );
+        return false;
+    }
+
     wxImageFileOutputStream stream(filename);
 
     if ( stream.IsOk() )
@@ -2793,6 +2800,13 @@ bool wxImage::SaveFile( const wxString& WXUNUSED_UNLESS_STREAMS(filename),
     wxCHECK_MSG( IsOk(), false, wxT("invalid image") );
 
     const_cast<wxImage*>(this)->SetOption(wxIMAGE_OPTION_FILENAME, filename);
+
+    // Check for the handler before opening the file, as this truncates it.
+    if ( !FindHandlerMime(mimetype) )
+    {
+        wxLogWarning( _("No image handler for type %s defined."), mimetype.GetData() );
+        return false;
+    }
 
     wxImageFileOutputStream stream(filename);
 
