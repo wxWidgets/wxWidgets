@@ -62,6 +62,7 @@
     #include "wx/image.h"
 #endif // wxUSE_LOG_DIALOG/!wxUSE_LOG_DIALOG
 
+#include "wx/datetime.h"
 #include "wx/time.h"
 
 #define CAN_SAVE_FILES (wxUSE_FILE && wxUSE_FILEDLG)
@@ -72,10 +73,15 @@
 
 #if wxUSE_LOG_DIALOG
 
-// this function is a wrapper around strftime(3)
-// allows to exclude the usage of wxDateTime
+// format the time in the same way as wxLog::TimeStamp() does it, but fall back
+// to strftime(3) to allow to exclude the usage of wxDateTime
 static wxString TimeStamp(const wxString& format, time_t t)
 {
+#if wxUSE_DATETIME
+    // don't call strftime() directly here as it doesn't support all the format
+    // specifiers that can be used in the log timestamps, notably "%l"
+    return wxDateTime(t).Format(format);
+#else // !wxUSE_DATETIME
     wxChar buf[4096];
     struct tm tm;
     if ( !wxStrftime(buf, WXSIZEOF(buf), format, wxLocaltime_r(&t, &tm)) )
@@ -84,6 +90,7 @@ static wxString TimeStamp(const wxString& format, time_t t)
         wxFAIL_MSG(wxT("strftime() failed"));
     }
     return wxString(buf);
+#endif // wxUSE_DATETIME/!wxUSE_DATETIME
 }
 
 

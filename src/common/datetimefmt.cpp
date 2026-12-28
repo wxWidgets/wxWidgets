@@ -307,6 +307,111 @@ ParseFormatAt(wxString::const_iterator& p,
     return dt;
 }
 
+#ifdef wxHAS_STRFTIME
+
+// Check if strftime() can be used with the given format, return false if it
+// must be handled by our own code in wxDateTime::Format() instead.
+bool CanUseStrftimeFormat(const wxString& format)
+{
+    const wxString::const_iterator end = format.end();
+    for ( wxString::const_iterator p = format.begin(); p != end; ++p )
+    {
+        if ( *p != '%' )
+            continue;
+
+        ++p;
+
+        // Microsoft CRT, also used by MinGW, considers anything it doesn't
+        // support in the format to be a programming error and calls the invalid
+        // parameter handler. When using MSVC, this terminates the program by
+        // default, so only use strftime() if we are sure that it can handle it.
+#if defined(_MSC_VER) || defined(__MINGW32__)
+        // skip the optional flag and modifier supported by it
+        if ( p != end && *p == '#' )
+            ++p;
+#if defined(_MSC_VER) || defined(_UCRT)
+        if ( p != end && (*p == 'E' || *p == 'O') )
+            ++p;
+#endif // UCRT
+
+        if ( p == end )
+            return false;
+
+        switch ( (*p).GetValue() )
+        {
+            case 'a': case 'A':
+            case 'b': case 'B':
+            case 'c':
+            case 'd':
+            case 'H':
+            case 'I':
+            case 'j':
+            case 'm': case 'M':
+            case 'p':
+            case 'S':
+            case 'U':
+            case 'w': case 'W':
+            case 'x': case 'X':
+            case 'y': case 'Y':
+            case 'Z':
+            case '%':
+                break;
+
+            // These ones are not supported by the old msvcrt.dll, which can
+            // still be used by MinGW.
+#if defined(_MSC_VER) || defined(_UCRT)
+            case 'C':
+            case 'D':
+            case 'e':
+            case 'h':
+            case 'n':
+            case 'r': case 'R':
+            case 't': case 'T':
+            case 'u':
+                break;
+#endif // UCRT
+
+            // These C99/POSIX specifiers are not supported when using MinGW,
+            // see https://sourceforge.net/p/mingw-w64/bugs/793/
+#ifndef __MINGW32__
+            case 'F':
+            case 'g': case 'G':
+            case 'V':
+            case 'z':
+                break;
+#endif // !__MINGW32__
+
+            default:
+                return false;
+        }
+#else // !Microsoft CRT
+        // This is our own extension.
+        if ( p != end && *p == 'l' )
+            return false;
+
+        // The other CRTs don't mind a format without any specifier at the end,
+        // possibly after the flags and width, but do let the programmer know
+        // about it, as our own code does. Notice that "%+" is a valid format
+        // under macOS and BSD systems.
+        while ( p != end &&
+                    (*p == '-' || *p == ' ' || (*p >= '0' && *p <= '9')) )
+        {
+            ++p;
+        }
+
+        if ( p == end )
+        {
+            wxFAIL_MSG(wxT("missing format at the end of string"));
+            break;
+        }
+#endif // Microsoft CRT/!Microsoft CRT
+    }
+
+    return true;
+}
+
+#endif // wxHAS_STRFTIME
+
 } // anonymous namespace
 
 // ----------------------------------------------------------------------------
@@ -334,40 +439,9 @@ wxString wxDateTime::Format(const wxString& formatp, const TimeZone& tz) const
 #ifdef wxHAS_STRFTIME
     time_t time = GetTicks();
 
-    bool canUseStrftime = time != (time_t)-1;
-    bool isPercent = false;
-
-    // We also can't use strftime() if we use non standard specifier: either
-    // our own extension "%l" or one of C99/POSIX specifiers not supported when
-    // using MinGW, see https://sourceforge.net/p/mingw-w64/bugs/793/
-    for ( wxString::const_iterator p = format.begin();
-          canUseStrftime && p != format.end();
-          ++p )
-    {
-        if (!isPercent)
-        {
-            isPercent = *p == '%';
-            continue;
-        }
-        isPercent = false;
-
-        // set the default format
-        switch ( (*p).GetValue() )
-        {
-            case 'l':
-#ifdef __MINGW32__
-            case 'F':
-            case 'g':
-            case 'G':
-            case 'V':
-            case 'z':
-#endif // __MINGW32__
-                canUseStrftime = false;
-                break;
-        }
-    }
-
-    if ( canUseStrftime )
+    // We also can't use strftime() if the format uses anything not supported by
+    // it, including our own extension "%l".
+    if ( time != (time_t)-1 && CanUseStrftimeFormat(format) )
     {
         // Try using strftime()
         struct tm tmstruct;
@@ -406,11 +480,15 @@ wxString wxDateTime::Format(const wxString& formatp, const TimeZone& tz) const
             continue;
         }
 
+        const wxString::const_iterator start = p;
+
         // advance to the format specifier following the '%': a trailing '%'
         // is not a valid format, so output it verbatim and stop here instead
         // of letting the loop's own ++p move the iterator past the end
         if ( ++p == format.end() )
         {
+            wxFAIL_MSG(wxT("missing format at the end of string"));
+
             res += wxT('%');
             break;
         }
@@ -715,24 +793,72 @@ wxString wxDateTime::Format(const wxString& formatp, const TimeZone& tz) const
                     break;
 
                 default:
-                    // is it the format width?
-                    for ( fmt.clear();
-                          *p == wxT('-') || *p == wxT('+') ||
-                            *p == wxT(' ') || wxIsdigit(*p);
-                          ++p )
+                    // is it the format width, possibly preceded by the flags?
+                    // notice that we can't allow any flags after the width, nor
+                    // any non-ASCII digits, as this would be an invalid
+                    // printf() format
                     {
-                        fmt += *p;
-                    }
+                        const wxString::const_iterator startWidth = p;
 
-                    if ( !fmt.empty() )
-                    {
-                        // we've only got the flags and width so far in fmt
-                        fmt.Prepend(wxT('%'));
-                        fmt.Append(wxT('d'));
+                        fmt = wxT('%');
+                        for ( ; p != format.end() &&
+                                    (*p == wxT('-') || *p == wxT('+') ||
+                                        *p == wxT(' ') || *p == wxT('0'));
+                              ++p )
+                        {
+                            // there is no need to repeat the same flag
+                            if ( fmt.find(*p) == wxString::npos )
+                                fmt += *p;
+                        }
 
-                        restart = true;
+                        // this is the biggest width supported by our own
+                        // printf() implementation
+                        const int WIDTH_MAX = 511;
 
-                        break;
+                        int width = 0;
+                        for ( ; p != format.end() &&
+                                    *p >= wxT('0') && *p <= wxT('9');
+                              ++p )
+                        {
+                            // avoid overflow if there are too many digits
+                            if ( width <= WIDTH_MAX )
+                                width = 10*width + (*p - wxT('0'));
+                        }
+
+                        // as with the trailing '%' above, output the width
+                        // without any format specifier following it verbatim
+                        if ( p == format.end() )
+                        {
+                            wxFAIL_MSG(wxT("missing format at the end of string"));
+
+                            return res + wxString(start, p);
+                        }
+
+                        if ( p != startWidth )
+                        {
+                            // there can't be any more digits here, so this can
+                            // only be a flag
+                            if ( *p == wxT('-') || *p == wxT('+') ||
+                                    *p == wxT(' ') )
+                            {
+                                wxFAIL_MSG(wxT("format flags must precede the width"));
+                            }
+
+                            if ( width > WIDTH_MAX )
+                            {
+                                wxFAIL_MSG(wxT("format width is too big"));
+                            }
+                            else if ( width > 0 )
+                            {
+                                fmt << width;
+                            }
+
+                            fmt += wxT('d');
+
+                            restart = true;
+
+                            break;
+                        }
                     }
 
                     // no, it wasn't the width
