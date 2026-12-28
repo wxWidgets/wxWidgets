@@ -267,7 +267,7 @@ TEST_CASE("wxGC::GetTextExtent", "[dc][text-extent]")
     CHECK(height > 0.0);
 }
 
-#if wxUSE_GRAPHICS_DIRECT2D
+#if defined(__WXMSW__) && wxUSE_GRAPHICS_DIRECT2D
 
 TEST_CASE("wxGC::GetTextExtentNoFont", "[dc][text-extent][direct2d]")
 {
@@ -289,7 +289,7 @@ TEST_CASE("wxGC::GetTextExtentNoFont", "[dc][text-extent][direct2d]")
     WX_ASSERT_FAILS_WITH_ASSERT( context->GetPartialTextExtents("x", widths) );
 }
 
-#endif // wxUSE_GRAPHICS_DIRECT2D
+#endif // __WXMSW__ && wxUSE_GRAPHICS_DIRECT2D
 
 #endif // TEST_GC
 
