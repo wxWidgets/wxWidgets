@@ -1186,6 +1186,11 @@ TEST_CASE("GraphicsBitmapTestCase::DrawScaled", "[graphbitmap][draw]")
 #if wxUSE_GRAPHICS_DIRECT2D
     SECTION("Direct2D GC")
     {
+        // Wine doesn't preserve the original contents of the image drawn on,
+        // so its background would be black instead of white.
+        if ( wxIsRunningUnderWine() )
+            return;
+
         gr = wxGraphicsRenderer::GetDirect2DRenderer();
     }
 #endif // wxUSE_GRAPHICS_DIRECT2D
