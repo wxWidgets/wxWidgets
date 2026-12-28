@@ -21,6 +21,8 @@
 
 #include "testimage.h"
 
+#include <memory>
+
 #ifdef __WXMSW__
 // Support for iteration over 32 bpp 0RGB bitmaps
 typedef wxPixelFormat<unsigned char, 32, 2, 1, 0> wxNative32PixelFormat;
@@ -1167,6 +1169,92 @@ TEST_CASE("GraphicsBitmapTestCase::CreateFromImage", "[graphbitmap][create][from
 #endif // wxUSE_GRAPHICS_CAIRO
     }
 }
+
+#ifdef __WXMSW__
+
+TEST_CASE("GraphicsBitmapTestCase::DrawScaled", "[graphbitmap][draw]")
+{
+    wxGraphicsRenderer* gr = nullptr;
+
+#if wxUSE_GRAPHICS_GDIPLUS
+    SECTION("GDI+ GC")
+    {
+        gr = wxGraphicsRenderer::GetGDIPlusRenderer();
+    }
+#endif // wxUSE_GRAPHICS_GDIPLUS
+
+#if wxUSE_GRAPHICS_DIRECT2D
+    SECTION("Direct2D GC")
+    {
+        // Wine doesn't preserve the original contents of the image drawn on,
+        // so its background would be black instead of white.
+        if ( wxIsRunningUnderWine() )
+            return;
+
+        gr = wxGraphicsRenderer::GetDirect2DRenderer();
+    }
+#endif // wxUSE_GRAPHICS_DIRECT2D
+
+    if ( !gr )
+        return;
+
+    // Draw a black square bitmap in a scaled context and check that it covers
+    // the expected square, up to the edges which may be antialiased.
+    const auto checkDraw = [gr](double scale, double pos, double size)
+    {
+        INFO("Drawing at " << pos << " with size " << size
+                << " in a context scaled by " << scale);
+
+        const int bmpSize = 10;
+        wxImage black(bmpSize, bmpSize);
+        const wxGraphicsBitmap bmp = gr->CreateBitmapFromImage(black);
+
+        wxImage img(120, 120);
+        img.Clear(0xff);
+        {
+            std::unique_ptr<wxGraphicsContext> gc(gr->CreateContextFromImage(img));
+            REQUIRE( gc );
+            gc->Scale(scale, scale);
+            gc->DrawBitmap(bmp, pos, pos, size, size);
+        }
+
+        // Compute the area covered by the bitmap and the position of its centre.
+        double area = 0.0,
+               sumX = 0.0,
+               sumY = 0.0;
+        for ( int y = 0; y < img.GetHeight(); y++ )
+            for ( int x = 0; x < img.GetWidth(); x++ )
+            {
+                const double ink = (255 - img.GetRed(x, y)) / 255.0;
+                area += ink;
+                sumX += ink*(x + 0.5);
+                sumY += ink*(y + 0.5);
+            }
+
+        // GDI+ makes the edges of scaled bitmaps partially transparent, so allow
+        // for an error of half of the size of a (scaled) bitmap pixel.
+        const double sizePixels = size*scale;
+        const double margin = sizePixels/bmpSize/2;
+        REQUIRE( area > 0.0 );
+        CHECK( sqrt(area) == Approx(sizePixels).margin(margin) );
+
+        const double centre = pos*scale + sizePixels/2;
+        CHECK( sumX/area == Approx(centre).margin(margin) );
+        CHECK( sumY/area == Approx(centre).margin(margin) );
+    };
+
+    // Fractional position and size.
+    checkDraw(1.0, 10.75, 20.75);
+
+    // The same in a scaled context, where any error would be multiplied too.
+    checkDraw(50.0, 0.5, 1.5);
+
+    // Size smaller than one unit used to result in nothing being drawn at all.
+    checkDraw(50.0, 0.5, 0.9);
+}
+
+#endif // __WXMSW__
+
 #endif // wxUSE_GRAPHICS_CONTEXT
 
 #endif // wxHAS_RAW_BITMAP
