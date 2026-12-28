@@ -3832,11 +3832,17 @@ public:
 
     void GetTextExtent(const wxString& str, wxDouble* width, wxDouble* height, wxDouble* descent, wxDouble* externalLeading) const override
     {
+        wxCHECK_RET(!m_font.IsNull(),
+            wxS("wxD2DMeasuringContext::GetTextExtent - no valid font set"));
+
         GetTextExtent(wxGetD2DFontData(m_font), str, width, height, descent, externalLeading);
     }
 
     void GetPartialTextExtents(const wxString& text, wxArrayDouble& widths) const override
     {
+        wxCHECK_RET(!m_font.IsNull(),
+            wxS("wxD2DMeasuringContext::GetPartialTextExtents - no valid font set"));
+
         GetPartialTextExtents(wxGetD2DFontData(m_font), text, widths);
     }
 

@@ -36,6 +36,8 @@
 
 #include "asserthelper.h"
 
+#include <memory>
+
 // ----------------------------------------------------------------------------
 // helper for XXXTextExtent() methods
 // ----------------------------------------------------------------------------
@@ -264,6 +266,30 @@ TEST_CASE("wxGC::GetTextExtent", "[dc][text-extent]")
     CHECK(width > 0.0);
     CHECK(height > 0.0);
 }
+
+#if defined(__WXMSW__) && wxUSE_GRAPHICS_DIRECT2D
+
+TEST_CASE("wxGC::GetTextExtentNoFont", "[dc][text-extent][direct2d]")
+{
+    wxGraphicsRenderer* renderer = wxGraphicsRenderer::GetDirect2DRenderer();
+    if ( !renderer )
+        return; // Direct2D is not available.
+
+    std::unique_ptr<wxGraphicsContext> context(renderer->CreateMeasuringContext());
+    REQUIRE(context);
+
+    // This is what CreateFont() returns for the fonts not supported by
+    // DirectWrite: using it must not crash.
+    context->SetFont(wxNullGraphicsFont);
+
+    double width = 0.0;
+    WX_ASSERT_FAILS_WITH_ASSERT( context->GetTextExtent("x", &width, nullptr) );
+
+    wxArrayDouble widths;
+    WX_ASSERT_FAILS_WITH_ASSERT( context->GetPartialTextExtents("x", widths) );
+}
+
+#endif // __WXMSW__ && wxUSE_GRAPHICS_DIRECT2D
 
 #endif // TEST_GC
 
