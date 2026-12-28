@@ -25,7 +25,9 @@
     #include "wx/app.h"
     #include "wx/log.h"
 
-    #include "wx/bmpbuttn.h"
+    #if wxUSE_BMPBUTTON
+        #include "wx/bmpbuttn.h"
+    #endif
     #include "wx/button.h"
     #include "wx/checkbox.h"
     #include "wx/radiobox.h"
@@ -262,7 +264,11 @@ void ButtonWidgetsPage::CreateContent()
 
     m_chkUseBitmapClass = CreateCheckBoxAndAddToSizer(sizerLeft,
         "Use wxBitmapButton", wxID_ANY, sizerLeftBox);
+#if wxUSE_BMPBUTTON
     m_chkUseBitmapClass->SetValue(true);
+#else
+    m_chkUseBitmapClass->SetValue(false);
+#endif // wxUSE_BMPBUTTON
 
     sizerLeft->AddSpacer(FromDIP(5));
 
@@ -403,7 +409,11 @@ void ButtonWidgetsPage::Reset()
 #if wxUSE_MARKUP
     m_chkUseMarkup->SetValue(false);
 #endif // wxUSE_MARKUP
+#if wxUSE_BMPBUTTON
     m_chkUseBitmapClass->SetValue(true);
+#else
+    m_chkUseBitmapClass->SetValue(false);
+#endif // wxUSE_BMPBUTTON
 
     m_chkUsePressed->SetValue(true);
     m_chkUseFocused->SetValue(true);
@@ -501,6 +511,7 @@ void ButtonWidgetsPage::CreateButton()
         showsBitmap = true;
 
         wxButton *bbtn;
+#if wxUSE_BMPBUTTON
         if ( m_chkUseBitmapClass->GetValue() )
         {
           bbtn = new wxBitmapButton(this, ButtonPage_Button,
@@ -508,6 +519,7 @@ void ButtonWidgetsPage::CreateButton()
                                     wxDefaultPosition, wxDefaultSize, flags);
         }
         else
+#endif // wxUSE_BMPBUTTON
         {
           bbtn = new wxButton(this, ButtonPage_Button, wxEmptyString,
                               wxDefaultPosition, wxDefaultSize, flags);
@@ -587,7 +599,11 @@ void ButtonWidgetsPage::CreateButton()
 #if wxUSE_COMMANDLINKBUTTON
     m_chkCommandLink->Enable(!m_chkBitmapOnly->IsChecked());
 #endif
+#if wxUSE_BMPBUTTON
     m_chkUseBitmapClass->Enable(showsBitmap);
+#else
+    m_chkUseBitmapClass->Disable();
+#endif // wxUSE_BMPBUTTON
 
     m_chkUsePressed->Enable(showsBitmap);
     m_chkUseFocused->Enable(showsBitmap);

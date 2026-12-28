@@ -19,6 +19,7 @@
 // for compilers that support precompilation, includes "wx/wx.h".
 #include "wx/wxprec.h"
 
+#if wxUSE_STATBMP
 
 // for all others, include the necessary headers
 #ifndef WX_PRECOMP
@@ -186,3 +187,4 @@ void StatBmpWidgetsPage::RecreateWidget()
     m_statbmp->Refresh();
 }
 
+#endif // wxUSE_STATBMP
