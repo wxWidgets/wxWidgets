@@ -383,6 +383,13 @@ NSString* wxNSStringWithWxString(const wxString &wxstring)
 
 bool wxMacInitCocoa()
 {
+    // NSApplicationLoad() creates the shared application object if it doesn't
+    // exist yet, so create it as wxNSApplication first in GUI applications:
+    // wxApp::DoInitGui() is too late for this. This class is defined in the
+    // core library, so it has to be looked up dynamically here.
+    if ( Class appClass = NSClassFromString(@"wxNSApplication") )
+        [appClass sharedApplication];
+
     bool cocoaLoaded = NSApplicationLoad();
     wxASSERT_MSG(cocoaLoaded,wxT("Couldn't load Cocoa Environment as console app")) ;
     return cocoaLoaded;
