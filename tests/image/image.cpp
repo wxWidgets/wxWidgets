@@ -29,6 +29,7 @@
 #include "wx/log.h"
 #include "wx/mstream.h"
 #include "wx/zstream.h"
+#include "wx/ffile.h"
 #include "wx/wfstream.h"
 #include "wx/clipbrd.h"
 #include "wx/dataobj.h"
@@ -42,6 +43,7 @@
     #include "wx/msw/dib.h"
 #endif
 
+#include "testfile.h"
 #include "testimage.h"
 
 #include <memory>
@@ -3207,6 +3209,31 @@ TEST_CASE("wxImage::SizeLimits", "[image]")
     CHECK( image.GetWidth() == 100000 );
     CHECK( image.GetHeight() == 1 );
 #endif // SIZEOF_VOID_P == 8
+}
+
+TEST_CASE_METHOD(ImageHandlersInit, "wxImage::SaveFileNoHandler", "[image][error]")
+{
+    // Failing to save because there is no handler for the requested type must
+    // not destroy the contents of an existing file.
+    TestFile file;
+
+    const wxImage image(2, 2);
+
+    SECTION("Type")
+    {
+        // There is no handler for this type in wxWidgets.
+        REQUIRE( !wxImage::FindHandler(wxBITMAP_TYPE_XBM) );
+        CHECK( !image.SaveFile(file.GetName(), wxBITMAP_TYPE_XBM) );
+    }
+
+    SECTION("MIME type")
+    {
+        CHECK( !image.SaveFile(file.GetName(), "image/x-no-such-type") );
+    }
+
+    wxString contents;
+    REQUIRE( wxFFile(file.GetName()).ReadAll(&contents) );
+    CHECK( contents == "Before" );
 }
 
 // This can be used to test loading an arbitrary image file by setting the
