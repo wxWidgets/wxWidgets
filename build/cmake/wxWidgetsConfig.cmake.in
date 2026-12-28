@@ -125,6 +125,19 @@ macro(wx_map_release libname)
     endif()
 endmacro()
 
+function(wx_fix_setup_dir libname)
+    # use Release directory with setup.h for all configurations if the Debug one is
+    # not installed, so CMake doesn't complain about non-existent path (it already
+    # uses the Debug one for all of them if only it is installed)
+    get_target_property(dirs wx::${libname} INTERFACE_INCLUDE_DIRECTORIES)
+    if(dirs MATCHES "([^;]*)\\$<\\$<CONFIG:Debug>:d>")
+        if(NOT EXISTS "${CMAKE_MATCH_1}d/wx/setup.h")
+            string(REPLACE "\$<\$<CONFIG:Debug>:d>" "" dirs "${dirs}")
+            set_target_properties(wx::${libname} PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${dirs}")
+        endif()
+    endif()
+endfunction()
+
 # for compatibility with FindwxWidgets
 set(wxWidgets_LIBRARIES)
 
@@ -140,6 +153,7 @@ set(@PROJECT_NAME@_COMPONENTS)
 foreach(libname @wxLIB_TARGETS@)
     if(TARGET wx::${libname})
         wx_map_release(${libname})
+        wx_fix_setup_dir(${libname})
 
         # remove wx prefix from component name
         string(SUBSTRING ${libname} 2 -1 name)

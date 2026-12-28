@@ -40,13 +40,6 @@ wx_get_install_platform_dir(library)
 
 # setup header and wx-config
 if(WIN32_MSVC_NAMING)
-    # create both Debug and Release directories, so CMake doesn't complain about
-    # non-existent path when only Release or Debug build has been installed
-    set(lib_unicode "u")
-    install(DIRECTORY
-        DESTINATION "${library_dir}/${wxBUILD_TOOLKIT}${lib_unicode}")
-    install(DIRECTORY
-        DESTINATION "${library_dir}/${wxBUILD_TOOLKIT}${lib_unicode}d")
     install(
         DIRECTORY "${wxSETUP_HEADER_PATH}"
         DESTINATION "${library_dir}")
