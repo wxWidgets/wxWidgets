@@ -501,7 +501,7 @@ bool wxFont::GTKSetPangoAttrs(PangoLayout* layout) const
 
 #include "wx/fontenum.h"
 #include "wx/module.h"
-#include "wx/gtk/private.h"
+#include "wx/gtk/private/error.h"
 #include "wx/gtk/private/object.h"
 
 #include <fontconfig/fontconfig.h>
@@ -550,6 +550,22 @@ bool wxFontBase::AddPrivateFont(const wxString& filename)
         return false;
     }
 
+    wxGtkObject<PangoContext> context(wxGetPangoContext());
+    PangoFontMap* const fmap = pango_context_get_font_map(context);
+#if PANGO_VERSION_CHECK(1,56,0)
+    if (fmap && wx_pango_version_check(1,56,0) == nullptr)
+    {
+        wxGtkError error;
+        if (pango_font_map_add_font_file(fmap, filename.utf8_str(), error.Out()))
+        {
+            wxFontEnumerator::InvalidateCache();
+            return true;
+        }
+        wxLogError("%s", error.GetMessage());
+        return false;
+    }
+#endif
+
     if ( !gs_fcConfig )
     {
         gs_fcConfig = FcInitLoadConfigAndFonts();
@@ -569,8 +585,6 @@ bool wxFontBase::AddPrivateFont(const wxString& filename)
         return false;
     }
 
-    wxGtkObject<PangoContext> context(wxGetPangoContext());
-    PangoFontMap* const fmap = pango_context_get_font_map(context);
     if ( !fmap || !PANGO_IS_FC_FONT_MAP(fmap) )
     {
         wxLogError(_("Failed to register font configuration using private fonts."));
