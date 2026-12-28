@@ -36,6 +36,8 @@
 
 #include "asserthelper.h"
 
+#include <memory>
+
 // ----------------------------------------------------------------------------
 // helper for XXXTextExtent() methods
 // ----------------------------------------------------------------------------
@@ -264,6 +266,52 @@ TEST_CASE("wxGC::GetTextExtent", "[dc][text-extent]")
     CHECK(width > 0.0);
     CHECK(height > 0.0);
 }
+
+#ifdef __WXMSW__
+
+TEST_CASE("wxGC::CreateFontFractionalSize", "[gc][font][text-extent]")
+{
+    wxGraphicsRenderer* renderer = nullptr;
+
+#if wxUSE_GRAPHICS_GDIPLUS
+    SECTION("GDI+")
+    {
+        renderer = wxGraphicsRenderer::GetGDIPlusRenderer();
+    }
+#endif // wxUSE_GRAPHICS_GDIPLUS
+
+#if wxUSE_GRAPHICS_DIRECT2D
+    SECTION("Direct2D")
+    {
+        renderer = wxGraphicsRenderer::GetDirect2DRenderer();
+    }
+#endif // wxUSE_GRAPHICS_DIRECT2D
+
+    if ( !renderer )
+        return;
+
+    std::unique_ptr<wxGraphicsContext> gc(renderer->CreateMeasuringContext());
+    REQUIRE( gc );
+
+    const auto getWidth = [&gc](double sizeInPixels)
+    {
+        gc->SetFont(gc->CreateFont(sizeInPixels, "Arial"));
+
+        double width = 0.0;
+        gc->GetTextExtent("Hello", &width, nullptr);
+        return width;
+    };
+
+    // The fractional part of the size must not be ignored.
+    const double width12 = getWidth(12.0);
+    CHECK( getWidth(12.5) == Approx(width12*12.5/12).epsilon(0.01) );
+    CHECK( getWidth(12.9) == Approx(width12*12.9/12).epsilon(0.01) );
+
+    // And using sizes less than 1 pixel used to crash with Direct2D.
+    CHECK( getWidth(0.5) > 0.0 );
+}
+
+#endif // __WXMSW__
 
 #endif // TEST_GC
 
