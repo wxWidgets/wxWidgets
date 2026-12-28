@@ -1,10 +1,10 @@
-# Copyright (C) Besnik Bleta <besnik@programeshqip.org>, 2004, 2006, 2019, 2022, 2024.
+# Copyright (C) Besnik Bleta <besnik@programeshqip.org>, 2004, 2006, 2019, 2022, 2024, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: wxWidgets 3.9\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-16 17:44+0200\n"
-"PO-Revision-Date: 2024-01-17 09:33+0200\n"
+"PO-Revision-Date: 2026-12-28 20:42+0200\n"
 "Last-Translator: Besnik Bleta <besnik@programeshqip.org>\n"
 "Language-Team: <wx-translators@wxwidgets.org>\n"
 "Language: sq\n"
@@ -77,9 +77,9 @@ msgid "Cannot initialize OLE"
 msgstr "S’gatitet dot OLE"
 
 #: ../include/wx/msw/private/fswatcher.h:85
-#, fuzzy, c-format
+#, c-format
 msgid "Unable to finish cancelling the watch for '%s'"
-msgstr "S’arrihet të ujdiset mbikëqyrës për '%s'"
+msgstr "S’arrihet të përfundohet anulimi i mbikëqyrjes për '%s'"
 
 #: ../include/wx/msw/private/fswatcher.h:149
 #, c-format
@@ -691,7 +691,7 @@ msgstr "Tasti shift"
 #: ../src/common/accelcmn.cpp:197
 msgctxt "keyboard key"
 msgid "num "
-msgstr "Tasti num "
+msgstr "Tasti num"
 
 #: ../src/common/accelcmn.cpp:261 ../src/common/accelcmn.cpp:407
 msgctxt "keyboard key"
@@ -714,9 +714,8 @@ msgid "SPECIAL"
 msgstr "Tasti SPECIAL"
 
 #: ../src/common/accelcmn.cpp:398
-#, fuzzy
 msgid "Ctrl"
-msgstr "Tasti ctrl"
+msgstr "Ctrl"
 
 #: ../src/common/appbase.cpp:804
 msgid "show this help message"
@@ -1238,9 +1237,9 @@ msgid "failed to flush the file '%s'"
 msgstr "s’u arrit të zbrazej kartela '%s'"
 
 #: ../src/common/ffile.cpp:205
-#, fuzzy, c-format
+#, c-format
 msgid "failed to sync data of the file '%s'"
-msgstr "s’u arrit të zbrazej kartela '%s'"
+msgstr "s’u arrit të njëkohësohen të dhënat e kartelës '%s'"
 
 #: ../src/common/ffile.cpp:246
 #, c-format
@@ -1320,26 +1319,25 @@ msgid ""
 " and additionally, the existing configuration file was renamed to \"%s\" and "
 "couldn't be renamed back, please rename it to its original path \"%s\""
 msgstr ""
+" dhe, veç kësaj, kartela ekzistuese e formësimit u riemërtua si “%s” dhe "
+"s’mund të riemërtohej siç qe, ju lutemi, riemërtojeni te shtegu i vet "
+"origjinal “%s”"
 
 #: ../src/common/fileconf.cpp:389
-#, fuzzy
 msgid " due to the following error:\n"
-msgstr "Dhe përmban kartelat vijuese:\n"
+msgstr " për shkak të gabimit vijues:\n"
 
 #: ../src/common/fileconf.cpp:412
-#, fuzzy
 msgid "failed to rename the existing file"
-msgstr "S’u arrit të lexohej kartela tekst “%s”."
+msgstr "s’u arrit të riemërtohej kartela ekzistuese"
 
 #: ../src/common/fileconf.cpp:421
-#, fuzzy
 msgid "failed to create the new file directory"
-msgstr "S’u arrit të merrej drejtoria e punës"
+msgstr "s’u arrit të krijohej drejtoria e kartelës së re"
 
 #: ../src/common/fileconf.cpp:428
-#, fuzzy
 msgid "failed to move the file to the new location"
-msgstr "S’u arrit të caktohet emulim modern si shkallë për parje web"
+msgstr "s’u arrit të shpihej kartela te vendndodhja e re"
 
 #: ../src/common/fileconf.cpp:462
 #, c-format
@@ -1398,9 +1396,8 @@ msgid "Config entry name cannot start with '%c'."
 msgstr "Emër zëri formësimi s’mund të fillojë me '%c'."
 
 #: ../src/common/fileconf.cpp:1146
-#, fuzzy
 msgid "Failed to create configuration file directory."
-msgstr "S’u arrit të krijohej objekt formësimi shkronjash."
+msgstr "S’u arrit të krijohej drejtori kartelash formësimi."
 
 #: ../src/common/fileconf.cpp:1158
 msgid "can't open user configuration file."
@@ -1444,9 +1441,9 @@ msgid "trailing backslash ignored in '%s'"
 msgstr "u shpërfill pjerrake së prapthi në fund te '%s'"
 
 #: ../src/common/fileconf.cpp:2160
-#, fuzzy, c-format
+#, c-format
 msgid "unexpected \" at position %zu in '%s'."
-msgstr "\" të papritura në pozicionin %d te '%s'."
+msgstr "\" të papritura në pozicionin %zu te '%s'."
 
 #: ../src/common/filefn.cpp:403
 #, c-format
@@ -1483,7 +1480,7 @@ msgstr ""
 "ekziston tashmë."
 
 #: ../src/common/filefn.cpp:546
-#, fuzzy, c-format
+#, c-format
 msgid "File '%s' couldn't be renamed to '%s'"
 msgstr "Kartela '%s' s’u riemërtua dot si '%s'"
 
@@ -1545,31 +1542,31 @@ msgstr "S’u arrit të hapej kartelë e përkohshme."
 #: ../src/common/filename.cpp:1220
 #, c-format
 msgid "Error preserving all attributes of '%s'"
-msgstr ""
+msgstr "Gabim në ruajtjen e krejt atributeve të '%s'"
 
 #: ../src/common/filename.cpp:1234
 msgid "Failed to set temporary file permissions"
 msgstr "S’u arrit të caktoheshin leje kartele të përkohshme"
 
 #: ../src/common/filename.cpp:2786 ../src/common/filename.cpp:2793
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to get attributes of '%s'"
-msgstr "S’u arrit të përmbushej '%s'\n"
+msgstr "S’u arrit të merren atributet e '%s'"
 
 #: ../src/common/filename.cpp:2811
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to set attributes of '%s'"
-msgstr "S’u arrit të inspektohej kartela e kyçjes '%s'"
+msgstr "S’u arrit të ujdisen atribute të '%s'"
 
 #: ../src/common/filename.cpp:2856
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to get mode of '%s'"
-msgstr "S’u arrit të hiqej kartelë kyçjeje '%s'"
+msgstr "S’u arrit të merrej mënyrë e '%s'"
 
 #: ../src/common/filename.cpp:2862
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to set mode of '%s'"
-msgstr "S’u arrit të hiqej kartelë kyçjeje '%s'"
+msgstr "S’u arrit të caktohej mënyrë e '%s'"
 
 #: ../src/common/filename.cpp:3031
 #, c-format
@@ -1987,7 +1984,7 @@ msgstr " tejet të holla"
 
 #: ../src/common/fontcmn.cpp:945
 msgid " light"
-msgstr ""
+msgstr "të holla"
 
 #: ../src/common/fontcmn.cpp:949
 msgid " medium"
@@ -2252,7 +2249,7 @@ msgstr "Krye DIB: Kodimi s’përputhet me “bitdepth”."
 #: ../src/common/imagbmp.cpp:1204
 #, c-format
 msgid "BMP Header: Invalid number of colors (%d)."
-msgstr ""
+msgstr "Krye BMP: Numër i pavlefshëm ngjyrash (%d)."
 
 #: ../src/common/imagbmp.cpp:1297
 msgid "Error in reading image DIB."
@@ -2373,7 +2370,7 @@ msgstr "S’u gatit dot tabelë hashesh GIF-i."
 
 #: ../src/common/imaggif.cpp:565
 msgid "Image palette has too many colours to save as GIF."
-msgstr ""
+msgstr "Paleta e figurës ka shumë ngjyra për t’u ruajtur si GIF."
 
 #: ../src/common/imagiff.cpp:764
 msgid "IFF: error in IFF image format."
@@ -2492,44 +2489,40 @@ msgid "TIFF: Error writing image."
 msgstr "TIFF: Gabim në shkrim figure."
 
 #: ../src/common/imagtiff.cpp:881
-#, fuzzy
 msgid "TIFF: Error flushing data."
-msgstr "TIFF: Gabim në ruajtje figure."
+msgstr "TIFF: Gabim spastrimi të dhënash."
 
 #: ../src/common/imagwebp.cpp:56
 msgid "WebP: Invalid data (failed to get features)."
-msgstr ""
+msgstr "WebP: Të dhëna të pavlefshme (s’u arrit të merren veçori)."
 
 #: ../src/common/imagwebp.cpp:65
 msgid "WebP: Allocating image memory failed."
-msgstr ""
+msgstr "WebP: Dështoi dhënie kujtese figure."
 
 #: ../src/common/imagwebp.cpp:82
 msgid "WebP: Decoding RGBA image data failed."
-msgstr ""
+msgstr "WebP: Dështoi shkodim të dhënash RGBA figure."
 
 #: ../src/common/imagwebp.cpp:98
 msgid "WebP: Decoding RGB image data failed."
-msgstr ""
+msgstr "WebP: Dështoi shkodim të dhënash RGB figure."
 
 #: ../src/common/imagwebp.cpp:112 ../src/common/imagwebp.cpp:197
-#, fuzzy
 msgid "WebP: Error reading data."
-msgstr "Gabim në lexim mundësish formësimi."
+msgstr "WebP: Gabim në lexim të dhënash."
 
 #: ../src/common/imagwebp.cpp:130
-#, fuzzy
 msgid "WebP: Failed to parse container data."
-msgstr "S’u arrit të caktoheshin të dhëna të papastre."
+msgstr "WebP: S’u arrit të analizoheshin të dhëna kontejneri."
 
 #: ../src/common/imagwebp.cpp:218
-#, fuzzy
 msgid "WebP: Error decoding animation."
-msgstr "Gabim në lexim mundësish formësimi."
+msgstr "WebP: Gabim në shkodim animacioni."
 
 #: ../src/common/imagwebp.cpp:236
 msgid "WebP: Error getting next animation frame."
-msgstr ""
+msgstr "WebP: Gabim në marrjen e kuadrit pasuese të animacionit."
 
 #: ../src/common/init.cpp:165
 #, c-format
@@ -3897,6 +3890,8 @@ msgstr "dështim checksum-i në lexim blloku kryesh tar"
 #, c-format
 msgid "Extended tar header size %zu is greater than maximum allowed."
 msgstr ""
+"Madhësia %zu kryesh tar të zgjeruar është më e madhe se sa maksimumi i "
+"lejuar."
 
 #: ../src/common/tarstrm.cpp:983
 msgid "invalid data in extended tar header"
@@ -4013,15 +4008,17 @@ msgid "Error: %s (%d)"
 msgstr "Gabim: %s (%d)"
 
 #: ../src/common/webrequest.cpp:687
-#, fuzzy, c-format
+#, c-format
 msgid ""
 "Not enough free disk space for download: %llu needed but only %llu available."
-msgstr "Hapësirë disku e pamjaftueshme për shkarkim."
+msgstr ""
+"Hapësirë disku e pamjaftueshme për shkarkim: nevojiten %llu, por ka vetëm "
+"%llu."
 
 #: ../src/common/webrequest.cpp:701
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to create temporary file in %s"
-msgstr "S’u arrit të krijohej emër kartele të përkohshme"
+msgstr "S’u arrit të krijohej kartelë e përkohshme te %s"
 
 #: ../src/common/webrequest_curl.cpp:1256
 msgid "libcurl could not be initialized"
@@ -4037,33 +4034,34 @@ msgid "Error running JavaScript: %s"
 msgstr "Gabim në xhirim JavaScript-i: %s"
 
 #: ../src/common/webview_chromium.cpp:927
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to set proxy \"%s\": %s"
-msgstr "S’u arrit të krijohej drejtori “%s”"
+msgstr "S’u arrit të ujdisej ndërmjetës “%s”: %s"
 
 #: ../src/common/webview_chromium.cpp:1058
 msgid ""
 "Chromium can't be used because libcef.so wasn't loaded early enough; please "
 "relink the application or use LD_PRELOAD to load it earlier."
 msgstr ""
+"Chromium s’mund të përdoret, ngaqë libcef.so s’u ngarkua sa duhet herët; ju "
+"lutemi, rilidhni aplikacionin, ose përdorni LD_PRELOAD që të ngarkohet më "
+"herët."
 
 #: ../src/common/webview_chromium.cpp:1178
-#, fuzzy
 msgid "Could not initialize Chromium"
-msgstr "S’gatitet dot OLE"
+msgstr "S’u gatit dot Chromium-i"
 
 #: ../src/common/webview_chromium.cpp:1687
 msgid "Show DevTools"
-msgstr ""
+msgstr "Shfaq Mjete Zhvilluesi"
 
 #: ../src/common/webview_chromium.cpp:1688
-#, fuzzy
 msgid "Close DevTools"
-msgstr "Mbylli Krejt"
+msgstr "Mbylli Mjetet e Zhvilluesit"
 
 #: ../src/common/webview_chromium.cpp:1694
 msgid "Inspect"
-msgstr ""
+msgstr "Inspektojeni"
 
 #: ../src/common/wincmn.cpp:1709
 msgid "This platform does not support background transparency."
@@ -4455,11 +4453,12 @@ msgstr "Djathtas"
 msgid ""
 "\"%s\" is not in the expected date format, please enter it as e.g. \"%s\"."
 msgstr ""
+"“%s” s’është në formatim e pritshëm të datave, ju lutemi, jepeni si, p. sh., "
+"“%s”."
 
 #: ../src/generic/datectlg.cpp:94
-#, fuzzy
 msgid "Invalid date"
-msgstr "PCX: figurë e pavlefshme"
+msgstr "Datë e pavlefshme"
 
 #: ../src/generic/dbgrptg.cpp:161
 #, c-format
@@ -4877,36 +4876,37 @@ msgid ""
 "Error copying grid to the clipboard. Either selected cells were not "
 "contiguous or no cell was selected."
 msgstr ""
+"Gabim në kopjimin e rrjetës në të papastër. Ose kutitë e përzgjedhura s’qenë "
+"të vazhdueshme, ose s’u përzgjodh kuti."
 
 #: ../src/generic/grid.cpp:12939
-#, fuzzy
 msgid "Grid Corner"
-msgstr "Cep"
+msgstr "Cep Rrjete"
 
 #: ../src/generic/grid.cpp:12941
-#, fuzzy, c-format
+#, c-format
 msgid "Column %s Header"
-msgstr "Shtylla %u"
+msgstr "Krye e Shtyllës %s"
 
 #: ../src/generic/grid.cpp:12943
 #, c-format
 msgid "Row %s Header"
-msgstr ""
+msgstr "Krye Rreshti %s"
 
 #: ../src/generic/grid.cpp:12945
-#, fuzzy, c-format
+#, c-format
 msgid "Column %s: %s"
-msgstr "Shtylla %u"
+msgstr "Shtylla %s: %s"
 
 #: ../src/generic/grid.cpp:12949
-#, fuzzy, c-format
+#, c-format
 msgid "Row %s: %s"
-msgstr "Rreshti %i"
+msgstr "Rreshti %s: %s"
 
 #: ../src/generic/grid.cpp:12953
 #, c-format
 msgid "Row %s, Column %s: %s"
-msgstr ""
+msgstr "Rreshti%s, Shtylla %s: %s"
 
 #: ../src/generic/helpext.cpp:252
 #, c-format
@@ -5303,49 +5303,48 @@ msgid "MDI child"
 msgstr "Pjellë MDI"
 
 #: ../src/gtk/power.cpp:188
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to open D-Bus connection to the login manager: %s"
-msgstr "S’u arrit të krijohej lidhje te shërbyes '%s' mbi temën '%s'"
+msgstr "S’u arrit të hapej lidhje D-Bus te përgjegjësi i hyrjeve: '%s'"
 
 #: ../src/gtk/power.cpp:214
-#, fuzzy
 msgid "wxWidgets application"
-msgstr "Fshihe Aplikacionin"
+msgstr "Aplikacion wxWidgets"
 
 #: ../src/gtk/power.cpp:226
 msgid "Application needs to keep running"
-msgstr ""
+msgstr "Aplikacion lyp të vazhdojë të xhirojë"
 
 #: ../src/gtk/power.cpp:233
 msgid "Clean up before suspend"
-msgstr ""
+msgstr "Pastro para pezullimi"
 
 #: ../src/gtk/power.cpp:259
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to inhibit sleep: %s"
-msgstr "S’u arrit të nisej lidhje “dialup”: %s"
+msgstr "S’u arrit të pengohej dremitja: %s"
 
 #: ../src/gtk/power.cpp:265
 msgid "Unexpected response to D-Bus \"Inhibit\" request."
-msgstr ""
+msgstr "Përgjigje e papritur ndaj kërkese “Inhibit” D-Bus-i."
 
 #: ../src/gtk/print.cpp:218
 msgid "Custom size"
 msgstr "Madhësi vetjake"
 
 #: ../src/gtk/print.cpp:752
-#, fuzzy, c-format
+#, c-format
 msgid "Error while printing: %s"
-msgstr "Gabim teksa shtypej: "
+msgstr "Gabim teksa shtypej: %s"
 
 #: ../src/gtk/print.cpp:816
 msgid "Page Setup"
 msgstr "Rregullim Faqeje"
 
 #: ../src/gtk/utilsgtk.cpp:347 ../src/osx/carbon/utilscocoa.mm:718
-#, fuzzy, c-format
+#, c-format
 msgid "'%s' couldn't be moved to trash: %s"
-msgstr "S’u hoq dot kartela '%s'"
+msgstr "'%s' s’u shpu dot te hedhurinat: %s"
 
 #: ../src/gtk/webview_webkit.cpp:936
 msgid "Retrieving JavaScript script output is not supported with WebKit v1"
@@ -5355,10 +5354,12 @@ msgstr "Me WebKit v1 s’mbulohet marrje output-i programthi JavaScript"
 msgid ""
 "Setting proxy is not supported by WebKit, at least version 2.16 is required."
 msgstr ""
+"Nga WebKit-i s’mbulohet ujdisje ndërmjetësi, është i domosdoshëm të paktën "
+"versioni 2.16."
 
 #: ../src/gtk/webview_webkit2.cpp:1128
 msgid "This program was compiled without support for setting WebKit proxy."
-msgstr ""
+msgstr "Ky program qe ërpiluar pa mbulim për ujdisje ndërmjetësi WebKit."
 
 #. TRANSLATORS: Custom colour choice entry
 #: ../src/gtk/webview_webkit2.cpp:1484 ../src/propgrid/advprops.cpp:825
@@ -5765,9 +5766,9 @@ msgstr ": kartela s’ekziston!"
 
 #. TRANSLATORS: %s may be a document title.
 #: ../src/html/htmprint.cpp:732
-#, fuzzy, c-format
+#, c-format
 msgid "%s Preview"
-msgstr " Paraparje"
+msgstr "Paraparje e %s"
 
 #: ../src/html/htmprint.cpp:770 ../src/richtext/richtextprint.cpp:618
 msgid ""
@@ -6073,11 +6074,11 @@ msgstr "S’u arrit të krijohej dialogu standard gjej/zëvendëso (kod gabimi %
 
 #: ../src/msw/filedlg.cpp:1241
 msgid "Access to the file system is not allowed from secure desktop."
-msgstr ""
+msgstr "Hyrja te sistemi i kartelave s’lejohet nga dekstop i siguruar."
 
 #: ../src/msw/filedlg.cpp:1242
 msgid "Security warning"
-msgstr ""
+msgstr "Sinjalizim sigurie"
 
 #: ../src/msw/filedlg.cpp:1533
 #, c-format
@@ -6536,7 +6537,7 @@ msgstr "Dështoi përmbushja e urdhrit '%s'"
 #: ../src/msw/utilswin.cpp:203
 #, c-format
 msgid "'%s' couldn't be moved to trash: error 0x%08x"
-msgstr ""
+msgstr "'%s' s’u shpu dot te hedhurinat: gabim 0x%08x"
 
 #: ../src/msw/volume.cpp:337
 msgid "Failed to load mpr.dll."
@@ -6554,11 +6555,11 @@ msgstr "S’ngarkohet dot ikonë prej '%s'."
 
 #: ../src/msw/webview_edge.cpp:296
 msgid "This program was compiled without support for setting Edge proxy."
-msgstr ""
+msgstr "Ky program qe përpiluar pa mbulim për ujdisje ndërmjetësi Edge."
 
 #: ../src/msw/webview_edge.cpp:1545
 msgid "PDF export requires a newer version of the WebView2 runtime."
-msgstr ""
+msgstr "Eksportimi i PDF-ve lyp një version më të ri të runtime-it WebView2."
 
 #: ../src/msw/webview_ie.cpp:1017
 msgid "Failed to find web view emulation level in the registry"
@@ -7149,125 +7150,115 @@ msgid "&Tile"
 msgstr ""
 
 #: ../src/ribbon/backstage.cpp:110
-#, fuzzy
 msgid "Backstage"
-msgstr "Tasti Backspace"
+msgstr ""
 
 #: ../src/ribbon/backstage.cpp:176 ../src/ribbon/backstagecontrols.cpp:91
 #: ../src/ribbon/bar.cpp:179 ../src/ribbon/buttonbar.cpp:1980
 #: ../src/ribbon/gallery.cpp:1320 ../src/ribbon/panel.cpp:1460
 #: ../src/ribbon/toolbar.cpp:1641
-#, fuzzy
 msgid "Press"
-msgstr "Ecuri:"
+msgstr ""
 
 #: ../src/ribbon/backstagecontrols.cpp:844
-#, fuzzy
 msgid "Open"
-msgstr "Hapni…"
+msgstr "Hape"
 
 #: ../src/ribbon/backstagecontrols.cpp:1469
-#, fuzzy
 msgid "Today"
-msgstr "sot"
+msgstr "Sot"
 
 #: ../src/ribbon/backstagecontrols.cpp:1471
-#, fuzzy
 msgid "Yesterday"
-msgstr "dje"
+msgstr "Dje"
 
 #: ../src/ribbon/backstagecontrols.cpp:1473
 msgid "This Week"
-msgstr ""
+msgstr "Këtë Javë"
 
 #: ../src/ribbon/backstagecontrols.cpp:1475
-#, fuzzy
 msgid "Last Week"
-msgstr "Faqja e fundit"
+msgstr "Javën e Fundit"
 
 #: ../src/ribbon/backstagecontrols.cpp:1477
 msgid "Earlier This Month"
-msgstr ""
+msgstr "Më Herët Këtë Muaj"
 
 #: ../src/ribbon/backstagecontrols.cpp:1480
 msgid "Older"
-msgstr ""
+msgstr "Më të vjetër"
 
 #: ../src/ribbon/backstagecontrols.cpp:1520
-#, fuzzy
 msgid "Documents"
-msgstr "Dokument:"
+msgstr "Dokumente"
 
 #: ../src/ribbon/backstagecontrols.cpp:1522
-#, fuzzy
 msgid "Pictures"
-msgstr "&Foto"
+msgstr "Foto"
 
 #: ../src/ribbon/backstagecontrols.cpp:1523
 msgid "Videos"
-msgstr ""
+msgstr "Video"
 
 #: ../src/ribbon/backstagecontrols.cpp:1524
 msgid "Music"
-msgstr ""
+msgstr "Muzikë"
 
 #: ../src/ribbon/backstagecontrols.cpp:1525
-#, fuzzy
 msgid "Downloads"
-msgstr "Poshtë"
+msgstr "Shkarkime"
 
 #: ../src/ribbon/backstagecontrols.cpp:1594
 msgid "Just now"
-msgstr ""
+msgstr "Mu tani"
 
 #: ../src/ribbon/backstagecontrols.cpp:1602
 #, c-format
 msgid "%d minute ago"
 msgid_plural "%d minutes ago"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d minutë më parë"
+msgstr[1] "%d minuta më parë"
 
 #: ../src/ribbon/backstagecontrols.cpp:1609
-#, fuzzy, c-format
+#, c-format
 msgid "Yesterday at %s"
-msgstr "dje"
+msgstr "Dje më %s"
 
 #: ../src/ribbon/backstagecontrols.cpp:1614
 #, c-format
 msgid "%s at %s"
-msgstr ""
+msgstr "%s më %s"
 
 #. TRANSLATORS: Month (abbreviated) and day of the month (e.g., "Mar 03").
 #: ../src/ribbon/backstagecontrols.cpp:1621
 #, c-format
 msgid "%b %d"
-msgstr ""
+msgstr "%b %d"
 
 #: ../src/ribbon/bar.cpp:147
 msgid "Minimize the Ribbon"
-msgstr ""
+msgstr "Minizojeni Shiritin"
 
 #: ../src/ribbon/bar.cpp:147
 msgid "Expand the Ribbon"
-msgstr ""
+msgstr "Zgjerojeni Shiritin"
 
 #: ../src/ribbon/gallery.cpp:1286
 msgid "More"
-msgstr ""
+msgstr "Më tepër"
 
 #: ../src/ribbon/page.cpp:1354 ../src/ribbon/panel.cpp:1453
 msgid "Switch"
 msgstr ""
 
 #: ../src/ribbon/panel.cpp:1421
-#, fuzzy
 msgid "More options"
-msgstr "Mundësi shtypësi"
+msgstr "Më tepër mundësi"
 
 #: ../src/ribbon/panel.cpp:1422
-#, fuzzy, c-format
+#, c-format
 msgid "More %s options"
-msgstr "Mundësi shtypësi"
+msgstr "Më tepër mundësi %s"
 
 #: ../src/richtext/richtextbackgroundpage.cpp:147
 #: ../src/richtext/richtextformatdlg.cpp:376
@@ -9276,6 +9267,8 @@ msgstr "S’arrihet të merret akte prej kqueue"
 #, c-format
 msgid "EGL version is %d.%d but version 1.4 or greater is required."
 msgstr ""
+"Versioni i EGL-së është %d.%d, por është i domosdoshëm versioni 1.4, ose më "
+"i madh."
 
 #: ../src/unix/mediactrl.cpp:968
 #, c-format
@@ -9404,9 +9397,9 @@ msgstr ""
 "kujtese - ju lutemi, rinisni programin"
 
 #: ../src/unix/threadpsx.cpp:1348
-#, fuzzy, c-format
+#, c-format
 msgid "Failed to set thread concurrency level to %zu"
-msgstr "S’u arrit të caktohej përparësie rrjedhe %d."
+msgstr ""
 
 #: ../src/unix/threadpsx.cpp:1477
 #, c-format
@@ -9463,14 +9456,14 @@ msgstr "S’merret dot strehëemër zyrtar"
 #: ../src/unix/utilsunx.cpp:1313
 #, c-format
 msgid ", based on %s (%s)"
-msgstr ""
+msgstr ", bazuar në %s (%s)"
 
 #. TRANSLATORS: %s is a Linux distribution parent name.
 #. TRANSLATORS: %s is an upstream codename.
 #: ../src/unix/utilsunx.cpp:1318 ../src/unix/utilsunx.cpp:1324
-#, fuzzy, c-format
+#, c-format
 msgid ", based on %s"
-msgstr "&Bazuar në:"
+msgstr ", bazuar në %s"
 
 #: ../src/unix/wakeuppipe.cpp:49
 msgid "Failed to create wake up pipe used by event loop."
@@ -9509,9 +9502,9 @@ msgid "XML parsing error: '%s' at line %d"
 msgstr "Gabim përtypjeje XML: '%s' te rresht %d"
 
 #: ../src/xrc/xh_propgrid.cpp:239
-#, fuzzy, c-format
+#, c-format
 msgid "Page %i"
-msgstr "Faqe %d"
+msgstr "Faqe %i"
 
 #: ../src/xrc/xmlres.cpp:449
 #, c-format
@@ -9532,99 +9525,3 @@ msgstr "S’ngarkohen dot burime prej kartele '%s'."
 #, c-format
 msgid "Creating %s \"%s\" failed."
 msgstr "Krijimi i %s “%s” dështoi."
-
-#, c-format
-#~ msgid "Unable to close the handle for '%s'"
-#~ msgstr "S’arrihet të mbyllet trajtuesi për '%s'"
-
-#, c-format
-#~ msgid "can't remove file '%s'"
-#~ msgstr "s’hiqet dot kartelë '%s'"
-
-#, c-format
-#~ msgid "BMP: header has biClrUsed=%d when biBitCount=%d."
-#~ msgstr "BMP: kryet kanë biClrUsed=%d, ndërkohë që biBitCount=%d."
-
-#~ msgctxt "keyboard key"
-#~ msgid "Alt+"
-#~ msgstr "Tasti Alt+"
-
-#~ msgctxt "keyboard key"
-#~ msgid "Ctrl+"
-#~ msgstr "Tasti Ctrl+"
-
-#~ msgctxt "keyboard key"
-#~ msgid "Shift+"
-#~ msgstr "Tasti Shift+"
-
-#~ msgctxt "keyboard key"
-#~ msgid "RawCtrl+"
-#~ msgstr "Tasti RawCtrl+"
-
-#~ msgid "Copying more than one selected block to clipboard is not supported."
-#~ msgstr ""
-#~ "Nuk mbulohet kopjimi në të papastër i më shumë se një blloku të "
-#~ "përzgjedhur."
-
-#~ msgid "Unsupported clipboard format."
-#~ msgstr "Format i pambuluar për të papastrën."
-
-#~ msgid "Background colour"
-#~ msgstr "Ngjyrë sfondi"
-
-#~ msgid "Font:"
-#~ msgstr "Shkronja:"
-
-#~ msgid "Size:"
-#~ msgstr "Madhësi:"
-
-#~ msgid "The font size in points."
-#~ msgstr "Madhësia e shkronjave në pikë."
-
-#~ msgid "Style:"
-#~ msgstr "Stil:"
-
-#~ msgid "Check to make the font bold."
-#~ msgstr "I vini shenjë për t’i bërë shkronjat të trasha."
-
-#~ msgid "Check to make the font italic."
-#~ msgstr "I vini shenjë për t’i bërë shkronjat të pjerrëta."
-
-#~ msgid "Check to make the font underlined."
-#~ msgstr "I vini shenjë për t’i bërë shkronjat të nënvizuara."
-
-#~ msgid "Colour:"
-#~ msgstr "Ngjyrë:"
-
-#~ msgid "Click to change the font colour."
-#~ msgstr "Klikoni që të ndryshohet ngjyra e shkronjave."
-
-#~ msgid "Shows a preview of the font."
-#~ msgstr "Shfaq një paraparje të shkronjave."
-
-#~ msgid "Click to cancel changes to the font."
-#~ msgstr "Klikoni që të anulohen ndryshime te shkronjat."
-
-#~ msgid "Click to confirm changes to the font."
-#~ msgstr "Klikoni për ripohim të ndryshimeve te shkronjat."
-
-#~ msgid "<Any>"
-#~ msgstr "<Çfarëdo>"
-
-#~ msgid "<Any Roman>"
-#~ msgstr "<Çfarëdo Roman>"
-
-#~ msgid "<Any Decorative>"
-#~ msgstr "<Çfarëdo Decorative>"
-
-#~ msgid "<Any Modern>"
-#~ msgstr "<Çfarëdo Modern>"
-
-#~ msgid "<Any Script>"
-#~ msgstr "<Çfarëdo Script>"
-
-#~ msgid "<Any Swiss>"
-#~ msgstr "<Çfarëdo Swiss>"
-
-#~ msgid "<Any Teletype>"
-#~ msgstr "<Çfarëdo Teletype>"
