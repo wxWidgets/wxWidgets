@@ -762,16 +762,70 @@ TEST_CASE("wxDateTime::Format", "[datetime]")
     wxDateTime dt(29, wxDateTime::May, 1976, 18, 30, 15, 678);
     CHECK( dt.Format("%F %T.%l") == "1976-05-29 18:30:15.678" );
 
+    // Using invalid formats is a programming error, but they must still be
+    // handled safely if asserts are disabled, so check for both.
+    const auto formatWithoutAsserts = [&dt](const wxString& format)
+    {
+        wxAssertHandler_t const oldHandler = wxSetAssertHandler(nullptr);
+        wxON_BLOCK_EXIT1( wxSetAssertHandler, oldHandler );
+
+        return dt.Format(format);
+    };
+
     // A format ending in a lone '%' must not read past the end of the format
     // string; the trailing percent is output verbatim. The literal is long
     // enough to be heap-allocated so the over-read trips ASAN without the fix.
-    //
-    // The MSVC CRT considers a trailing '%' an invalid format string and
-    // aborts, so skip this check there. This CRT is also used by MinGW.
-#if !defined(_MSC_VER) && !defined(__MINGW32__)
-    CHECK( dt.Format("a long enough format ending in a percent sign %") ==
-                     "a long enough format ending in a percent sign %" );
-#endif
+    const wxString trailing("a long enough format ending in a percent sign %");
+    WX_ASSERT_FAILS_WITH_ASSERT( dt.Format(trailing) );
+    CHECK( formatWithoutAsserts(trailing) == trailing );
+
+    WX_ASSERT_FAILS_WITH_ASSERT( dt.Format("%Y %5") );
+
+    // The Microsoft CRT, also used by MinGW, considers using any format not
+    // supported by its strftime() to be an error, which even terminates the
+    // program when using MSVC, so check that we don't do it. The results of
+    // using such formats with the other CRTs can be different.
+#if defined(_MSC_VER) || defined(__MINGW32__)
+    dt = wxDateTime(5, wxDateTime::Mar, 2024, 7, 8, 9);
+
+    // These formats are not supported by the CRT, but are by our own code.
+    CHECK( dt.Format("%-d.%-m.%Y") == "5.3.2024" );
+    CHECK( dt.Format("%3d|%03d|%-3d|") == "  5|005|5  |" );
+
+    // Repeated flags should not result in a buffer overflow.
+    CHECK( dt.Format("%" + wxString('0', 1000) + "2d") == "05" );
+
+    // And this is the biggest supported width.
+    CHECK( dt.Format("%511d") == wxString(' ', 510) + "5" );
+
+    // These ones are supported only by the CRT, but not by the old msvcrt.dll,
+    // which can still be used by MinGW, except for the first one.
+    CHECK( dt.Format("%#d") == "5" );
+#if defined(_MSC_VER) || defined(_UCRT)
+    CHECK( dt.Format("%Od %Ey") == "05 24" );
+    CHECK( dt.Format("%D %R") == "03/05/24 07:08" );
+#endif // UCRT
+
+    // Finally, check the invalid formats.
+    WX_ASSERT_FAILS_WITH_ASSERT( dt.Format("%l %") );
+    CHECK( formatWithoutAsserts("%l %") == "000 %" );
+    CHECK( formatWithoutAsserts("%Y %5") == "2024 %5" );
+    CHECK( formatWithoutAsserts("%Y %5-") == "2024 %5-" );
+
+    WX_ASSERT_FAILS_WITH_ASSERT( dt.Format("%Q") );
+    CHECK( formatWithoutAsserts("%Y %Q") == "2024 Q" );
+    WX_ASSERT_FAILS_WITH_ASSERT( dt.Format("%EQ") );
+    CHECK( formatWithoutAsserts("%EQ") == "EQ" );
+
+    // Flags after the width would result in an invalid printf() format.
+    WX_ASSERT_FAILS_WITH_ASSERT( dt.Format("%5-d") );
+    CHECK( formatWithoutAsserts("%5-d") == "5" );
+
+    // And big widths could result in a buffer overflow.
+    WX_ASSERT_FAILS_WITH_ASSERT( dt.Format("%512d") );
+    WX_ASSERT_FAILS_WITH_ASSERT( dt.Format("%99999999999d") );
+    CHECK( formatWithoutAsserts("%99999999999d") == "5" );
+#endif // Microsoft CRT
 }
 
 TEST_CASE("wxDateTime::ParseFormat", "[datetime]")
