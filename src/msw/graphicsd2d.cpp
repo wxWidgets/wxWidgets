@@ -5443,12 +5443,13 @@ wxGraphicsFont wxD2DRenderer::CreateFont(
     int flags,
     const wxColour& col)
 {
-    // Use the same DPI as wxFont will use in SetPixelSize, so these cancel
-    // each other out and we are left with the actual pixel size.
+    // Specify the size in points, as wxFont pixel sizes are integers. The DPI
+    // used for the conversion doesn't matter, as wxD2DFontData uses the same
+    // one to convert the size back to pixels.
     const wxSize dpi = wxGetDPIofHDC(ScreenHDC());
 
     return CreateFontAtDPI(
-        wxFontInfo(wxSize(sizeInPixels, sizeInPixels)).AllFlags(flags).FaceName(facename),
+        wxFontInfo(sizeInPixels * 72 / dpi.y).AllFlags(flags).FaceName(facename),
         wxRealPoint(dpi.x, dpi.y), col);
 }
 
@@ -5457,10 +5458,10 @@ wxGraphicsFont wxD2DRenderer::CreateFontAtDPI(const wxFont& font,
                                               const wxColour& col)
 {
     wxD2DFontData* fontData = new wxD2DFontData(this, font, dpi, col);
-    if ( !fontData->GetFont() )
+    if ( !fontData->GetFont() || !fontData->GetTextFormat() )
     {
-        // Apparently a non-TrueType font is given and hence
-        // corresponding DirectWrite font couldn't be created.
+        // Apparently a non-TrueType font or a font of invalid size is given
+        // and hence corresponding DirectWrite font couldn't be created.
         delete fontData;
         return wxNullGraphicsFont;
     }
