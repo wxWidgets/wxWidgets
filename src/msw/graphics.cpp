@@ -2271,7 +2271,7 @@ void wxGDIPlusContext::DrawBitmap( const wxGraphicsBitmap &bmp, wxDouble x, wxDo
     {
         if( image->GetWidth() != (UINT) w || image->GetHeight() != (UINT) h )
         {
-            Rect drawRect((REAL) x, (REAL)y, (REAL)w, (REAL)h);
+            RectF drawRect((REAL) x, (REAL)y, (REAL)w, (REAL)h);
             m_context->SetPixelOffsetMode( PixelOffsetModeNone );
             m_context->DrawImage(image, drawRect, 0 , 0 , image->GetWidth(), image->GetHeight(), UnitPixel ) ;
             m_context->SetPixelOffsetMode( PixelOffsetModeHalf );
