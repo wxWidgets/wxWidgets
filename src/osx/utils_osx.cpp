@@ -23,6 +23,7 @@
 #endif
 
 #include "wx/apptrait.h"
+#include "wx/filename.h"
 
 #include <ctype.h>
 
@@ -84,9 +85,53 @@ bool wxLaunchDefaultApplication(const wxString& document, int flags)
 
 bool wxDoLaunchDefaultBrowser(const wxLaunchBrowserParams& params)
 {
-    wxCFRef< CFURLRef > curl( CFURLCreateWithString( kCFAllocatorDefault,
-                              wxCFStringRef( params.url ), nullptr ) );
-    OSStatus err = LSOpenCFURLRef( curl , nullptr );
+    // Finder is used for showing directories.
+    if ( wxDirExists(params.path) )
+        return wxLaunchDefaultApplication(params.path);
+
+    // Don't use the URL string for the existing files, as it may contain
+    // unescaped characters if it was created from a file name. But do use it
+    // for the other ones, as the URL may also contain a fragment.
+    wxCFRef<CFURLRef> curl(
+        wxFileExists(params.path)
+            ? wxOSXCreateURLFromFileSystemPath(params.path)
+            : CFURLCreateWithString(kCFAllocatorDefault,
+                                    wxCFStringRef(params.url), nullptr)
+    );
+    if ( !curl )
+    {
+        wxLogDebug(wxT("Invalid URL \"%s\""), params.url);
+        return false;
+    }
+
+    OSStatus err;
+    wxCFRef<CFURLRef> browser;
+    if ( params.scheme == "file" )
+    {
+        // By default, local files are opened in the application associated with
+        // their type, so explicitly use the default browser for them.
+        wxCFRef<CFURLRef> http(CFURLCreateWithString(kCFAllocatorDefault,
+                                                     CFSTR("http:"), nullptr));
+        browser.reset(LSCopyDefaultApplicationURLForURL(http, kLSRolesAll,
+                                                        nullptr));
+    }
+
+    if ( browser )
+    {
+        const void* urls[] = { curl.get() };
+        wxCFRef<CFArrayRef> itemURLs(CFArrayCreate(kCFAllocatorDefault, urls, 1,
+                                                   &kCFTypeArrayCallBacks));
+
+        LSLaunchURLSpec spec = {};
+        spec.appURL = browser;
+        spec.itemURLs = itemURLs;
+        spec.launchFlags = kLSLaunchDefaults;
+        err = LSOpenFromURLSpec(&spec, nullptr);
+    }
+    else
+    {
+        err = LSOpenCFURLRef(curl, nullptr);
+    }
 
     if (err == noErr)
     {
