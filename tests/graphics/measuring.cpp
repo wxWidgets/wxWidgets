@@ -33,6 +33,7 @@
 #include "wx/dcps.h"
 #include "wx/image.h"
 #include "wx/metafile.h"
+#include "wx/platinfo.h"
 
 #include "asserthelper.h"
 
@@ -271,6 +272,15 @@ TEST_CASE("wxGC::GetTextExtent", "[dc][text-extent]")
 
 TEST_CASE("wxGC::CreateFontFractionalSize", "[gc][font][text-extent]")
 {
+    if ( wxIsRunningUnderWine() )
+    {
+        // Wine rounds the sizes of GDI+ fonts to integers and its DirectWrite
+        // doesn't substitute another font for the one used here if it's not
+        // available.
+        WARN("Skipping test known to fail in Wine");
+        return;
+    }
+
     wxGraphicsRenderer* renderer = nullptr;
 
 #if wxUSE_GRAPHICS_GDIPLUS
@@ -295,7 +305,9 @@ TEST_CASE("wxGC::CreateFontFractionalSize", "[gc][font][text-extent]")
 
     const auto getWidth = [&gc](double sizeInPixels)
     {
-        gc->SetFont(gc->CreateFont(sizeInPixels, "Arial"));
+        const wxGraphicsFont font = gc->CreateFont(sizeInPixels, "Arial");
+        REQUIRE( !font.IsNull() );
+        gc->SetFont(font);
 
         double width = 0.0;
         gc->GetTextExtent("Hello", &width, nullptr);
