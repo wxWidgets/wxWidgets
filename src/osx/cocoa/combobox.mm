@@ -248,7 +248,7 @@ int wxNSComboBoxControl::GetNumberOfItems() const
     return [m_comboBox numberOfItems];
 }
 
-void wxNSComboBoxControl::InsertItem(int pos, const wxString& item)
+int wxNSComboBoxControl::InsertItem(int pos, const wxString& item)
 {
     wxCFStringRef itemLabel( item );
     NSString* const cocoaStr = itemLabel.AsNSString();
@@ -267,6 +267,8 @@ void wxNSComboBoxControl::InsertItem(int pos, const wxString& item)
     }
 
     [m_comboBox insertItemWithObjectValue:cocoaStr atIndex:pos];
+
+    return pos;
 }
 
 void wxNSComboBoxControl::RemoveItem(int pos)

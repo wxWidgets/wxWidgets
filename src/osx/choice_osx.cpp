@@ -108,10 +108,9 @@ int wxChoice::DoInsertItems(const wxArrayStringsAdapter & items,
                             void **clientData, wxClientDataType type)
 {
     const unsigned int numItems = items.GetCount();
+    unsigned int idx = pos;
     for( unsigned int i = 0; i < numItems; ++i, ++pos )
     {
-        unsigned int idx;
-
 #if wxUSE_STD_CONTAINERS
         if ( IsSorted() )
         {
@@ -137,7 +136,7 @@ int wxChoice::DoInsertItems(const wxArrayStringsAdapter & items,
 
     DoAfterItemCountChange();
 
-    return pos - 1;
+    return idx;
 }
 
 void wxChoice::DoDeleteOneItem(unsigned int n)

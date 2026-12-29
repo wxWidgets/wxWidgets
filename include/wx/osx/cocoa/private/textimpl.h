@@ -190,7 +190,7 @@ public :
 
     virtual int GetNumberOfItems() const override;
 
-    virtual void InsertItem(int pos, const wxString& item) override;
+    virtual int InsertItem(int pos, const wxString& item) override;
     virtual void RemoveItem(int pos) override;
 
     virtual void Clear() override;
