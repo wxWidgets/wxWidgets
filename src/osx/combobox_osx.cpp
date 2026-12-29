@@ -214,8 +214,8 @@ void wxComboBox::SetString(unsigned int n, const wxString& s)
     if ( sel == int(n) )
     {
         SetSelection(n);
+        SetValue(s); // changing the item in the list won't update the display item
     }
-    SetValue(s); // changing the item in the list won't update the display item
 }
 
 void wxComboBox::EnableTextChangedEvents(bool WXUNUSED(enable))
