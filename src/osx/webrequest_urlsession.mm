@@ -49,15 +49,29 @@
 
 - (void)registerRequest:(wxWebRequestURLSession*)request task:(NSURLSessionTask*)task
 {
-    [m_requests setObject:[NSValue valueWithPointer:request] forKey:task];
+    @synchronized(self)
+    {
+        [m_requests setObject:[NSValue valueWithPointer:request] forKey:task];
+    }
+}
+
+- (void)unregisterTask:(NSURLSessionTask*)task
+{
+    @synchronized(self)
+    {
+        [m_requests removeObjectForKey:task];
+    }
 }
 
 - (wxWebRequestURLSession*)requestForTask:(NSURLSessionTask*)task
 {
     wxWebRequestURLSession* request = nullptr;
-    NSValue* val = [m_requests objectForKey:task];
-    if (val)
-        request = static_cast<wxWebRequestURLSession*>(val.pointerValue);
+    @synchronized(self)
+    {
+        NSValue* val = [m_requests objectForKey:task];
+        if (val)
+            request = static_cast<wxWebRequestURLSession*>(val.pointerValue);
+    }
 
     return request;
 }
@@ -83,7 +97,7 @@
     request->HandleCompletion(error);
 
     // After the task is completed it no longer needs to be mapped
-    [m_requests removeObjectForKey:task];
+    [self unregisterTask:task];
 }
 
 - (void)URLSession:(NSURLSession *)session
@@ -142,8 +156,11 @@
         // host name is not or vice versa, so just skip all the checks if we're
         // configured to skip any of them.
         if (request->GetSecurityFlags() != 0)
+        {
             completionHandler(NSURLSessionAuthChallengeUseCredential,
                               [NSURLCredential credentialForTrust:challenge.protectionSpace.serverTrust]);
+            return;
+        }
     }
 
     completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
@@ -303,11 +320,17 @@ wxWebRequest::Result wxWebRequestURLSession::Execute()
     if ( !result )
         return result;
 
+    // The delegate is still used for the authentication challenges, even if
+    // the completion handler is called instead of its other methods.
+    [m_sessionImpl.GetDelegate() registerRequest:this task:m_task];
+
     // Do run the task now.
     [m_task resume];
 
     // Block until it completes.
     sem->Wait();
+
+    [m_sessionImpl.GetDelegate() unregisterTask:m_task];
 
     // Process the results.
     if ( taskResult.data )
@@ -496,19 +519,13 @@ wxString wxWebResponseURLSession::GetSuggestedFileName() const
 wxWebSessionURLSession::wxWebSessionURLSession(Mode mode)
     : wxWebSessionImpl(mode)
 {
-    switch ( mode )
-    {
-        case Mode::Async:
-            m_delegate = [[wxWebSessionDelegate alloc] initWithSession:this];
-            break;
-
-        case Mode::Sync:
-            m_delegate = nil;
-    }
+    m_delegate = [[wxWebSessionDelegate alloc] initWithSession:this];
 }
 
 wxWebSessionURLSession::~wxWebSessionURLSession()
 {
+    // The session and its delegate are not freed without doing this.
+    [m_session finishTasksAndInvalidate];
     [m_session release];
     [m_delegate release];
 #ifdef __WXDARWIN_OSX__
