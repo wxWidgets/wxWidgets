@@ -413,6 +413,46 @@ NSTextAlignment ConvertToNativeHorizontalTextAlignment(int alignment)
         return NSLeftTextAlignment;
 }
 
+// Show the title or the bitmap of the column in its header.
+void UpdateColumnHeader(NSTableColumn* nativeColumn, const wxDataViewColumn* column)
+{
+    NSCell* const cell = [nativeColumn headerCell];
+    const NSTextAlignment
+        align = ConvertToNativeHorizontalTextAlignment(column->GetAlignment());
+    [cell setAlignment:align];
+
+    const wxBitmapBundle bitmap = column->GetBitmapBundle();
+    NSImage* const image = bitmap.IsOk() ? wxOSXGetImageFromBundle(bitmap) : nil;
+    if ( !image )
+    {
+        [cell setStringValue:wxCFStringRef(column->GetTitle()).AsNSString()];
+        return;
+    }
+
+    // Setting the image of the cell is not enough, as it isn't drawn by
+    // NSTableHeaderCell, at least under macOS 27, so use it as a part of the
+    // text, centering it vertically.
+    const NSSize size = [image size];
+    NSTextAttachment* const attachment = [[NSTextAttachment alloc] init];
+    [attachment setImage:image];
+    [attachment setBounds:NSMakeRect(0, ([[cell font] capHeight] - size.height) / 2,
+                                     size.width, size.height)];
+
+    NSMutableAttributedString* const text = [[NSMutableAttributedString alloc]
+        initWithAttributedString:[NSAttributedString attributedStringWithAttachment:attachment]];
+    [attachment release];
+
+    NSMutableParagraphStyle* const style = [[NSMutableParagraphStyle alloc] init];
+    [style setAlignment:align];
+    [text addAttribute:NSParagraphStyleAttributeName
+                 value:style
+                 range:NSMakeRange(0, [text length])];
+    [style release];
+
+    [cell setAttributedStringValue:text];
+    [text release];
+}
+
 NSTableColumn* CreateNativeColumn(const wxDataViewColumn *column)
 {
     wxDataViewRenderer * const renderer = column->GetRenderer();
@@ -449,10 +489,7 @@ NSTableColumn* CreateNativeColumn(const wxDataViewColumn *column)
     wxDataViewRendererNativeData * const renderData = renderer->GetNativeData();
 
     // setting the header:
-    [[nativeColumn headerCell] setAlignment:
-        ConvertToNativeHorizontalTextAlignment(column->GetAlignment())];
-    [[nativeColumn headerCell] setStringValue:
-        wxCFStringRef(column->GetTitle()).AsNSString()];
+    UpdateColumnHeader(nativeColumn, column);
     renderData->ApplyLineBreakMode([nativeColumn headerCell]);
 
     // setting data cell's properties:
@@ -3851,7 +3888,7 @@ bool wxDataViewColumn::IsSortKey() const
 void wxDataViewColumn::SetAlignment(wxAlignment align)
 {
     m_alignment = align;
-    [[m_NativeDataPtr->GetNativeColumnPtr() headerCell] setAlignment:ConvertToNativeHorizontalTextAlignment(align)];
+    UpdateColumnHeader(m_NativeDataPtr->GetNativeColumnPtr(), this);
     if (m_renderer && !m_renderer->IsCustomRenderer() &&
         (m_renderer->GetAlignment() == wxDVR_DEFAULT_ALIGNMENT))
         m_renderer->OSXUpdateAlignment();
@@ -3863,7 +3900,7 @@ void wxDataViewColumn::SetBitmap(const wxBitmapBundle& bitmap)
     // the title is removed:
     m_title.clear();
     wxDataViewColumnBase::SetBitmap(bitmap);
-    [[m_NativeDataPtr->GetNativeColumnPtr() headerCell] setImage:wxOSXGetImageFromBundle(bitmap)];
+    UpdateColumnHeader(m_NativeDataPtr->GetNativeColumnPtr(), this);
 }
 
 void wxDataViewColumn::SetMaxWidth(int maxWidth)
@@ -3953,7 +3990,7 @@ void wxDataViewColumn::SetTitle(const wxString& title)
     // the bitmap is removed:
     wxDataViewColumnBase::SetBitmap(wxBitmapBundle());
     m_title = title;
-    [[m_NativeDataPtr->GetNativeColumnPtr() headerCell] setStringValue:wxCFStringRef(title).AsNSString()];
+    UpdateColumnHeader(m_NativeDataPtr->GetNativeColumnPtr(), this);
 }
 
 void wxDataViewColumn::SetWidth(int width)
