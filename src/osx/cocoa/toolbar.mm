@@ -299,8 +299,7 @@ void wxToolBarTool::SetToolbarItemRef( WX_NSToolbarItem ref )
 
 - (void)setSelectable:(bool) value
 {
-    wxUnusedVar(value);
-    m_isSelectable = true;
+    m_isSelectable = value;
 }
 
 - (NSArray *)toolbarDefaultItemIdentifiers:(NSToolbar*)toolbar
