@@ -309,10 +309,8 @@ private:
         [item setLabel:cf.AsNSString()];
 
         const wxBitmapBundle bitmap = notebook.GetPageBitmapBundle(i);
-        if ( bitmap.IsOk() )
-        {
-            [(WXCTabViewImageItem*) item setImage: wxOSXGetImageFromBundle(bitmap)];
-        }
+        // Reset the image if there is none, the item could have had one before.
+        [(WXCTabViewImageItem*) item setImage: bitmap.IsOk() ? wxOSXGetImageFromBundle(bitmap) : nil];
     }
 };
 
