@@ -31,6 +31,7 @@
 #include "wx/osx/private.h"
 #include "wx/osx/private/datatransfer.h"
 
+#include <algorithm>
 #include <memory>
 
 static wxString privateUTIPrefix = "org.wxwidgets.private.";
@@ -401,6 +402,34 @@ bool wxDataObject::ReadFromSource(wxDataObject * source)
     return transferred;
 }
 
+// Replace CR LF and CR with LF in place, return the new size in bytes.
+template <typename T>
+static CFIndex wxNormalizeLineEndings(void* buf, CFIndex size)
+{
+    T* const start = static_cast<T*>(buf);
+    T* const end = start + size / sizeof(T);
+
+    T* out = start;
+    for ( const T* p = start; p != end; ++p )
+    {
+        if ( *p == '\r' )
+        {
+            *out++ = '\n';
+            if ( p + 1 != end && p[1] == '\n' )
+                ++p;
+        }
+        else
+        {
+            *out++ = *p;
+        }
+    }
+
+    // keep the text NUL-terminated
+    std::fill(out, end, T(0));
+
+    return (out - start) * sizeof(T);
+}
+
 bool wxDataObject::ReadFromSource(wxOSXDataSource * source)
 {
     bool transferred = false;
@@ -489,15 +518,11 @@ bool wxDataObject::ReadFromSource(wxOSXDataSource * source)
 
                             if (dataFormat.GetType() == wxDF_TEXT)
                             {
-                                for (char* p = static_cast<char*>(buf); *p; p++)
-                                    if (*p == '\r')
-                                        *p = '\n';
+                                flavorDataSize = wxNormalizeLineEndings<char>(buf, flavorDataSize);
                             }
                             else if (dataFormat.GetType() == wxDF_UNICODETEXT)
                             {
-                                for (wxChar16* p = static_cast<wxChar16*>(buf); *p; p++)
-                                    if (*p == '\r')
-                                        *p = '\n';
+                                flavorDataSize = wxNormalizeLineEndings<wxChar16>(buf, flavorDataSize);
                             }
                             SetData(dataFormat, flavorDataSize, buf);
                             // multiple items are not supported in wx, set flag to true
