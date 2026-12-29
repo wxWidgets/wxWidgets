@@ -421,7 +421,7 @@ void wxListBox::Update()
 {
     wxWindow::Update();
 
-    if (m_treeview)
+    if (m_treeview && gtk_widget_get_realized(GTK_WIDGET(m_treeview)))
     {
         wxGCC_WARNING_SUPPRESS(deprecated-declarations)
         gdk_window_process_updates(gtk_widget_get_window(GTK_WIDGET(m_treeview)), true);
@@ -680,20 +680,16 @@ int wxListBox::GetSelections( wxArrayInt& aSelections ) const
 
     aSelections.Empty();
 
-    GtkTreeIter iter;
     GtkTreeSelection* selection = gtk_tree_view_get_selection(m_treeview);
 
-    if (gtk_tree_model_get_iter_first(GTK_TREE_MODEL(m_liststore), &iter))
-    { //gtk_tree_selection_get_selected_rows is GTK 2.2+ so iter instead
-        int i = 0;
-        do
-        {
-            if (gtk_tree_selection_iter_is_selected(selection, &iter))
-                aSelections.Add(i);
-
-            i++;
-        } while(gtk_tree_model_iter_next(GTK_TREE_MODEL(m_liststore), &iter));
+    GList* const rows = gtk_tree_selection_get_selected_rows(selection, nullptr);
+    for (GList* p = rows; p; p = p->next)
+    {
+        GtkTreePath* const path = static_cast<GtkTreePath*>(p->data);
+        aSelections.Add(gtk_tree_path_get_indices(path)[0]);
+        gtk_tree_path_free(path);
     }
+    g_list_free(rows);
 
     return aSelections.GetCount();
 }
