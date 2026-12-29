@@ -992,6 +992,75 @@ TEST_CASE_METHOD(MenuTestCase, "Menu::AcceleratorKeyEvent", "[menu][accelentry]"
     }
 }
 
+#ifdef __WXGTK__
+
+// wxGTK registers the accelerators with the top level menu, which changes when
+// a submenu is appended to another menu.
+TEST_CASE_METHOD(MenuTestCase, "Menu::ChangeSubMenuAccel", "[menu][accelentry]")
+{
+    if ( !EnableUITests() )
+        return;
+
+    const int id = wxWindow::NewControlId();
+
+    // Test both adding the submenu to a menu which is already used by the frame
+    // and to one which only starts being used by it later.
+    wxMenuBar* const menubar = m_frame->GetMenuBar();
+    const bool attached = GENERATE(true, false);
+    CAPTURE( attached );
+    if ( !attached )
+        m_frame->SetMenuBar(nullptr);
+
+    // It's important to append the item to the submenu before appending the
+    // submenu itself to its parent menu here.
+    wxMenu* const submenu = new wxMenu;
+    wxMenuItem* const item = submenu->Append(id, "Item\tF7");
+    item->AddExtraAccel(wxAcceleratorEntry(wxACCEL_NORMAL, WXK_F9));
+    menubar->GetMenu(0)->AppendSubMenu(submenu, "Submenu");
+
+    if ( !attached )
+        m_frame->SetMenuBar(menubar);
+
+    m_frame->Show();
+
+    wxWindow* const win = new wxWindow(m_frame, wxID_ANY);
+    win->SetFocus();
+
+    WaitFor("the window to become focused", [win]() {
+        return win->HasFocus();
+    });
+
+    MenuEventHandler menuHandler(m_frame);
+    wxUIActionSimulator sim;
+
+    sim.Char(WXK_F7);
+    wxYield();
+    menuHandler.CheckGot(id);
+
+    sim.Char(WXK_F9);
+    wxYield();
+    menuHandler.CheckGot(id);
+
+    item->SetItemLabel("Item\tF8");
+    item->ClearExtraAccels();
+    wxYield();
+
+    sim.Char(WXK_F8);
+    wxYield();
+    menuHandler.CheckGot(id);
+
+    // The old accelerators must not work any longer.
+    sim.Char(WXK_F7);
+    wxYield();
+    CHECK( !menuHandler.GotEvent() );
+
+    sim.Char(WXK_F9);
+    wxYield();
+    CHECK( !menuHandler.GotEvent() );
+}
+
+#endif // __WXGTK__
+
 #endif // wxUSE_ACCEL && wxUSE_UIACTIONSIMULATOR
 
 TEST_CASE( "wxMenuItemAccelEntry", "[menu][accelentry]" )

@@ -112,8 +112,29 @@ static wxMenu* GetRootParentMenu(wxMenu* menu)
     return menu;
 }
 
+#if wxUSE_ACCEL
+
+// Remove all accelerators of the given menu item widget, whichever group they
+// are in.
+static void RemoveAllAccels(GtkWidget* widget)
+{
+    GList* const closures = gtk_widget_list_accel_closures(widget);
+    for ( GList* p = closures; p; p = p->next )
+    {
+        GClosure* const closure = static_cast<GClosure*>(p->data);
+        GtkAccelGroup* const
+            accelGroup = gtk_accel_group_from_accel_closure(closure);
+        if ( accelGroup )
+            gtk_accel_group_disconnect(accelGroup, closure);
+    }
+    g_list_free(closures);
+}
+
+#endif // wxUSE_ACCEL
+
 // Call SetGtkLabel() to update the labels of all the items in this items sub
-// menu, recursively.
+// menu, recursively, and move their accelerators to the group of the menu which
+// is the top level one now.
 static void UpdateSubMenuItemLabels(wxMenuItem* itemMenu)
 {
     wxMenu* const menu = itemMenu->GetSubMenu();
@@ -124,7 +145,13 @@ static void UpdateSubMenuItemLabels(wxMenuItem* itemMenu)
     {
         if ( !item->IsSeparator() )
         {
+#if wxUSE_ACCEL
+            RemoveAllAccels(item->GetMenuItem());
+#endif
             item->SetGtkLabel();
+#if wxUSE_ACCEL
+            item->GTKSetExtraAccels();
+#endif
             if ( item->IsSubMenu() )
                 UpdateSubMenuItemLabels(item);
         }
