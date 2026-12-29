@@ -2411,6 +2411,34 @@ static void AdjustRangeValue(GtkRange* range, double step)
     }
 }
 
+#if GTK_CHECK_VERSION(3,4,0)
+
+// Convert smooth scrolling delta to wheel rotation, preserving the fractional
+// part for the next event for the same window and in the same direction.
+static int
+GetSmoothScrollRotation(const wxWindow* win, wxMouseWheelAxis axis, double delta)
+{
+    static const wxWindow* s_win[2];
+    static double s_remainder[2];
+
+    double& remainder = s_remainder[axis];
+    if ( win != s_win[axis] || remainder * delta < 0 )
+    {
+        s_win[axis] = win;
+        remainder = 0;
+    }
+
+    remainder += delta;
+
+    // Avoid losing the last unit due to rounding errors, e.g. in 0.1 * 10.
+    const int rotation = int(remainder + (remainder < 0 ? -1e-6 : 1e-6));
+    remainder -= rotation;
+
+    return rotation;
+}
+
+#endif // GTK_CHECK_VERSION(3,4,0)
+
 extern "C"
 {
 
@@ -2473,7 +2501,8 @@ scroll_event(GtkWidget* widget, GdkEventScroll* gdk_event, wxWindow* win)
             if (delta_x != 0)
             {
                 event.m_wheelAxis = wxMOUSE_WHEEL_HORIZONTAL;
-                event.m_wheelRotation = int(event.m_wheelDelta * delta_x);
+                event.m_wheelRotation = GetSmoothScrollRotation(
+                    win, event.m_wheelAxis, event.m_wheelDelta * delta_x);
                 handled = win->GTKProcessEvent(event);
                 if (!handled && range_h)
                 {
@@ -2484,7 +2513,8 @@ scroll_event(GtkWidget* widget, GdkEventScroll* gdk_event, wxWindow* win)
             if (delta_y != 0)
             {
                 event.m_wheelAxis = wxMOUSE_WHEEL_VERTICAL;
-                event.m_wheelRotation = int(event.m_wheelDelta * -delta_y);
+                event.m_wheelRotation = GetSmoothScrollRotation(
+                    win, event.m_wheelAxis, event.m_wheelDelta * -delta_y);
                 handled = win->GTKProcessEvent(event);
                 if (!handled && range_v)
                 {
