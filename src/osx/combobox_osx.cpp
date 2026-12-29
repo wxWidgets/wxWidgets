@@ -30,6 +30,12 @@ wxEND_EVENT_TABLE()
 
 wxComboBox::~wxComboBox()
 {
+    if ( HasClientObjectData() )
+    {
+        const unsigned int count = GetCount();
+        for ( unsigned int i = 0; i < count; ++i )
+            delete GetClientObject( i );
+    }
 }
 
 bool wxComboBox::Create(wxWindow *parent, wxWindowID id,

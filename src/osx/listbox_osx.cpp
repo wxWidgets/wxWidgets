@@ -99,9 +99,8 @@ bool wxListBox::Create(
 
 wxListBox::~wxListBox()
 {
-    m_blockEvents = true;
-    FreeData();
-    m_blockEvents = false;
+    // this also deletes the client objects, if any
+    Clear();
 
     // make sure no native events get sent to a object in destruction
     SetPeer(nullptr);
