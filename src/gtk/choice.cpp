@@ -111,6 +111,10 @@ bool wxChoice::Create( wxWindow *parent, wxWindowID id,
     const wxGtkList cells(gtk_cell_layout_get_cells(GTK_CELL_LAYOUT(m_widget)));
     if (GTK_IS_CELL_RENDERER_TEXT(cells->data))
         g_object_set(G_OBJECT(cells->data), "ellipsize", PANGO_ELLIPSIZE_END, nullptr);
+
+    // Don't let GTK measure all the items, this takes quadratic time and we
+    // compute the size needed for them in DoGetBestSize() ourselves.
+    g_object_set(gtk_bin_get_child(GTK_BIN(m_widget)), "fit-model", FALSE, nullptr);
 #else
     m_widget = gtk_combo_box_new_text();
 #endif
@@ -291,9 +295,8 @@ int wxChoice::FindString( const wxString &item, bool bCase ) const
     GtkComboBox* combobox = GTK_COMBO_BOX( m_widget );
     GtkTreeModel* model = gtk_combo_box_get_model( combobox );
     GtkTreeIter iter;
-    gtk_tree_model_get_iter_first( model, &iter );
-    if (!gtk_list_store_iter_is_valid(GTK_LIST_STORE(model), &iter ))
-        return -1;
+    if (!gtk_tree_model_get_iter_first(model, &iter))
+        return wxNOT_FOUND;
     int count = 0;
     do
     {
@@ -358,15 +361,7 @@ unsigned int wxChoice::GetCount() const
     wxCHECK_MSG( m_widget != nullptr, 0, wxT("invalid control") );
 
     GtkComboBox* combobox = GTK_COMBO_BOX( m_widget );
-    GtkTreeModel* model = gtk_combo_box_get_model( combobox );
-    GtkTreeIter iter;
-    gtk_tree_model_get_iter_first( model, &iter );
-    if (!gtk_list_store_iter_is_valid(GTK_LIST_STORE(model), &iter ))
-        return 0;
-    unsigned int ret = 1;
-    while (gtk_tree_model_iter_next( model, &iter ))
-        ret++;
-    return ret;
+    return gtk_tree_model_iter_n_children(gtk_combo_box_get_model(combobox), nullptr);
 }
 
 void wxChoice::SetSelection( int n )
