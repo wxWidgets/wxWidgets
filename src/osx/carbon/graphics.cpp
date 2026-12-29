@@ -12,6 +12,8 @@
 #include "wx/graphics.h"
 #include "wx/private/graphics.h"
 
+#include <vector>
+
 #ifndef WX_PRECOMP
     #include "wx/dcclient.h"
     #include "wx/dcmemory.h"
@@ -1558,7 +1560,15 @@ private:
     CGAffineTransform m_initTransform;
     CGAffineTransform m_windowTransform;
     bool m_invisible;
-    int m_stateStackLevel;
+
+    // The modes, which are part of the native state too, for each PushState().
+    struct SavedModes
+    {
+        wxAntialiasMode antialias;
+        wxInterpolationQuality interpolation;
+        wxCompositionMode composition;
+    };
+    std::vector<SavedModes> m_savedModes;
 
 #if wxOSX_USE_COCOA_OR_CARBON
     wxCFRef<HIShapeRef> m_clipRgn;
@@ -1857,7 +1867,7 @@ bool wxMacCoreGraphicsContext::EnsureIsValid()
             CGContextSetTextMatrix( m_cgContext, CGAffineTransformIdentity );
             m_contextSynthesized = true;
             CGContextSaveGState( m_cgContext );
-            m_stateStackLevel = 0;
+            m_savedModes.clear();
 
 #if 0 // turn on for debugging of clientdc
             static float color = 0.5 ;
@@ -2092,7 +2102,7 @@ void wxMacCoreGraphicsContext::EmulateResetClip()
     // path is stored on the top of the stack. It's guaranteed to work only
     // when no PushState() was called before because in this case a reference
     // state (initial state without clipping region) is on the top of the stack.
-    wxASSERT_MSG(m_stateStackLevel == 0,
+    wxASSERT_MSG(m_savedModes.empty(),
                  "Resetting the clip may not work when PushState() was called before");
     CGAffineTransform transform = CGContextGetCTM( m_cgContext );
     CGContextRestoreGState( m_cgContext );
@@ -2354,7 +2364,7 @@ void wxMacCoreGraphicsContext::SetNativeContext( CGContextRef cg )
         CGContextSaveGState( m_cgContext );
         CGContextSetTextMatrix( m_cgContext, CGAffineTransformIdentity );
         CGContextSaveGState( m_cgContext );
-        m_stateStackLevel = 0;
+        m_savedModes.clear();
         m_contextSynthesized = false;
     }
 }
@@ -2458,7 +2468,7 @@ void wxMacCoreGraphicsContext::PushState()
         return;
 
     CGContextSaveGState( m_cgContext );
-    m_stateStackLevel++;
+    m_savedModes.push_back({m_antialias, m_interpolation, m_composition});
 }
 
 void wxMacCoreGraphicsContext::PopState()
@@ -2466,9 +2476,14 @@ void wxMacCoreGraphicsContext::PopState()
     if (!EnsureIsValid())
         return;
 
-    wxCHECK_RET(m_stateStackLevel > 0, "No state to pop");
+    wxCHECK_RET(!m_savedModes.empty(), "No state to pop");
     CGContextRestoreGState( m_cgContext );
-    m_stateStackLevel--;
+
+    const SavedModes& modes = m_savedModes.back();
+    m_antialias = modes.antialias;
+    m_interpolation = modes.interpolation;
+    m_composition = modes.composition;
+    m_savedModes.pop_back();
 }
 
 void wxMacCoreGraphicsContext::DoDrawText( const wxString &str, wxDouble x, wxDouble y )
