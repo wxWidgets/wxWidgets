@@ -60,11 +60,7 @@
 {
     if ( [url isFileURL] )
     {
-        NSString* filename = [url path];
-        NSString* resolvedLink = [[NSFileManager defaultManager] destinationOfSymbolicLinkAtPath:filename error:nil];
-
-        if ( resolvedLink != nil )
-            filename = resolvedLink;
+        NSString* filename = [[url URLByResolvingSymlinksInPath] path];
 
         BOOL isDir = NO;
         if( [[NSFileManager defaultManager]
