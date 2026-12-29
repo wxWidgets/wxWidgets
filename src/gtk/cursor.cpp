@@ -309,6 +309,24 @@ void wxCursor::InitFromStock( wxStockCursor cursorId )
         M_CURSORDATA->m_cursor = gdk_cursor_new_from_name(display, "move");
         return;
     }
+
+    // There are no appropriate GdkCursorType values for these cursors.
+    const char* name = nullptr;
+    switch (cursorId)
+    {
+        case wxCURSOR_SIZENWSE:  name = "nwse-resize"; break;
+        case wxCURSOR_SIZENESW:  name = "nesw-resize"; break;
+        case wxCURSOR_NO_ENTRY:  name = "not-allowed"; break;
+        case wxCURSOR_ARROWWAIT: name = "progress";    break;
+        case wxCURSOR_MAGNIFIER: name = "zoom-in";     break;
+        default: break;
+    }
+    if (name)
+    {
+        M_CURSORDATA->m_cursor = gdk_cursor_new_from_name(display, name);
+        if (M_CURSORDATA->m_cursor)
+            return;
+    }
 #endif
     M_CURSORDATA->m_cursor = gdk_cursor_new_for_display(display, gdk_cur);
 }
