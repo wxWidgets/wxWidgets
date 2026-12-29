@@ -705,6 +705,13 @@ wxStatusBar::MSWWindowProc(WXUINT nMsg, WXWPARAM wParam, WXLPARAM lParam)
         );
     }
 
+    if ( nMsg == WM_SETFONT )
+    {
+        auto rc = wxStatusBarBase::MSWWindowProc(nMsg, wParam, lParam);
+        GetParent()->SendSizeEvent();
+        return rc;
+    }
+
     return wxStatusBarBase::MSWWindowProc(nMsg, wParam, lParam);
 }
 
