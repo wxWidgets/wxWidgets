@@ -3095,6 +3095,10 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
             PangoRectangle rect;
             int byte_index = 0;
 
+            // Number of characters in the current grapheme, they all use the
+            // same extent.
+            size_t count = 1;
+
             // We start at index 1 because the index 0 corresponds to the
             // position before the first character.
             for (int char_index = 1; pango_layout_iter_next_char(iter); ++char_index)
@@ -3110,7 +3114,10 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
                 // We need to know the last byte_index for later, so always get it
                 byte_index = pango_layout_iter_get_index(iter);
                 if (!attrs[char_index].is_cursor_position)
+                {
+                    count++;
                     continue;
+                }
 
                 pango_layout_index_to_pos(layout, byte_index, &rect);
                 if (rect.width < 0)
@@ -3118,7 +3125,8 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
                 else
                     w = rect.x;
 
-                widths.Add(PANGO_PIXELS(w));
+                widths.Add(PANGO_PIXELS(w), count);
+                count = 1;
             }
 
             // From the num_chars check, we know at least one character exists,

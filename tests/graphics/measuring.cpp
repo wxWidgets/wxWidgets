@@ -243,6 +243,20 @@ TEST_CASE("wxDC::GetPartialTextExtent", "[dc][text-extent][partial]")
         return;
 #endif
     CHECK( widths[4] == dc.GetTextExtent("Hello").x );
+
+#ifdef __WXGTK__
+    // There must be an element for each character, including combining ones.
+    const wxString s = wxString::FromUTF8("e\xCC\x81xyz");
+    REQUIRE( dc.GetPartialTextExtents(s, widths) );
+    REQUIRE( widths.size() == 5 );
+    CHECK( widths[0] == widths[1] );
+    for ( size_t n = 1; n < s.length(); n++ )
+    {
+        // Allow for the difference due to rounding.
+        INFO("n=" << n);
+        CHECK( abs(widths[n] - dc.GetTextExtent(s.Left(n + 1)).x) <= 1 );
+    }
+#endif // __WXGTK__
 }
 
 #ifdef TEST_GC
