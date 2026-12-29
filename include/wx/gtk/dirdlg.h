@@ -39,6 +39,7 @@ public:
 
     virtual int ShowModal() override;
     virtual void EndModal(int retCode) override;
+    virtual void SetMessage(const wxString& message) override;
     void SetPath(const wxString& path) override;
 
     // Implementation only.

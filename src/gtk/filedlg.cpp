@@ -521,6 +521,13 @@ void wxFileDialog::SetMessage(const wxString& message)
 {
     m_message = message;
     SetTitle(message);
+#if GTK_CHECK_VERSION(3,20,0)
+    if (m_fileChooserNative)
+    {
+        gtk_native_dialog_set_title(
+            GTK_NATIVE_DIALOG(m_fileChooserNative), message.utf8_str());
+    }
+#endif
 }
 
 void wxFileDialog::SetPath(const wxString& path)
