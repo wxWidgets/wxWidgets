@@ -540,36 +540,21 @@ void wxStatusBar::SetStatusStyles(int n, const int styles[])
     }
 }
 
-// Fill a rectangle with the given colour while forcing the alpha channel to
-// opaque (0xFF).
-//
-// uxtheme draws the ExplorerStatusBar borders / field backgrounds with BGRA
-// pixels that have A = 0 (fully transparent).  A normal FillRect (or solid
-// brush) therefore has no visible effect.  We must explicitly set the alpha
-// channel; the StretchDIBits + SRCPAINT trick below is a lightweight
-// equivalent of BufferedPaintMakeOpaque().
-static void FillAlphaAndClip(HDC hdc,  COLORREF clr, wxRect rect)
+// Replace black pixels with the specified colour.
+static void ReplaceBlack(HDC hdc, int w, int h, COLORREF col)
 {
-    BITMAPINFO bi = {};
-    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biWidth = 1;
-    bi.bmiHeader.biHeight = 1;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
-    RGBQUAD bitmapBits = { GetBValue(clr), GetGValue(clr), GetRValue(clr), 0xFF};
-
-    ::StretchDIBits(hdc,
-                    rect.GetLeft(), rect.GetTop(),
-                    rect.GetWidth(), rect.GetHeight(),
-                    0, 0, 1, 1,
-                    &bitmapBits, &bi,
-                    DIB_RGB_COLORS,
-                    SRCPAINT);
-
-    ::ExcludeClipRect(hdc,
-                      rect.GetLeft(), rect.GetTop(),
-                      rect.GetRight(), rect.GetBottom());
+    // Create memory DC with a bitmap buffer selected.
+    MemoryHDC memDC(hdc);
+    CompatibleBitmap buffer(hdc, w, h);
+    SelectInHDC select(memDC, buffer);
+    // Fill buffer with the replacement colour.
+    AutoHBRUSH hBrush(col);
+    RECT rc = { 0, 0, w, h };
+    ::FillRect(memDC, &rc, hBrush);
+    // Copy everything except black from hdc to buffer.
+    ::TransparentBlt(memDC, 0, 0, w, h, hdc, 0, 0, w, h, RGB(0, 0, 0));
+    // Copy the result from the buffer back to hdc.
+    ::BitBlt(hdc, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
 }
 
 WXLRESULT
@@ -669,35 +654,27 @@ wxStatusBar::MSWWindowProc(WXUINT nMsg, WXWPARAM wParam, WXLPARAM lParam)
                 {
                     HDC hdc = GetHdcOf(dc);
 
-                    // We intentionally don't pass "this" to GetMetric() to
-                    // avoid scaling the edge by DPI as Windows doesn't do it
-                    // for small gaps like this.
-                    const int edge = wxSystemSettings::GetMetric(wxSYS_EDGE_X);
+                    // Remove black lines surrounding the fields and gripper.
+                    ReplaceBlack(hdc, rectTotal.width, rectTotal.height, col.GetPixel());
 
+                    // Draw horizontal border line across top.
+                    AutoHPEN hPen(col.ChangeLightness(110).GetPixel());
+                    SelectInHDC selPen(hdc, hPen);
+                    wxDrawLine(hdc, 0, 0, rectTotal.width, 0);
+
+                    // Draw a vertical border line to the right of fields
+                    // without wxSB_FLAT.
                     wxRect rectField;
                     const int count = GetFieldsCount();
-                    for ( int i = 0; i < count; i++ )
+                    for ( int i = 0; i < count - 1; i++ )
                     {
-                        GetFieldRect(i, rectField);
-
-                        rectField.Inflate(0, edge);
-                        rectField.width += edge;
-
-                        // Draw field background without affecting the text.
-                        FillAlphaAndClip(hdc, col.GetPixel(), rectField);
+                        if ( m_panes[i].GetStyle() != wxSB_FLAT )
+                        {
+                            GetFieldRect(i, rectField);
+                            int x = rectField.x + rectField.width;
+                            wxDrawLine(hdc, x, rectField.y, x, rectField.GetBottom());
+                        }
                     }
-
-                    // Draw grip background without affecting the glyphs.
-                    rect.x = rectField.GetRight();
-                    rect.width = rectTotal.width - rect.x + 1;
-                    rect.y = rectField.y;
-                    rect.height = rectTotal.height - rect.y + 1;
-                    FillAlphaAndClip(hdc, col.GetPixel(), rect);
-
-                    // Fill status bar borders and field separators with fixed
-                    // border color.
-                    COLORREF backColor = col.ChangeLightness(109).GetPixel();
-                    FillAlphaAndClip(hdc, backColor, rectTotal);
                 }
 
                 return bmp;
