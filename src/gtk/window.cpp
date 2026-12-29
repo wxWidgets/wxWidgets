@@ -2227,10 +2227,56 @@ gtk_window_button_release_callback( GtkWidget *widget,
 
 //-----------------------------------------------------------------------------
 
+// Convert client coordinates of the given window to the client coordinates of
+// its parent.
+//
+// This is called for each mouse move, so avoid using ClientToScreen() and
+// ScreenToClient() if possible, as both of them require a round trip to the
+// server when using X11, unlike getting the position of a child GdkWindow.
+static wxPoint
+ClientToParentClient(wxWindowGTK* win, wxWindowGTK* parent, const wxPoint& pos)
+{
+    GdkWindow* const windowParent = parent->GTKGetMainWindow();
+    GdkWindow* window = win->GTKGetMainWindow();
+
+    wxPoint offset;
+    while ( window && window != windowParent )
+    {
+        int x, y;
+        gdk_window_get_position(window, &x, &y);
+        offset += wxPoint(x, y);
+
+        window = gdk_window_get_parent(window);
+    }
+
+    // This happens if the windows are not realized yet or if the parent is in
+    // another top level window.
+    if ( !window || !win->m_isGtkPositionValid ||
+            (!parent->m_isGtkPositionValid && !parent->IsTopLevel()) )
+        return parent->ScreenToClient(win->ClientToScreen(pos));
+
+    // Take into account that windows without their own GdkWindow use the one of
+    // their GTK parent and that the client coordinates are mirrored in RTL.
+    const auto getOrigin = [](wxWindowGTK* w)
+    {
+        GtkAllocation a = { 0, 0, 0, 0 };
+        if ( !w->m_wxwindow && !gtk_widget_get_has_window(w->m_widget) )
+            gtk_widget_get_allocation(w->m_widget, &a);
+        return wxPoint(a.x, a.y);
+    };
+    const auto mirror = [](wxWindowGTK* w, wxPoint pt)
+    {
+        if ( w->GetLayoutDirection() == wxLayout_RightToLeft )
+            pt.x = w->GetClientSize().x - pt.x;
+        return pt;
+    };
+
+    return mirror(parent, mirror(win, pos) + getOrigin(win) + offset - getOrigin(parent));
+}
+
 static void SendSetCursorEvent(wxWindowGTK* win, int x, int y)
 {
     wxPoint posClient(x, y);
-    const wxPoint posScreen = win->ClientToScreen(posClient);
 
     wxWindowGTK* w = win;
     for ( ;; )
@@ -2249,10 +2295,11 @@ static void SendSetCursorEvent(wxWindowGTK* win, int x, int y)
         if (w->GetCursor().IsOk())
             break;
 
-        w = w->GetParent();
-        if (w == nullptr || w->m_widget == nullptr || !gtk_widget_get_visible(w->m_widget))
+        wxWindowGTK* const parent = w->GetParent();
+        if (parent == nullptr || parent->m_widget == nullptr || !gtk_widget_get_visible(parent->m_widget))
             break;
-        posClient = w->ScreenToClient(posScreen);
+        posClient = ClientToParentClient(w, parent, posClient);
+        w = parent;
     }
     if (win->m_needCursorReset)
         win->GTKUpdateCursor();
