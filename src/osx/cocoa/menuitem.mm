@@ -155,9 +155,14 @@ void wxMacCocoaMenuItemSetAccelerator( NSMenuItem* menuItem, wxAcceleratorEntry*
             modifiers |= NSShiftKeyMask ;
 
         unichar shortcut = 0;
-        if ( key >= WXK_F1 && key <= WXK_F15 )
+        if ( key >= WXK_F1 && key <= WXK_F24 )
         {
             shortcut = NSF1FunctionKey + ( key - WXK_F1 );
+        }
+        else if ( key >= WXK_NUMPAD0 && key <= WXK_NUMPAD9 )
+        {
+            modifiers |= NSNumericPadKeyMask;
+            shortcut = '0' + ( key - WXK_NUMPAD0 );
         }
         else
         {
@@ -211,8 +216,46 @@ void wxMacCocoaMenuItemSetAccelerator( NSMenuItem* menuItem, wxAcceleratorEntry*
                     shortcut = NSEndFunctionKey ;
                     break ;
 
+                case WXK_INSERT :
+                    shortcut = NSInsertFunctionKey ;
+                    break ;
+
+                case WXK_HELP :
+                    shortcut = NSHelpFunctionKey ;
+                    break ;
+
                 case WXK_NUMPAD_ENTER :
                     shortcut = NSEnterCharacter;
+                    break;
+
+                case WXK_NUMPAD_ADD :
+                    modifiers |= NSNumericPadKeyMask;
+                    shortcut = '+';
+                    break;
+
+                case WXK_NUMPAD_SUBTRACT :
+                    modifiers |= NSNumericPadKeyMask;
+                    shortcut = '-';
+                    break;
+
+                case WXK_NUMPAD_MULTIPLY :
+                    modifiers |= NSNumericPadKeyMask;
+                    shortcut = '*';
+                    break;
+
+                case WXK_NUMPAD_DIVIDE :
+                    modifiers |= NSNumericPadKeyMask;
+                    shortcut = '/';
+                    break;
+
+                case WXK_NUMPAD_EQUAL :
+                    modifiers |= NSNumericPadKeyMask;
+                    shortcut = '=';
+                    break;
+
+                case WXK_NUMPAD_DECIMAL :
+                    modifiers |= NSNumericPadKeyMask;
+                    shortcut = '.';
                     break;
 
                 case WXK_BACK :
@@ -230,6 +273,13 @@ void wxMacCocoaMenuItemSetAccelerator( NSMenuItem* menuItem, wxAcceleratorEntry*
 
         [menuItem setKeyEquivalent:[NSString stringWithCharacters:&shortcut length:1]];
         [menuItem setKeyEquivalentModifierMask:modifiers];
+
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 120000
+        // Don't let the system replace the characters of the numpad keys with
+        // other ones depending on the layout of the main part of the keyboard.
+        if ( WX_IS_MACOS_AVAILABLE(12, 0) )
+            [menuItem setAllowsAutomaticKeyEquivalentLocalization:!(modifiers & NSNumericPadKeyMask)];
+#endif
     }
 #endif // wxUSE_ACCEL
 }
