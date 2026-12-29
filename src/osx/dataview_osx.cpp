@@ -363,7 +363,7 @@ void wxOSXDataViewModelNotifier::DoAdjustAutosizedColumns()
       wxDataViewColumn *column = m_DataViewCtrlPtr->GetColumnPtr(col);
 
       if ( column->GetWidthVariable() == wxCOL_WIDTH_AUTOSIZE )
-        m_DataViewCtrlPtr->GetDataViewPeer()->FitColumnWidthToContent(col);
+        m_DataViewCtrlPtr->GetDataViewPeer()->FitColumnWidthToContent(m_DataViewCtrlPtr->GetColumnPosition(column));
   }
 }
 
