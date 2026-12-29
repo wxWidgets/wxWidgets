@@ -39,8 +39,7 @@ public :
     wxSpinButtonCocoaImpl(wxWindowMac* peer , WXWidget w) :
         wxWidgetCocoaImpl(peer, w)
     {
-        m_formerValue = 0;
-        m_trackValue = false;
+        m_formerValue = [(NSStepper*)w intValue];
     }
 
     ~wxSpinButtonCocoaImpl()
@@ -53,47 +52,29 @@ public :
     virtual void SetIncrement(int value) override;
     virtual int GetIncrement() const override;
     virtual void controlAction(WXWidget slf, void* _cmd, void *sender) override;
-    virtual void mouseEvent(WX_NSEvent event, WXWidget slf, void* _cmd) override;
 private:
+    // The last value known to wx, used to find out how the user changed it.
     int m_formerValue;
-    bool m_trackValue;
 };
 
 void wxSpinButtonCocoaImpl::SetValue(wxInt32 v)
 {
     [(NSStepper*)m_osxView setIntValue:v];
-    if ( m_trackValue )
-        m_formerValue = [(NSStepper*)m_osxView intValue];
+    m_formerValue = [(NSStepper*)m_osxView intValue];
 }
 
 void wxSpinButtonCocoaImpl::SetMinimum(wxInt32 v)
 {
     [(NSStepper*)m_osxView setMinValue:(double)v];
     // Current value might be adjusted.
-    if ( m_trackValue )
-        m_formerValue = [(NSStepper*)m_osxView intValue];
+    m_formerValue = [(NSStepper*)m_osxView intValue];
 }
 
 void wxSpinButtonCocoaImpl::SetMaximum(wxInt32 v)
 {
     [(NSStepper*)m_osxView setMaxValue:(double)v];
     // Current value might be adjusted.
-    if ( m_trackValue )
-        m_formerValue = [(NSStepper*)m_osxView intValue];
-}
-
-void wxSpinButtonCocoaImpl::mouseEvent(WX_NSEvent event, WXWidget slf, void *_cmd)
-{
-
-    // Save and track the current value which may be changed
-    // in the mouse event handler
-    if ( strcmp( sel_getName((SEL) _cmd) , "mouseDown:") == 0 )
-    {
-        m_formerValue = [(NSStepper*)m_osxView intValue];
-        m_trackValue = true;
-    }
-
-    wxWidgetCocoaImpl::mouseEvent(event, slf, _cmd);
+    m_formerValue = [(NSStepper*)m_osxView intValue];
 }
 
 void wxSpinButtonCocoaImpl::controlAction( WXWidget WXUNUSED(slf), void *WXUNUSED(_cmd), void *WXUNUSED(sender))
@@ -104,23 +85,37 @@ void wxSpinButtonCocoaImpl::controlAction( WXWidget WXUNUSED(slf), void *WXUNUSE
         // because wx expects to be able to veto
         // a change we must revert the value change
         // and expose it
-        int currentValue = [(NSStepper*)m_osxView intValue];
-        [(NSStepper*)m_osxView setIntValue:m_formerValue];
-        int inc = currentValue-m_formerValue;
+        NSStepper* const stepper = (NSStepper*)m_osxView;
+        const int currentValue = [stepper intValue];
+        [stepper setIntValue:m_formerValue];
 
-        // adjust for wrap arounds
-        if ( inc > 1 )
-            inc = -1;
-        else if (inc < -1 )
-            inc = 1;
+        if ( currentValue != m_formerValue )
+        {
+            bool up = currentValue > m_formerValue;
 
-        if ( inc == 1 )
-            wxpeer->TriggerScrollEvent(wxEVT_SCROLL_LINEUP);
-        else if ( inc == -1 )
-            wxpeer->TriggerScrollEvent(wxEVT_SCROLL_LINEDOWN);
+            // adjust for wrap arounds
+            if ( [stepper valueWraps] )
+            {
+                const int inc = GetIncrement();
+                if ( up )
+                {
+                    if ( currentValue != m_formerValue + inc &&
+                            m_formerValue - inc < [stepper minValue] )
+                        up = false;
+                }
+                else
+                {
+                    if ( currentValue != m_formerValue - inc &&
+                            m_formerValue + inc > [stepper maxValue] )
+                        up = true;
+                }
+            }
 
-        m_formerValue = [(NSStepper*)m_osxView intValue];
-        m_trackValue = false;
+            wxpeer->TriggerScrollEvent(up ? wxEVT_SCROLL_LINEUP
+                                          : wxEVT_SCROLL_LINEDOWN);
+        }
+
+        m_formerValue = [stepper intValue];
     }
 }
 
