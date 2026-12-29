@@ -1183,6 +1183,16 @@ void wxFileDialog::MSWOnFileOK()
     TransferDataFromExtraControl();
 }
 
+// Check the index against the actual filters at show time, as the wildcard
+// can change after SetFilterIndex(). Fall back to the first filter.
+static int GetValidFilterIndex(int index, size_t count)
+{
+    wxCHECK_MSG( index >= 0 && static_cast<size_t>(index) < count,
+                 0, "Invalid file dialog filter index" );
+
+    return index;
+}
+
 // helper used below in ShowCommFileDialog(): style is used to determine
 // whether to show the "Save file" dialog (if it contains wxFD_SAVE bit) or
 // "Open file" one; returns true on success or false on failure in which case
@@ -1438,7 +1448,7 @@ int wxFileDialog::ShowCommFileDialog(WXHWND hWndParent)
 
     size_t items = wxParseCommonDialogsFilter(m_wildCard, wildDescriptions, wildFilters);
 
-    wxASSERT_MSG( items > 0 , wxT("empty wildcard list") );
+    wxCHECK_MSG( items > 0, wxID_CANCEL, "Empty wildcard list" );
 
     wxString filterBuffer;
 
@@ -1457,9 +1467,10 @@ int wxFileDialog::ShowCommFileDialog(WXHWND hWndParent)
         }
     }
 
+    const int filterIndex = GetValidFilterIndex(m_filterIndex, items);
     of.lpstrFilter  = filterBuffer.t_str();
-    of.nFilterIndex = m_filterIndex + 1;
-    m_currentlySelectedFilterIndex = m_filterIndex;
+    of.nFilterIndex = filterIndex + 1;
+    m_currentlySelectedFilterIndex = filterIndex;
 
     //=== Setting defaultFileName >>=========================================
 
@@ -1644,7 +1655,8 @@ int wxFileDialog::ShowIFileDialog(WXHWND hWndParent)
         if ( FAILED(hr) )
             wxLogApiError(wxS("IFileDialog::SetFileTypes"), hr);
 
-        hr = fileDialog->SetFileTypeIndex(m_filterIndex + 1);
+        const int filterIndex = GetValidFilterIndex(m_filterIndex, nWildcards);
+        hr = fileDialog->SetFileTypeIndex(filterIndex + 1);
         if ( FAILED(hr) )
             wxLogApiError(wxS("IFileDialog::SetFileTypeIndex"), hr);
 
@@ -1654,7 +1666,7 @@ int wxFileDialog::ShowIFileDialog(WXHWND hWndParent)
         // function, but won't do anything at all without it, so find the first
         // extension associated with the selected filter and use it here.
         wxString defExt =
-            wildFilters[m_filterIndex].BeforeFirst(';').AfterFirst('.');
+            wildFilters[filterIndex].BeforeFirst(';').AfterFirst('.');
         if ( !defExt.empty() && defExt != wxS("*") )
         {
             hr = fileDialog->SetDefaultExtension(defExt.wc_str());
