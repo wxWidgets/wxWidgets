@@ -171,6 +171,7 @@ static void ShowDropdown(wxToolBarTool* tool, GtkToggleButton* button)
 {
     wxToolBarBase* toolbar = tool->GetToolBar();
     wxCommandEvent event(wxEVT_TOOL_DROPDOWN, tool->GetId());
+    event.SetEventObject(toolbar);
     if (!toolbar->HandleWindowEvent(event))
     {
         wxMenu* menu = tool->GetDropdownMenu();
