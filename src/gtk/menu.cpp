@@ -1421,26 +1421,6 @@ GtkAccel::GtkAccel(const wxMenuItem* item)
 {
     std::unique_ptr<wxAcceleratorEntry> accel(item->GetAccel());
     Init(accel.get());
-
-#ifndef __WXGTK4__
-    if ( !IsOk() )
-    {
-        wxGCC_WARNING_SUPPRESS(deprecated-declarations)
-
-        // Check if this is a stock item for which GTK defines a default
-        // accelerator.
-        GtkStockItem stock_item;
-        const char* stockid = wxGetStockGtkID(item->GetId());
-        if ( stockid &&
-                gtk_stock_lookup(stockid, &stock_item) &&
-                    stock_item.keyval )
-        {
-            m_key = stock_item.keyval;
-            m_mods = stock_item.modifier;
-        }
-        wxGCC_WARNING_RESTORE()
-    }
-#endif // !__WXGTK4__
 }
 
 void
