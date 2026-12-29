@@ -53,6 +53,20 @@
     [super dealloc];
 }
 
+- (void) setTextColor:(NSColor*) color
+{
+    if ([self isEnabled] || [self drawsBackground])
+    {
+        [super setTextColor: color];
+    }
+    else if (color != m_textColor)
+    {
+        // Keep using the colour for disabled text, see setEnabled: below.
+        [m_textColor release];
+        m_textColor = [color retain];
+    }
+}
+
 - (void) setEnabled:(BOOL) flag
 {
     bool wasEnabled = [self isEnabled];
@@ -75,7 +89,7 @@
                 [m_textColor release];
                 m_textColor = [[self textColor] retain];
             }
-            [self setTextColor: [NSColor disabledControlTextColor]];
+            [super setTextColor: [NSColor disabledControlTextColor]];
         }
     }
 }
