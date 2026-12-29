@@ -113,7 +113,8 @@ if NOT "%SKIPINSTALL%"=="1" (
     echo.
     echo --- Installing
     echo.
-    cmake --build . --config %CONFIGURATION% --target install -- %CMAKE_NATIVE_FLAGS% %CMAKE_LOGGER%
+    rem The build already succeeded: install without another dependency scan.
+    cmake --install . --config %CONFIGURATION%
     if ERRORLEVEL 1 goto error
     popd
 
