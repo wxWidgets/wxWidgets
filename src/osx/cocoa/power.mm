@@ -27,6 +27,7 @@
 
 #import <Cocoa/Cocoa.h>
 
+static wxAtomicInt g_powerResourceScreenRefCount = 0;
 static wxAtomicInt g_powerResourceSystemRefCount = 0;
 
 // ----------------------------------------------------------------------------
@@ -108,17 +109,29 @@ private:
 // wxPowerResource
 // ----------------------------------------------------------------------------
 
-static NSObject* g_processInfoActivity = nil;
+// The activities preventing the display and the system from sleeping.
+static NSObject* g_screenActivity = nil;
+static NSObject* g_systemActivity = nil;
+
+static wxAtomicInt& GetPowerResourceRefCount(wxPowerResourceKind kind)
+{
+    return kind == wxPOWER_RESOURCE_SCREEN ? g_powerResourceScreenRefCount
+                                           : g_powerResourceSystemRefCount;
+}
 
 bool UpdatePowerResourceUsage(wxPowerResourceKind kind, const wxString& reason)
 {
-    if ( g_powerResourceSystemRefCount >= 1 )
+    const wxAtomicInt& refCount = GetPowerResourceRefCount(kind);
+    NSObject*& activity = kind == wxPOWER_RESOURCE_SCREEN ? g_screenActivity
+                                                          : g_systemActivity;
+
+    if ( refCount >= 1 )
     {
         wxCFStringRef cfreason(reason);
         if( reason.IsEmpty())
             cfreason = wxString("User Activity");
 
-        if ( !g_processInfoActivity )
+        if ( !activity )
         {
             NSActivityOptions
                 options = NSActivityUserInitiated |
@@ -127,23 +140,25 @@ bool UpdatePowerResourceUsage(wxPowerResourceKind kind, const wxString& reason)
             if ( kind == wxPOWER_RESOURCE_SCREEN )
                 options |= NSActivityIdleDisplaySleepDisabled;
 
-            g_processInfoActivity = [[NSProcessInfo processInfo]
-                                     beginActivityWithOptions:options
-                                     reason:cfreason.AsNSString()];
-            [g_processInfoActivity retain];
+            activity = [[NSProcessInfo processInfo]
+                        beginActivityWithOptions:options
+                        reason:cfreason.AsNSString()];
+            [activity retain];
             return true;
         }
     }
-    else if ( g_powerResourceSystemRefCount == 0 )
+    else if ( refCount == 0 )
     {
-        if ( g_processInfoActivity )
+        if ( activity )
         {
             [[NSProcessInfo processInfo]
-             endActivity:(id)g_processInfoActivity];
-            g_processInfoActivity = nil;
+             endActivity:(id)activity];
+            [activity release];
+            activity = nil;
         }
 
-        g_powerEventsObserver.reset();
+        if ( kind == wxPOWER_RESOURCE_SYSTEM )
+            g_powerEventsObserver.reset();
     }
 
     return true;
@@ -154,12 +169,14 @@ wxPowerResource::Acquire(wxPowerResourceKind kind,
                          const wxString& reason,
                          wxPowerBlockKind blockKind)
 {
+    wxAtomicInt& refCount = GetPowerResourceRefCount(kind);
+
     if ( blockKind == wxPOWER_DELAY )
     {
+        wxAtomicInc(refCount);
+
         if ( kind == wxPOWER_RESOURCE_SYSTEM )
         {
-            wxAtomicInc(g_powerResourceSystemRefCount);
-
             if ( g_powerEventsObserver.get() == nullptr )
             {
                 g_powerEventsObserver = [[wxCocoaPowerEventsObserver alloc] init];
@@ -169,31 +186,27 @@ wxPowerResource::Acquire(wxPowerResourceKind kind,
         return true;
     }
 
-    wxAtomicInc(g_powerResourceSystemRefCount);
+    wxAtomicInc(refCount);
 
     bool success = UpdatePowerResourceUsage(kind, reason);
     if (!success)
-        wxAtomicDec(g_powerResourceSystemRefCount);
+        wxAtomicDec(refCount);
 
     return success;
 }
 
 void wxPowerResource::Release(wxPowerResourceKind kind)
 {
-    switch ( kind )
-    {
-        case wxPOWER_RESOURCE_SCREEN:
-        case wxPOWER_RESOURCE_SYSTEM:
-            if ( g_powerResourceSystemRefCount > 0 )
-            {
-                wxAtomicDec(g_powerResourceSystemRefCount);
-            }
-            else
-            {
-                wxFAIL_MSG("Power resource was not acquired");
-            }
+    wxAtomicInt& refCount = GetPowerResourceRefCount(kind);
 
-            UpdatePowerResourceUsage(kind, "");
-            break;
+    if ( refCount > 0 )
+    {
+        wxAtomicDec(refCount);
     }
+    else
+    {
+        wxFAIL_MSG("Power resource was not acquired");
+    }
+
+    UpdatePowerResourceUsage(kind, "");
 }
