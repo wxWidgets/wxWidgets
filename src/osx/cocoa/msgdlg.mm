@@ -297,6 +297,14 @@ void* wxMessageDialog::ConstructNSAlert()
 
     }
 
+    // NSAlert does this itself only if the title of the button is "Cancel". Don't
+    // do it for the first button, as it's the default one and uses Return.
+    for ( int i = 1; i < m_buttonCount; i++ )
+    {
+        if ( m_buttonId[i] == wxID_CANCEL )
+            [[[alert buttons] objectAtIndex:i] setKeyEquivalent:@"\033"];
+    }
+
     if ( style & wxHELP )
     {
         wxCFStringRef cfHelpString( GetHelpLabel() );
