@@ -45,6 +45,7 @@
 #endif
 
 #include <objc/objc-runtime.h>
+#include <IOKit/hidsystem/IOLLEvent.h>
 
 #include <vector>
 
@@ -496,6 +497,60 @@ long wxOSXTranslateCocoaKey( NSEvent* event, int eventType )
     return retval;
 }
 
+// Return true if the modifier key which has generated this NSFlagsChanged event
+// was pressed and false if it was released.
+static bool wxOSXIsModifierKeyPressed(NSEvent* event)
+{
+    // The flags without NX_DEVICE prefix are set if any of the two keys is
+    // pressed, so check the flag for the key itself.
+    NSUInteger any, left, right;
+    bool isLeft = false;
+    switch ( [event keyCode] )
+    {
+        case 55: // Left Command
+            isLeft = true;
+            wxFALLTHROUGH;
+        case 54: // Right Command
+            any = NSCommandKeyMask;
+            left = NX_DEVICELCMDKEYMASK;
+            right = NX_DEVICERCMDKEYMASK;
+            break;
+        case 56: // Left Shift
+            isLeft = true;
+            wxFALLTHROUGH;
+        case 60: // Right Shift
+            any = NSShiftKeyMask;
+            left = NX_DEVICELSHIFTKEYMASK;
+            right = NX_DEVICERSHIFTKEYMASK;
+            break;
+        case 58: // Left Alt
+            isLeft = true;
+            wxFALLTHROUGH;
+        case 61: // Right Alt
+            any = NSAlternateKeyMask;
+            left = NX_DEVICELALTKEYMASK;
+            right = NX_DEVICERALTKEYMASK;
+            break;
+        case 59: // Left Ctrl
+            isLeft = true;
+            wxFALLTHROUGH;
+        case 62: // Right Ctrl
+            any = NSControlKeyMask;
+            left = NX_DEVICELCTLKEYMASK;
+            right = NX_DEVICERCTLKEYMASK;
+            break;
+        default:
+            return true;
+    }
+
+    const NSUInteger flags = [event modifierFlags];
+    if ( !(flags & any) )
+        return false;
+
+    // Synthesized events may not have the flags for the individual keys.
+    return !(flags & (left | right)) || (flags & (isLeft ? left : right));
+}
+
 void wxWidgetCocoaImpl::SetupKeyEvent(wxKeyEvent &wxevent , NSEvent * nsEvent, NSString* charString)
 {
     UInt32 modifiers = [nsEvent modifierFlags] ;
@@ -547,16 +602,10 @@ void wxWidgetCocoaImpl::SetupKeyEvent(wxKeyEvent &wxevent , NSEvent * nsEvent, N
                 switch (keyval)
                 {
                     case WXK_CONTROL:
-                        wxevent.SetEventType( wxevent.m_controlDown ? wxEVT_KEY_DOWN : wxEVT_KEY_UP);
-                        break;
                     case WXK_SHIFT:
-                        wxevent.SetEventType( wxevent.m_shiftDown ? wxEVT_KEY_DOWN : wxEVT_KEY_UP);
-                        break;
                     case WXK_ALT:
-                        wxevent.SetEventType( wxevent.m_altDown ? wxEVT_KEY_DOWN : wxEVT_KEY_UP);
-                        break;
                     case WXK_RAW_CONTROL:
-                        wxevent.SetEventType( wxevent.m_rawControlDown ? wxEVT_KEY_DOWN : wxEVT_KEY_UP);
+                        wxevent.SetEventType( wxOSXIsModifierKeyPressed(nsEvent) ? wxEVT_KEY_DOWN : wxEVT_KEY_UP);
                         break;
                 }
                 break;
