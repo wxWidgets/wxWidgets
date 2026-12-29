@@ -189,7 +189,7 @@ void wxDataFormat::SetId( NativeFormat format )
     {
         m_type = wxDF_HTML;
     }
-    if (  UTTypeConformsTo( (CFStringRef)format, kUTTypeUTF16PlainText ) )
+    else if (  UTTypeConformsTo( (CFStringRef)format, kUTTypeUTF16PlainText ) )
     {
         m_type = wxDF_UNICODETEXT;
     }
