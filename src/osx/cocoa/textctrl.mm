@@ -1364,9 +1364,16 @@ void wxNSTextViewControl::SetStyle(long start,
     }
     else // Set the attributes just for this range.
     {
+        NSTextStorage* storage = [m_textView textStorage];
+
+        // Using a range which is not inside the text throws an exception.
+        const long length = [storage length];
+        if ( end < 0 || end > length )
+            end = length;
+        start = wxClip(start, 0, end);
+
         NSRange range = NSMakeRange(start, end-start);
 
-        NSTextStorage* storage = [m_textView textStorage];
         if ( style.HasFont() )
             [storage addAttribute:NSFontAttributeName value:style.GetFont().OSXGetNSFont() range:range];
 
