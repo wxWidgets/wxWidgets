@@ -247,6 +247,18 @@ int wxNotebook::DoSetSelection( size_t page, int flags )
     {
         g_signal_handlers_unblock_by_func(m_widget, (void*)switch_page, this);
     }
+    else if ( g_signal_handler_find(m_widget,
+                GSignalMatchType(G_SIGNAL_MATCH_FUNC |
+                                 G_SIGNAL_MATCH_DATA |
+                                 G_SIGNAL_MATCH_UNBLOCKED),
+                0, 0, nullptr, (void*)event_after, this) )
+    {
+        // The handler is only unblocked if the change was vetoed: don't wait
+        // until the next event, which may not come soon, to undo it.
+        event_after(GTK_NOTEBOOK(m_widget), nullptr, this);
+
+        return selOld;
+    }
 
     m_selection = page;
 
