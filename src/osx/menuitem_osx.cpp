@@ -158,10 +158,8 @@ void wxMenuItem::SetBitmap(const wxBitmapBundle& bitmap)
 
 void wxMenuItem::UpdateItemBitmap()
 {
-    if ( m_bitmap.IsOk() )
-    {
-        GetPeer()->SetBitmap(m_bitmap);
-    }
+    // This removes the existing image if the bitmap is invalid.
+    GetPeer()->SetBitmap(m_bitmap);
 }
 
 void wxMenuItem::UpdateItemStatus()
