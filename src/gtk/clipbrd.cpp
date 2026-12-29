@@ -36,6 +36,10 @@
 #include "wx/gtk/private.h"
 #include "wx/gtk/private/backend.h"
 
+#ifdef GDK_WINDOWING_X11
+    #include <gdk/gdkx.h>
+#endif
+
 typedef wxScopedArray<wxDataFormat> wxDataFormatArray;
 
 // ----------------------------------------------------------------------------
@@ -44,6 +48,9 @@ typedef wxScopedArray<wxDataFormat> wxDataFormatArray;
 
 static GdkAtom  g_targetsAtom     = nullptr;
 static GdkAtom  g_timestampAtom   = nullptr;
+
+// Time when the data was last put on the clipboard and primary selection.
+static guint32  gs_timestamps[2];
 
 // This is defined in src/gtk/dataobj.cpp.
 extern bool wxGTKIsSameFormat(GdkAtom atom1, GdkAtom atom2);
@@ -267,7 +274,7 @@ selection_handler( GtkWidget *WXUNUSED(widget),
                    GtkSelectionData *selection_data,
                    guint WXUNUSED(info),
                    guint WXUNUSED(time),
-                   gpointer signal_data )
+                   gpointer WXUNUSED(signal_data) )
 {
     wxClipboard * const clipboard = wxTheClipboard;
     if ( !clipboard )
@@ -278,7 +285,9 @@ selection_handler( GtkWidget *WXUNUSED(widget),
     if ( !data )
         return;
 
-    unsigned timestamp = unsigned(wxUIntPtr(signal_data));
+    // Note that GTK uses longs for the data in 32 bit format.
+    const long timestamp = gs_timestamps[
+        gtk_selection_data_get_selection(selection_data) == GDK_SELECTION_PRIMARY];
 
     // ICCCM says that TIMESTAMP is a required atom.
     // In particular, it satisfies Klipper, which polls
@@ -289,10 +298,10 @@ selection_handler( GtkWidget *WXUNUSED(widget),
         gtk_selection_data_set(selection_data,
                                GDK_SELECTION_TYPE_INTEGER,
                                32,
-                               (guchar*)&(timestamp),
+                               (const guchar*)&timestamp,
                                sizeof(timestamp));
         wxLogTrace(TRACE_CLIPBOARD,
-                   wxT("Clipboard TIMESTAMP requested, returning timestamp=%u"),
+                   wxT("Clipboard TIMESTAMP requested, returning timestamp=%ld"),
                    timestamp);
         return;
     }
@@ -300,7 +309,7 @@ selection_handler( GtkWidget *WXUNUSED(widget),
     wxDataFormat format(gtk_selection_data_get_target(selection_data));
 
     wxLogTrace(TRACE_CLIPBOARD,
-               wxT("clipboard data in format %s, GtkSelectionData is target=%s type=%s selection=%s timestamp=%u"),
+               wxT("clipboard data in format %s, GtkSelectionData is target=%s type=%s selection=%s timestamp=%ld"),
                format.GetId(),
                wxAtomName(gtk_selection_data_get_target(selection_data)),
                wxAtomName(gtk_selection_data_get_data_type(selection_data)),
@@ -745,8 +754,21 @@ bool wxClipboard::AddData( wxDataObject *data )
         m_idSelectionGetHandler = g_signal_connect (
                       m_clipboardWidget, "selection_get",
                       G_CALLBACK (selection_handler),
-                      GUINT_TO_POINTER (gtk_get_current_event_time()) );
+                      nullptr );
     }
+
+    guint32 timestamp = gtk_get_current_event_time();
+#ifdef GDK_WINDOWING_X11
+    if ( timestamp == GDK_CURRENT_TIME && !isWayland )
+    {
+        GdkWindow* const window = gtk_widget_get_window(m_clipboardWidget);
+#ifdef __WXGTK3__
+        if ( wxGTKImpl::IsX11(window) )
+#endif
+            timestamp = gdk_x11_get_server_time(window);
+    }
+#endif // GDK_WINDOWING_X11
+    gs_timestamps[m_usePrimary] = timestamp;
 
     // tell the world we offer clipboard data
     return SetSelectionOwner();
