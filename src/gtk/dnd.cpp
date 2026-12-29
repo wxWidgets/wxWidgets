@@ -235,15 +235,23 @@ static gboolean target_drag_motion( GtkWidget *WXUNUSED(widget),
         result_action = GDK_ACTION_COPY;
     else if (result == wxDragLink)
         result_action = GDK_ACTION_LINK;
-    else
+    else if (result == wxDragMove)
         result_action = GDK_ACTION_MOVE;
 
-    // is result action actually supported
-    bool ret = (result_action != GDK_ACTION_DEFAULT) &&
-               (gdk_drag_context_get_actions(context) & result_action);
-
-    if (ret)
-        gdk_drag_status( context, result_action, time );
+    bool ret;
+    if (result_action == GDK_ACTION_DEFAULT)
+    {
+        // Drop is refused, but this widget still handles the drag.
+        ret = true;
+        gdk_drag_status( context, GdkDragAction(0), time );
+    }
+    else
+    {
+        // is result action actually supported
+        ret = (gdk_drag_context_get_actions(context) & result_action) != 0;
+        if (ret)
+            gdk_drag_status( context, result_action, time );
+    }
 
     // after this, invalidate the drop_target's GdkDragContext
     drop_target->GTKSetDragContext( nullptr );
@@ -664,14 +672,38 @@ source_drag_data_get  (GtkWidget          *WXUNUSED(widget),
 }
 
 //----------------------------------------------------------------------------
+// "drag_failed"
+//----------------------------------------------------------------------------
+
+extern "C" {
+static gboolean source_drag_failed( GtkWidget          *WXUNUSED(widget),
+                                    GdkDragContext     *WXUNUSED(context),
+                                    GtkDragResult       WXUNUSED(result),
+                                    wxDropSource       *drop_source )
+{
+    // The data could have been already requested, but it wasn't dropped.
+    if ( drop_source->m_retValue != wxDragError )
+        drop_source->m_retValue = wxDragCancel;
+
+    return FALSE;
+}
+}
+
+//----------------------------------------------------------------------------
 // "drag_end"
 //----------------------------------------------------------------------------
 
 extern "C" {
 static void source_drag_end( GtkWidget          *WXUNUSED(widget),
-                             GdkDragContext     *WXUNUSED(context),
+                             GdkDragContext     *context,
                              wxDropSource       *drop_source )
 {
+    // GTK doesn't emit "drag-failed" if the target got the data but reported
+    // that it couldn't be dropped, so check for this here.
+    if ( wxIsDragResultOk(drop_source->m_retValue) &&
+            !gdk_drag_drop_succeeded(context) )
+        drop_source->m_retValue = wxDragCancel;
+
     drop_source->m_waiting = false;
 }
 }
@@ -946,6 +978,8 @@ void wxDropSource::GTKConnectDragSignals()
 
     g_signal_connect (m_widget, "drag_data_get",
                       G_CALLBACK (source_drag_data_get), this);
+    g_signal_connect (m_widget, "drag_failed",
+                      G_CALLBACK (source_drag_failed), this);
     g_signal_connect (m_widget, "drag_end",
                       G_CALLBACK (source_drag_end), this);
 #ifdef __WXGTK3__
