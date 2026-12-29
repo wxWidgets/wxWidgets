@@ -1319,12 +1319,20 @@ public:
         // this must be called by the windows accepting text input whenever
         // this rectangle changes, e.g. because the insertion point moved or
         // the window was scrolled
-    void UpdateInputMethodCursorRect(const wxRect& rect);
+        //
+        // the font is used for the text being composed by the ports in which
+        // it can be changed, the font of the window is used if it's not given
+    void UpdateInputMethodCursorRect(const wxRect& rect,
+                                     const wxFont& font = wxNullFont);
 
         // return the rectangle set by the function above for this window, or
         // an empty rectangle, meaning that the input method default position
         // is used, if it wasn't set for it
     wxRect GetInputMethodCursorRect() const;
+
+        // return the font set by the function above for this window or the
+        // font of this window if it wasn't set
+    wxFont GetInputMethodFont() const;
 
         // get the (average) character size for the current font
     virtual int GetCharHeight() const = 0;
@@ -2193,6 +2201,7 @@ private:
     // don't need to store it in every window.
     static const wxWindowBase* ms_imeCursorWindow;
     static wxRect ms_imeCursorRect;
+    static wxFont ms_imeFont;
 
     wxDECLARE_ABSTRACT_CLASS(wxWindowBase);
     wxDECLARE_NO_COPY_CLASS(wxWindowBase);

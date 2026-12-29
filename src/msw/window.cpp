@@ -106,6 +106,7 @@
 #include "wx/notebook.h"
 #include "wx/listctrl.h"
 #include "wx/dynlib.h"
+#include "wx/fontutil.h"
 #include "wx/display.h"
 
 #include <string.h>
@@ -1288,7 +1289,8 @@ namespace
 {
 
 // Position the IME windows at the location returned by the window
-// GetInputMethodCursorRect(), if it returns anything.
+// GetInputMethodCursorRect(), if it returns anything, and use the font
+// returned by its GetInputMethodFont() for the composition string.
 void wxPositionIMEWindows(const wxWindowMSW* win)
 {
     const wxRect rect = win->GetInputMethodCursorRect();
@@ -1307,6 +1309,16 @@ void wxPositionIMEWindows(const wxWindowMSW* win)
     cf.ptCurrentPos.x = rect.x;
     cf.ptCurrentPos.y = rect.y;
     imm.SetCompositionWindow(hIMC, &cf);
+
+    // ... using the same font as the text around it...
+    wxFont font = win->GetInputMethodFont();
+    if ( font.IsOk() )
+    {
+        font.WXAdjustToPPI(win->GetDPI());
+
+        LOGFONT lf = font.GetNativeFontInfo()->lf;
+        imm.SetCompositionFontW(hIMC, &lf);
+    }
 
     // ... and the candidates list below it, without covering it.
     CANDIDATEFORM cand = {};
