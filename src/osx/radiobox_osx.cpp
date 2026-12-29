@@ -21,6 +21,8 @@
 
 #include "wx/osx/private.h"
 
+#include <vector>
+
 // regarding layout: note that there are differences in inter-control
 // spacing between InterfaceBuild and the Human Interface Guidelines, we stick
 // to the latter, as those are also used eg in the System Preferences Dialogs
@@ -389,7 +391,7 @@ void wxRadioBox::DoSetSize(int x, int y, int width, int height, int sizeFlags)
     // define size
     int charWidth, charHeight;
     int maxWidth, maxHeight;
-    int eachWidth[128], eachHeight[128];
+    std::vector<int> eachWidth(m_noItems), eachHeight(m_noItems);
     int totWidth, totHeight;
 
     GetTextExtent(
