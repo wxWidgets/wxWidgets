@@ -414,6 +414,14 @@ void wxSpinCtrlGTKBase::OnChar( wxKeyEvent &event )
 {
     wxCHECK_RET( m_widget != nullptr, wxT("invalid spin ctrl") );
 
+    if ((event.GetKeyCode() == WXK_RETURN) && (m_windowStyle & wxTE_PROCESS_ENTER))
+    {
+        wxCommandEvent evt( wxEVT_TEXT_ENTER, m_windowId );
+        evt.SetEventObject(this);
+        evt.SetString(GetTextValue());
+        if (HandleWindowEvent(evt)) return;
+    }
+
     if (event.GetKeyCode() == WXK_RETURN)
     {
         wxWindow *top_frame = wxGetTopLevelParent(m_parent);
@@ -432,14 +440,6 @@ void wxSpinCtrlGTKBase::OnChar( wxKeyEvent &event )
                 }
             }
         }
-    }
-
-    if ((event.GetKeyCode() == WXK_RETURN) && (m_windowStyle & wxTE_PROCESS_ENTER))
-    {
-        wxCommandEvent evt( wxEVT_TEXT_ENTER, m_windowId );
-        evt.SetEventObject(this);
-        evt.SetString(GetTextValue());
-        if (HandleWindowEvent(evt)) return;
     }
 
     event.Skip();
