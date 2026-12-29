@@ -784,17 +784,17 @@ wxImage wxXPMDecoder::ReadData(const char* const* xpm_data)
 
     for (j = 0; j < height; j++)
     {
+        const char *xpmImgLine = xpm_data[1 + colors_cnt + j];
+        if ( !xpmImgLine ||
+                strlen(xpmImgLine) < (unsigned long long)width*chars_per_pixel )
+        {
+            wxLogError(_("XPM: truncated image data at line %d!"),
+                       (int)(1 + colors_cnt + j));
+            return wxNullImage;
+        }
+
         for (i = 0; i < width; i++, img_data += 3)
         {
-            const char *xpmImgLine = xpm_data[1 + colors_cnt + j];
-            if ( !xpmImgLine ||
-                    strlen(xpmImgLine) < (unsigned long long)width*chars_per_pixel )
-            {
-                wxLogError(_("XPM: truncated image data at line %d!"),
-                           (int)(1 + colors_cnt + j));
-                return wxNullImage;
-            }
-
             for (i_key = 0; i_key < chars_per_pixel; i_key++)
             {
                 key[i_key] = xpmImgLine[chars_per_pixel * i + i_key];
