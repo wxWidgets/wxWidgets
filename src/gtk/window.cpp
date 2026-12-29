@@ -4444,15 +4444,17 @@ bool wxWindowGTK::EnableTouchEvents(int eventsMask)
     {
         wxWindowGesturesData* const dataOld = wxWindowGestures::FromObject(static_cast<wxWindow*>(this));
 
-        if ( eventsMask == wxTOUCH_NONE )
+        if ( dataOld )
         {
             // Reset the gestures data used by this object, but don't destroy
             // it, as we could be called from an event handler, in which case
             // this object could be still used after the event handler returns.
-            if ( dataOld )
-                dataOld->Free();
+            dataOld->Free();
+            g_signal_handlers_disconnect_by_func(GetConnectWidget(),
+                (void*)touch_callback, this);
         }
-        else
+
+        if ( eventsMask != wxTOUCH_NONE )
         {
             GtkWidget* const widget = GetConnectWidget();
 
