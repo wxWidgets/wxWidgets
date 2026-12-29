@@ -1703,7 +1703,11 @@ wxTextCtrl::HitTest(const wxPoint& pt, long *pos) const
         }
 
         if ( pos )
-            *pos = idx;
+        {
+            // Pango uses byte indices, but we need the position in characters.
+            const char* const text = pango_layout_get_text(layout);
+            *pos = g_utf8_pointer_to_offset(text, text + idx);
+        }
 
         return wxTE_HT_ON_TEXT;
     }
