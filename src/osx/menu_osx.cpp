@@ -526,12 +526,7 @@ wxMenuBar::wxMenuBar(size_t count, wxMenu *menus[], const wxString titles[], lon
     Init();
 
     for ( size_t i = 0; i < count; i++ )
-    {
-        m_menus.Append(menus[i]);
-
-        menus[i]->Attach(this);
         Append( menus[i], titles[i] );
-    }
 }
 
 wxMenuBar::~wxMenuBar()
@@ -658,6 +653,8 @@ wxMenu *wxMenuBar::Replace(size_t pos, wxMenu *menu, const wxString& title)
 
     wxMenuItem* item = m_rootMenu->FindItemByPosition(pos+firstMenuPos);
     m_rootMenu->Remove(item);
+
+    menu->SetTitle(title);
     m_rootMenu->Insert( pos+firstMenuPos, wxMenuItem::New( m_rootMenu, wxID_ANY, title, "", wxITEM_NORMAL, menu ) );
 
     return menuOld;
