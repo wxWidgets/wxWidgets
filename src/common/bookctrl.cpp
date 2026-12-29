@@ -21,6 +21,9 @@
 
 #if wxUSE_BOOKCTRL
 
+// This one must come first, as it includes wx/choicebk.h if wxUSE_NOTEBOOK
+// is off, which, in turn, includes wx/compositebookctrl.h.
+#include "wx/bookctrl.h"
 #include "wx/compositebookctrl.h"
 
 #include "wx/imaglist.h"
