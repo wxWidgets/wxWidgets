@@ -458,6 +458,9 @@ long wxOSXTranslateCocoaKey( NSEvent* event, int eventType )
             case 65: // .
                 retval = WXK_NUMPAD_DECIMAL;
                 break;
+            case 81: // =
+                retval = WXK_NUMPAD_EQUAL;
+                break;
             case 82: // 0
                 retval = WXK_NUMPAD0;
                 break;
