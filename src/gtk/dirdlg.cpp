@@ -176,8 +176,20 @@ wxDirDialog::~wxDirDialog()
     g_object_unref(m_fileChooser);
 }
 
+void wxDirDialog::SetMessage(const wxString& message)
+{
+    wxDirDialogBase::SetMessage(message);
+    SetTitle(message);
+#if GTK_CHECK_VERSION(3,20,0)
+    if (m_fileChooser != (GtkFileChooser*)m_widget)
+        gtk_native_dialog_set_title(GTK_NATIVE_DIALOG(m_fileChooser), message.utf8_str());
+#endif
+}
+
 void wxDirDialog::GTKAccept()
 {
+    m_paths.clear();
+
     GSList *fnamesi = gtk_file_chooser_get_filenames(m_fileChooser);
     GSList *fnames = fnamesi;
 
