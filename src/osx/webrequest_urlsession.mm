@@ -559,7 +559,8 @@ bool wxWebSessionURLSession::SetProxy(const wxWebProxy& proxy)
     {
         const wxString& url = proxy.GetURL();
 
-        m_proxyURL = [NSURLComponents componentsWithString: wxCFStringRef(url).AsNSString()];
+        [m_proxyURL release];
+        m_proxyURL = [[NSURLComponents alloc] initWithString: wxCFStringRef(url).AsNSString()];
         if ( !m_proxyURL )
         {
             wxLogTrace(wxTRACE_WEBREQUEST,
