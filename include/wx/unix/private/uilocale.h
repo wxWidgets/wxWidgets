@@ -66,4 +66,8 @@ private:
 
 } // anonymous namespace
 
+// Make the libraries using gettext(), such as GTK, use translations to the
+// given language, or to the default one if it is empty.
+void wxSetSystemTranslationsLanguage(const wxString& lang);
+
 #endif // _WX_UNIX_PRIVATE_UILOCALE_H_

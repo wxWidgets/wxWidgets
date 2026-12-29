@@ -82,6 +82,15 @@ public:
         Empty @a lang string has the same meaning as wxLANGUAGE_DEFAULT in
         SetLanguage(wxLanguage): best suitable translation, given user's
         preference and available translations, will be used.
+
+        Under Unix systems other than macOS, setting the language of the
+        translations object used by the program, see Set(), also sets the
+        @c LANGUAGE environment variable, so that the strings translated by the
+        system libraries, such as the labels of the stock buttons and the
+        standard dialogs in wxGTK, use the same language (since wxWidgets
+        3.9.0). Note that this has no effect on them if the current locale is
+        the default "C" one, i.e. if wxUILocale::UseDefault() was not called,
+        and that this variable is inherited by the child processes.
      */
     void SetLanguage(const wxString& lang);
 
