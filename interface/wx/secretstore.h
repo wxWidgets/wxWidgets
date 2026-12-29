@@ -112,6 +112,10 @@ public:
 
     /**
         Compare with another secret for equality.
+
+        The secret contents are compared in constant time, i.e. the time taken
+        by this function doesn't depend on how many of the leading bytes match,
+        so it is safe to use it for checking a secret provided by the user.
      */
     bool operator==(const wxSecretValue& other) const;
 

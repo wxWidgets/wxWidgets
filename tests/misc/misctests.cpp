@@ -20,6 +20,7 @@
 #include "wx/iconloc.h"
 #include "wx/math.h"
 #include "wx/mimetype.h"
+#include "wx/secretstore.h"
 #include "wx/versioninfo.h"
 #include "wx/utils.h"
 
@@ -470,3 +471,35 @@ TEST_CASE("wxWordWrap", "[wordwrap]")
                     "correctly"
                 }) );
 }
+
+#if wxUSE_SECRETSTORE
+
+TEST_CASE("wxSecretValue::Compare", "[secretstore]")
+{
+    const wxSecretValue empty;
+    CHECK( empty == wxSecretValue() );
+    CHECK( empty != wxSecretValue("") );
+
+    const wxSecretValue secret("hunter2");
+    CHECK( secret == wxSecretValue("hunter2") );
+    CHECK( secret != empty );
+
+    // Check that differences are found wherever they are, including in the
+    // very last byte only.
+    CHECK( secret != wxSecretValue("Hunter2") );
+    CHECK( secret != wxSecretValue("hunter3") );
+    CHECK( secret != wxSecretValue("hunter") );
+    CHECK( secret != wxSecretValue("hunter22") );
+
+    // Binary secrets may contain NUL bytes and are compared in full too.
+    const unsigned char data[] = { 0, 1, 0, 2 };
+    const unsigned char same[] = { 0, 1, 0, 2 };
+    const unsigned char diff[] = { 0, 1, 0, 3 };
+
+    CHECK( wxSecretValue(sizeof(data), data) ==
+                wxSecretValue(sizeof(same), same) );
+    CHECK( wxSecretValue(sizeof(data), data) !=
+                wxSecretValue(sizeof(diff), diff) );
+}
+
+#endif // wxUSE_SECRETSTORE
