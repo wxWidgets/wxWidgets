@@ -91,7 +91,7 @@ private:
     void InitCommon(int width, wxAlignment align, int flags)
     {
         m_ascending = true;
-        m_flags = flags & ~wxDATAVIEW_COL_HIDDEN; // TODO
+        m_flags = flags;
         m_maxWidth = 30000;
         m_minWidth = 0;
         m_alignment = align;

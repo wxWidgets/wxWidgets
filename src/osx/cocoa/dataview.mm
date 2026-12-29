@@ -3880,19 +3880,28 @@ void wxDataViewColumn::SetMinWidth(int minWidth)
 
 void wxDataViewColumn::SetReorderable(bool reorderable)
 {
-    wxUnusedVar(reorderable);
+    // This is checked when the user starts dragging the column header.
+    if (reorderable)
+        m_flags |= wxDATAVIEW_COL_REORDERABLE;
+    else
+        m_flags &= ~wxDATAVIEW_COL_REORDERABLE;
 }
 
 void wxDataViewColumn::SetHidden(bool hidden)
 {
-    // How to set flag here?
+    // Remember it, as the native column is only created when this one is added
+    // to the control.
+    if (hidden)
+        m_flags |= wxDATAVIEW_COL_HIDDEN;
+    else
+        m_flags &= ~wxDATAVIEW_COL_HIDDEN;
 
     [m_NativeDataPtr->GetNativeColumnPtr() setHidden:hidden];
 }
 
 bool wxDataViewColumn::IsHidden() const
 {
-    return [m_NativeDataPtr->GetNativeColumnPtr() isHidden];
+    return (m_flags & wxDATAVIEW_COL_HIDDEN) != 0;
 }
 
 void wxDataViewColumn::SetResizeable(bool resizable)
