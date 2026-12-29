@@ -36,6 +36,8 @@
 
 #include "asserthelper.h"
 
+#include <memory>
+
 // ----------------------------------------------------------------------------
 // helper for XXXTextExtent() methods
 // ----------------------------------------------------------------------------
@@ -246,6 +248,42 @@ TEST_CASE("wxDC::GetPartialTextExtent", "[dc][text-extent][partial]")
 }
 
 #ifdef TEST_GC
+
+#ifdef __WXGTK__
+
+TEST_CASE("wxGC::CreateFontSizeInPixels", "[gc][font][text-extent]")
+{
+    std::unique_ptr<wxGraphicsContext>
+        gc(wxGraphicsRenderer::GetDefaultRenderer()->CreateMeasuringContext());
+    REQUIRE( gc );
+
+    const auto getExtent = [&gc](double sizeInPixels)
+    {
+        const wxGraphicsFont font = gc->CreateFont(sizeInPixels, "");
+        REQUIRE( !font.IsNull() );
+        gc->SetFont(font);
+
+        double width = 0.0,
+               height = 0.0;
+        gc->GetTextExtent("The quick brown fox", &width, &height);
+        return wxRealPoint(width, height);
+    };
+
+    // The size is that of the font itself and not of the entire line, which is
+    // always higher than it, but not by much.
+    const double size = 100.0;
+    const wxRealPoint extent = getExtent(size);
+    CHECK( extent.y > size );
+    CHECK( extent.y < 1.5*size );
+
+    // The fractional part of the size must not be ignored.
+    CHECK( getExtent(size + 0.9).x > extent.x );
+
+    // Check that sizes less than 1 pixel can be used too.
+    CHECK( getExtent(0.5).x < getExtent(5.0).x );
+}
+
+#endif // __WXGTK__
 
 TEST_CASE("wxGC::GetTextExtent", "[dc][text-extent]")
 {

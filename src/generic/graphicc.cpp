@@ -338,6 +338,10 @@ public:
     void Apply( wxGraphicsContext* context );
 #ifdef __WXGTK__
     const wxFont& GetFont() const { return m_wxfont; }
+
+    // Return true if the font size was specified in pixels, i.e. must not be
+    // affected by the system font scaling factor.
+    bool IsSizeInPixels() const { return m_sizeInPixels; }
 #endif
 private :
     void InitColour(const wxColour& col);
@@ -354,6 +358,7 @@ private :
     cairo_font_face_t *m_font;
 #elif defined(__WXGTK__)
     wxFont m_wxfont;
+    const bool m_sizeInPixels;
 #endif
 
     // These members are used when the font is created from its face name and
@@ -555,19 +560,21 @@ protected:
 
     // Function applying the Pango font description for the given font scaled by
     // the font scaling factor if necessary to the specified layout.
-    void ApplyFont(PangoLayout* layout, const wxFont& font) const
+    void ApplyFont(PangoLayout* layout, const wxCairoFontData& fontData) const
     {
+        const wxFont& font = fontData.GetFont();
+
         // Only scale the font if we really need to do it.
-        DoApplyFont(layout, m_fontScalingFactor == 1.0f
+        DoApplyFont(layout, m_fontScalingFactor == 1.0f || fontData.IsSizeInPixels()
                                 ? font
                                 : font.Scaled(m_fontScalingFactor));
     }
 #else // GTK < 3
     // Provide the same function even if it does nothing in this case to keep
     // the same code for all GTK versions.
-    void ApplyFont(PangoLayout* layout, const wxFont& font) const
+    void ApplyFont(PangoLayout* layout, const wxCairoFontData& fontData) const
     {
-        DoApplyFont(layout, font);
+        DoApplyFont(layout, fontData.GetFont());
     }
 #endif // __WXGTK3__
 #endif // __WXGTK__
@@ -1139,6 +1146,7 @@ wxCairoFontData::wxCairoFontData( wxGraphicsRenderer* renderer, const wxFont &fo
     : wxGraphicsObjectRefData(renderer)
 #ifdef __WXGTK__
     , m_wxfont(font)
+    , m_sizeInPixels(false)
 #endif
 {
     InitColour(col);
@@ -1178,8 +1186,12 @@ wxCairoFontData::wxCairoFontData(wxGraphicsRenderer* renderer,
                                  const wxColour& col) :
     wxGraphicsObjectRefData(renderer)
 #ifdef __WXGTK__
-    , m_wxfont(wxFontInfo(wxSize(int(sizeInPixels), int(sizeInPixels)))
+    // Specify the size in points, using the default Pango resolution of 96 DPI,
+    // as wxFont pixel sizes are integers, define the height of the line and not
+    // of the font itself and, also, can't be used without a display.
+    , m_wxfont(wxFontInfo(sizeInPixels * 72 / 96)
                 .AllFlags(flags).FaceName(facename))
+    , m_sizeInPixels(true)
 #endif
 {
     InitColour(col);
@@ -2951,7 +2963,7 @@ void wxCairoContext::DoDrawText(const wxString& str, wxDouble x, wxDouble y)
     if ( font.IsOk() )
     {
         wxGtkObject<PangoLayout> layout(pango_cairo_create_layout (m_context));
-        ApplyFont(layout, font);
+        ApplyFont(layout, *fontData);
         pango_layout_set_text(layout, data, data.length());
 
         // Note that Pango attributes don't depend on font size, so we don't
@@ -3009,7 +3021,7 @@ void wxCairoContext::GetTextExtent( const wxString &str, wxDouble *width, wxDoub
         int w, h;
 
         wxGtkObject<PangoLayout> layout(pango_cairo_create_layout (m_context));
-        ApplyFont(layout, font);
+        ApplyFont(layout, *fontData);
         const wxCharBuffer data = str.utf8_str();
         if ( !data )
         {
@@ -3077,9 +3089,7 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
     if (data.length())
     {
         wxGtkObject<PangoLayout> layout(pango_cairo_create_layout(m_context));
-        const wxFont& font = static_cast<wxCairoFontData*>(m_font.GetRefData())->GetFont();
-
-        ApplyFont(layout, font);
+        ApplyFont(layout, *static_cast<wxCairoFontData*>(m_font.GetRefData()));
         pango_layout_set_text(layout, data, data.length());
 
         // Check if we have any Unicode characters in the text.
