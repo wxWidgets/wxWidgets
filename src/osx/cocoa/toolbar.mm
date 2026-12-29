@@ -999,8 +999,11 @@ void wxToolBar::DoLayout()
         else
             totalStretchableSpace = th - maxHeight;
 
-        if ( totalStretchableSpace > 0 )
-            spacePerStretchable = totalStretchableSpace / numStretchableSpaces;
+        // There is nothing to distribute if the tools don't fit.
+        if ( totalStretchableSpace < 0 )
+            totalStretchableSpace = 0;
+
+        spacePerStretchable = totalStretchableSpace / numStretchableSpaces;
     }
 
     // perform real positioning
