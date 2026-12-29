@@ -84,6 +84,7 @@ using namespace std;
 #include "wx/gtk/dc.h"
 #endif
 #include "wx/gtk/private/object.h"
+#include "wx/gtk/private/glibptr.h"
 #endif
 
 #ifdef __WXQT__
@@ -3087,6 +3088,26 @@ void wxCairoContext::GetPartialTextExtents(const wxString& text, wxArrayDouble& 
             widths.Add(double(rect.x + rect.width) / PANGO_SCALE);
         } while (pango_layout_iter_next_char(iter));
         pango_layout_iter_free(iter);
+
+        wxGlibPtr<PangoLogAttr> attrPre1_30;
+        const PangoLogAttr* attr;
+#if PANGO_VERSION_CHECK(1,30,0)
+        if (pango_version_check(1,30,0) == nullptr)
+            attr = pango_layout_get_log_attrs_readonly(layout, nullptr);
+        else
+#endif
+        {
+            pango_layout_get_log_attrs(layout, attrPre1_30.Out(), nullptr);
+            attr = attrPre1_30;
+        }
+        for (auto i = widths.size(); i-- > 1;)
+        {
+            // if there is no cursor position before this character (for
+            // example a combining character), any space allocated to it
+            // should be part of the previous character
+            if (!attr[i].is_cursor_position)
+                widths[i - 1] = widths[i];
+        }
     }
 #else
     for (size_t i = 0; i < text.length(); i++)
