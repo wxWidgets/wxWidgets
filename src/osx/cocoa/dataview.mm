@@ -747,7 +747,14 @@ outlineView:(NSOutlineView*)outlineView
     for (NSUInteger i=0; i<noOfDescriptors; ++i)
     {
         NSSortDescriptor* const newDescriptor = [newDescriptors objectAtIndex:i];
-        wxDataViewColumn* const sortingColumn = dvc->GetColumn([[newDescriptor key] intValue]);
+        wxDVCNSTableColumn* const nativeColumn = static_cast<wxDVCNSTableColumn*>(
+            [outlineView tableColumnWithIdentifier:[newDescriptor key]]);
+
+        // The column could have been deleted since then.
+        if ( !nativeColumn )
+            continue;
+
+        wxDataViewColumn* const sortingColumn = [nativeColumn getColumnPointer];
 
         sortingColumn->SetSortOrderVariable([newDescriptor ascending]);
 
@@ -759,7 +766,7 @@ outlineView:(NSOutlineView*)outlineView
 
     // send first the event to wxWidgets that the sorting has changed so that
     // the program can do special actions before the sorting actually starts:
-    wxDataViewColumn* const col = noOfDescriptors > 0
+    wxDataViewColumn* const col = [wxSortDescriptors count] > 0
                                     ? [[wxSortDescriptors objectAtIndex:0] columnPtr]
                                     : nullptr;
     wxDataViewEvent event(wxEVT_DATAVIEW_COLUMN_SORTED, dvc, col);
@@ -1764,7 +1771,7 @@ outlineView:(NSOutlineView*)outlineView
         NSArray*          sortDescriptors;
         NSSortDescriptor* sortDescriptor;
 
-        sortDescriptor = [[NSSortDescriptor alloc] initWithKey:[NSString stringWithFormat:@"%ld",(long)[outlineView columnWithIdentifier:[tableColumn identifier]]]
+        sortDescriptor = [[NSSortDescriptor alloc] initWithKey:[tableColumn identifier]
             ascending:YES];
         sortDescriptors = [NSArray arrayWithObject:sortDescriptor];
         [tableColumn setSortDescriptorPrototype:sortDescriptor];
@@ -3937,7 +3944,7 @@ void wxDataViewColumn::SetSortOrder(bool ascending)
         // wxWidget's sort descriptors are going to be set):
         NSSortDescriptor* const
             sortDescriptor = [[NSSortDescriptor alloc]
-                                initWithKey:[NSString stringWithFormat:@"%ld",(long)[tableView columnWithIdentifier:[tableColumn identifier]]]
+                                initWithKey:[tableColumn identifier]
                                 ascending:m_ascending];
 
         NSArray* sortDescriptors = [NSArray arrayWithObject:sortDescriptor];
