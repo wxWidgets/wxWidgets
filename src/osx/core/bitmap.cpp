@@ -995,7 +995,7 @@ wxBitmap wxBitmap::GetSubBitmap(const wxRect &rect) const
 
             for (int yy = 0; yy < destheight; ++yy, source += sourcelinesize , dest += destlinesize)
             {
-                memcpy( dest , source , destlinesize ) ;
+                memcpy( dest , source , destwidth * 4 ) ;
             }
         }
         ret.GetBitmapData()->EndRawAccess() ;
@@ -1016,12 +1016,12 @@ wxBitmap wxBitmap::GetSubBitmap(const wxRect &rect) const
 
         if ( (source != nullptr) && (destdata != nullptr) )
         {
-            source += rect.x * kMaskBytesPerPixel + rect.y * sourcelinesize ;
+            source += size_t(rect.x * scale) * kMaskBytesPerPixel + size_t(rect.y * scale) * sourcelinesize ;
             unsigned char *dest = destdata ;
 
             for (int yy = 0; yy < destheight; ++yy, source += sourcelinesize , dest += destlinesize)
             {
-                memcpy( dest , source , destlinesize ) ;
+                memcpy( dest , source , destwidth * kMaskBytesPerPixel ) ;
             }
 
             maskbuf.UngetWriteBuf( maskbufsize ) ;
