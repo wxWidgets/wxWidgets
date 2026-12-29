@@ -653,6 +653,8 @@ wxBitmap wxWindowDCImpl::DoGetAsBitmap(const wxRect *subrect) const
     NSView* view = (NSView*) m_window->GetHandle();
     if ( [view isHiddenOrHasHiddenAncestor] == NO )
     {
+        const NSRect rect = subrect ? wxToNSRect(view, *subrect) : [view bounds];
+
         // the old implementaiton is not working under 10.15, the new one should work for older systems as well
         // however the new implementation does not take into account the backgroundViews, and I'm not sure about
         // until we're
@@ -666,14 +668,14 @@ wxBitmap wxWindowDCImpl::DoGetAsBitmap(const wxRect *subrect) const
             [view lockFocus];
             // we use this method as other methods force a repaint, and this method can be
             // called from OnPaint, even with the window's paint dc as source (see wxHTMLWindow)
-            rep = [[NSBitmapImageRep alloc] initWithFocusedViewRect: [view bounds]];
+            rep = [[NSBitmapImageRep alloc] initWithFocusedViewRect: rect];
             [view unlockFocus];
 
         }
         else
         {
-            rep = [view bitmapImageRepForCachingDisplayInRect:[view bounds]];
-            [view cacheDisplayInRect:[view bounds] toBitmapImageRep:rep];
+            rep = [view bitmapImageRepForCachingDisplayInRect:rect];
+            [view cacheDisplayInRect:rect toBitmapImageRep:rep];
         }
 
         CGImageRef cgImageRef = (CGImageRef)[rep CGImage];
