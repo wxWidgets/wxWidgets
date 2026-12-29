@@ -286,7 +286,8 @@ function(wx_set_common_target_properties target_name)
         target_compile_definitions(${target_name} PUBLIC "-D_FILE_OFFSET_BITS=64")
     endif()
 
-    if(wxUSE_THREADS)
+    # Under Android threads support is part of libc, so there is nothing to link with.
+    if(wxUSE_THREADS AND NOT ANDROID)
         set(LIB_VISIBILITY PRIVATE)
         if (${target_name} MATCHES ".*webp.*" OR ${target_name} MATCHES "sharpyuv")
             # libwebp libraries use the plain-signature of target_link_libraries
