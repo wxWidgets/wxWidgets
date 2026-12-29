@@ -44,6 +44,8 @@ public:
 
     wxFontRefData(const wxString& nativeFontInfoString);
 
+    explicit wxFontRefData(const wxNativeFontInfo& info);
+
     // copy ctor
     wxFontRefData( const wxFontRefData& data );
 
@@ -127,6 +129,12 @@ wxFontRefData::wxFontRefData(const wxString& nativeFontInfoString)
 {
     m_nativeFontInfo.FromString( nativeFontInfoString );
 
+    InitFromNative();
+}
+
+wxFontRefData::wxFontRefData(const wxNativeFontInfo& info)
+             : m_nativeFontInfo(info)
+{
     InitFromNative();
 }
 
@@ -222,16 +230,7 @@ void wxFontRefData::SetNativeFontInfo(const wxNativeFontInfo& info)
 
 wxFont::wxFont(const wxNativeFontInfo& info)
 {
-    Create( info.GetPointSize(),
-            info.GetFamily(),
-            info.GetStyle(),
-            info.GetWeight(),
-            info.GetUnderlined(),
-            info.GetFaceName(),
-            info.GetEncoding() );
-
-    if ( info.GetStrikethrough() )
-        SetStrikethrough(true);
+    m_refData = new wxFontRefData(info);
 }
 
 wxFont::wxFont(const wxFontInfo& info)
