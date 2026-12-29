@@ -841,7 +841,9 @@ public :
 
     virtual int GetNumberOfItems() const { return -1; }
 
-    virtual void InsertItem(int WXUNUSED(pos), const wxString& WXUNUSED(item)) {}
+    // Returns the position of the new item, which can be different from the
+    // given one if the control is sorted.
+    virtual int InsertItem(int pos, const wxString& WXUNUSED(item)) { return pos; }
 
     virtual void RemoveItem(int WXUNUSED(pos)) {}
 

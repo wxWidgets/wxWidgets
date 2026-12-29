@@ -97,7 +97,7 @@ public :
 
     virtual int GetNumberOfItems() const;
 
-    virtual void InsertItem(int pos, const wxString& item);
+    virtual int InsertItem(int pos, const wxString& item);
     virtual void RemoveItem(int pos);
 
     virtual void Clear();

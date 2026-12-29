@@ -97,12 +97,10 @@ int wxComboBox::DoInsertItems(const wxArrayStringsAdapter& items,
                               void **clientData, wxClientDataType type)
 {
     const unsigned int numItems = items.GetCount();
+    unsigned int idx = pos;
     for( unsigned int i = 0; i < numItems; ++i, ++pos )
     {
-        unsigned int idx;
-
-        idx = pos;
-        GetComboPeer()->InsertItem( idx, items[i] );
+        idx = GetComboPeer()->InsertItem( pos, items[i] );
 
         if (idx > m_datas.GetCount())
             m_datas.SetCount(idx);
@@ -112,7 +110,7 @@ int wxComboBox::DoInsertItems(const wxArrayStringsAdapter& items,
 
     GetPeer()->SetMaximum( GetCount() );
 
-    return pos - 1;
+    return idx;
 }
 
 // ----------------------------------------------------------------------------
