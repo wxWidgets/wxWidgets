@@ -345,7 +345,7 @@ wxFileType *wxMimeTypesManagerImpl::GetFileTypeFromMimeType(const wxString& mime
 
     if( mimeItr == m_mimeMap.end() )
     {
-        wxCFStringRef utiRef = UTTypeCreatePreferredIdentifierForTag( kUTTagClassFilenameExtension, wxCFStringRef( mimeType ), nullptr );
+        wxCFStringRef utiRef = UTTypeCreatePreferredIdentifierForTag( kUTTagClassMIMEType, wxCFStringRef( mimeType ), nullptr );
         m_mimeMap[ mimeType ] = uti = utiRef.AsString();
     }
     else
