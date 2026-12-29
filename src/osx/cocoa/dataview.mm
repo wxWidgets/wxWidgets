@@ -3432,7 +3432,7 @@ wxIMPLEMENT_ABSTRACT_CLASS(wxDataViewDateRenderer, wxDataViewRenderer);
 wxDataViewIconTextRenderer::wxDataViewIconTextRenderer(const wxString& varianttype,
                                                        wxDataViewCellMode mode,
                                                        int align)
-     : wxDataViewRenderer(varianttype,mode)
+     : wxDataViewRenderer(varianttype,mode,align)
 {
     wxImageTextCell* cell;
 
@@ -3525,9 +3525,9 @@ wxIMPLEMENT_CLASS(wxDataViewCheckIconText, wxDataViewIconText);
 wxDataViewCheckIconTextRenderer::wxDataViewCheckIconTextRenderer
     (
         wxDataViewCellMode mode,
-        int WXUNUSED(align)
+        int align
     )
-    : wxDataViewRenderer(GetDefaultType(), mode,mode)
+    : wxDataViewRenderer(GetDefaultType(), mode, align)
 {
     m_allow3rdStateForUser = false;
 
