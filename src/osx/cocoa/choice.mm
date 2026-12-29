@@ -60,11 +60,8 @@ public:
     wxChoiceCocoaImpl(wxWindowMac *wxpeer, wxNSPopUpButton *v)
     : wxWidgetCocoaImpl(wxpeer, v)
     {
-        m_popUpMenu = new wxMenu();
-        m_popUpMenu->SetNoEventsMode(true);
-        [v setMenu: m_popUpMenu->GetHMenu()];
-        [v setAutoenablesItems:NO];
-
+        m_popUpMenu = nullptr;
+        UseNewMenu();
     }
 
     ~wxChoiceCocoaImpl()
@@ -87,12 +84,33 @@ public:
         m_popUpMenu->Delete( m_popUpMenu->FindItemByPosition( pos ) );
     }
 
+    void Clear() override
+    {
+        // Removing the items one by one is very slow if there are many of them.
+        UseNewMenu();
+    }
+
     void SetItem(int pos, const wxString& s) override
     {
         m_popUpMenu->FindItemByPosition( pos )->SetItemLabel( s ) ;
     }
 
 private:
+    // Replace the current menu, if any, with a new empty one.
+    void UseNewMenu()
+    {
+        wxMenu* const menuOld = m_popUpMenu;
+
+        m_popUpMenu = new wxMenu();
+        m_popUpMenu->SetNoEventsMode(true);
+
+        NSPopUpButton* const button = (NSPopUpButton*)m_osxView;
+        [button setMenu: m_popUpMenu->GetHMenu()];
+        [button setAutoenablesItems:NO];
+
+        delete menuOld;
+    }
+
     wxMenu* m_popUpMenu;
 };
 
