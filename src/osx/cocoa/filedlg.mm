@@ -470,6 +470,9 @@ void wxFileDialog::SetupExtraControls(WXWindow nativeWindow)
 
 int wxFileDialog::GetMatchingFilterExtension(const wxString& filename)
 {
+    // the extensions of the filters are in lower case
+    const wxString filenameLower = filename.Lower();
+
     int index = -1;
     for ( size_t i = 0; i < m_filterExtensions.GetCount(); ++i )
     {
@@ -483,7 +486,7 @@ int wxFileDialog::GetMatchingFilterExtension(const wxString& filename)
 
         for ( size_t j = 0; j < m_currentExtensions.GetCount(); ++j )
         {
-            if ( filename.EndsWith(m_currentExtensions[j]) )
+            if ( filenameLower.EndsWith("." + m_currentExtensions[j]) )
             {
                 index = i;
                 break;
