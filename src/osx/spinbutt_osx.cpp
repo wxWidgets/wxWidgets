@@ -99,11 +99,11 @@ void wxSpinButton::TriggerScrollEvent(wxEventType scrollEvent)
 
     if ( scrollEvent == wxEVT_SCROLL_LINEUP )
     {
-        inc = 1;
+        inc = GetIncrement();
     }
     else if ( scrollEvent == wxEVT_SCROLL_LINEDOWN )
     {
-        inc = -1;
+        inc = -GetIncrement();
     }
     else
     {
