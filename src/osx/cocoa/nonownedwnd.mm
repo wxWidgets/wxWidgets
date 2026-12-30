@@ -1202,6 +1202,7 @@ typedef struct
     NSUInteger m_formerStyleMask;
     int m_formerLevel;
     NSRect m_formerFrame;
+    BOOL m_formerMovable;
 } FullScreenData ;
 
 bool wxNonOwnedWindowCocoaImpl::IsFullScreen() const
@@ -1256,13 +1257,18 @@ bool wxNonOwnedWindowCocoaImpl::ShowFullScreen(bool show, long style)
     if ( show )
     {
         FullScreenData *data = (FullScreenData *)m_macFullScreenData ;
-        delete data ;
-        data = new FullScreenData();
 
-        m_macFullScreenData = data ;
-        data->m_formerLevel = [m_macWindow level];
-        data->m_formerFrame = [m_macWindow frame];
-        data->m_formerStyleMask = [m_macWindow styleMask];
+        // Don't overwrite the saved state if we're already in full screen.
+        if ( data == nullptr )
+        {
+            data = new FullScreenData();
+
+            m_macFullScreenData = data ;
+            data->m_formerLevel = [m_macWindow level];
+            data->m_formerFrame = [m_macWindow frame];
+            data->m_formerStyleMask = [m_macWindow styleMask];
+            data->m_formerMovable = [m_macWindow isMovable];
+        }
 
         NSRect screenframe = [[NSScreen mainScreen] frame];
         NSRect frame = NSMakeRect (0, 0, 100, 100);
@@ -1275,6 +1281,11 @@ bool wxNonOwnedWindowCocoaImpl::ShowFullScreen(bool show, long style)
         screenframe.origin.y += (frame.origin.y - contentRect.origin.y);
         screenframe.size.height += (frame.size.height - contentRect.size.height);
         [m_macWindow setFrame:screenframe display:YES];
+
+        // Hiding the menu bar below would make the system move the window, as
+        // its title bar is above the top of the screen, up by the height of
+        // the menu bar, uncovering the desktop at the bottom of the screen.
+        [m_macWindow setMovable:NO];
 
         SetSystemUIMode(kUIModeAllHidden,
                                 kUIOptionDisableAppleMenu
@@ -1289,6 +1300,7 @@ bool wxNonOwnedWindowCocoaImpl::ShowFullScreen(bool show, long style)
 
         [m_macWindow setFrame:data->m_formerFrame display:YES];
         [m_macWindow setStyleMask:data->m_formerStyleMask];
+        [m_macWindow setMovable:data->m_formerMovable];
 
         delete data ;
         m_macFullScreenData = nullptr ;
