@@ -72,6 +72,28 @@ wxSecretValue::~wxSecretValue()
 // Comparison
 // ----------------------------------------------------------------------------
 
+namespace
+{
+
+// Compare the given blocks of memory without stopping at the first difference,
+// as memcmp() does, so that the time taken by the comparison doesn't depend on
+// how many of the leading bytes match.
+bool CompareSecretData(const void* data1, const void* data2, size_t size)
+{
+    const unsigned char* const p1 = static_cast<const unsigned char*>(data1);
+    const unsigned char* const p2 = static_cast<const unsigned char*>(data2);
+
+    // The accumulator is volatile to stop the compiler from turning the loop
+    // below into an early return once it becomes non-zero.
+    volatile unsigned char diff = 0;
+    for ( size_t n = 0; n < size; ++n )
+        diff |= p1[n] ^ p2[n];
+
+    return diff == 0;
+}
+
+} // anonymous namespace
+
 bool wxSecretValue::operator==(const wxSecretValue& other) const
 {
     // Two empty secrets are equal but no other secret is equal to the empty
@@ -83,9 +105,14 @@ bool wxSecretValue::operator==(const wxSecretValue& other) const
     if ( !impl )
         return false;
 
-    // Here both objects are not empty, so we can compare them.
-    return m_impl->GetSize() == impl->GetSize() &&
-            memcmp(m_impl->GetData(), impl->GetData(), m_impl->GetSize()) == 0;
+    // Here both objects are not empty, so we can compare them. The sizes
+    // themselves are not secret, but the contents must be compared in constant
+    // time, otherwise the time taken by this function tells the caller how long
+    // a prefix of the secret it guessed correctly.
+    const size_t size = m_impl->GetSize();
+
+    return size == impl->GetSize() &&
+            CompareSecretData(m_impl->GetData(), impl->GetData(), size);
 }
 
 // ----------------------------------------------------------------------------
