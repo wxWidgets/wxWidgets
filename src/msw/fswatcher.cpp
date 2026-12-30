@@ -341,7 +341,7 @@ void wxIOCPThread::ProcessNativeEvents(wxVector<wxEventProcessingData>& events)
         // filter out ignored events (with flags == 0) and those not asked for.
         if (!(flags & watch->GetFlags()))
         {
-            return;
+            continue;
         }
 
         // rename case
