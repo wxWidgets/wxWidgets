@@ -15,7 +15,7 @@
 
 #include "wx/defs.h"
 
-#if wxUSE_DIRDLG || wxUSE_FILEDLG
+#if (wxUSE_DIRDLG || wxUSE_FILEDLG) && wxUSE_TREECTRL
 
 #include "wx/treectrl.h"
 #include "wx/dialog.h"

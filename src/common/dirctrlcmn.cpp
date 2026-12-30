@@ -19,6 +19,8 @@ extern WXDLLEXPORT_DATA(const char) wxDirDialogNameStr[] = "wxDirCtrl";
 extern WXDLLEXPORT_DATA(const char) wxDirDialogDefaultFolderStr[] = "/";
 extern WXDLLEXPORT_DATA(const char) wxDirSelectorPromptStr[] = "Select a directory";
 
+#if wxUSE_TREECTRL
+
 //-----------------------------------------------------------------------------
 // XTI
 //-----------------------------------------------------------------------------
@@ -79,5 +81,7 @@ wxEMPTY_HANDLERS_TABLE(wxGenericDirCtrl)
 wxCONSTRUCTOR_8( wxGenericDirCtrl, wxWindow*, Parent, wxWindowID, Id, \
                  wxString, DefaultPath, wxPoint, Position, wxSize, Size, \
                  long, WindowStyle, wxString, Filter, int, DefaultFilter )
+
+#endif // wxUSE_TREECTRL
 
 #endif // wxUSE_DIRDLG || wxUSE_FILEDLG
