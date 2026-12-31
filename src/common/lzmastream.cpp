@@ -174,7 +174,12 @@ size_t wxLZMAInputStream::OnSysRead(void* outbuf, size_t size)
                 continue;
 
             case LZMA_STREAM_END:
-                m_lasterror = wxSTREAM_EOF;
+                // If the output buffer has just been filled, delay reporting
+                // EOF until the next call, as callers such as Peek() discard
+                // the data read together with an error.  lzma_code() keeps
+                // returning LZMA_STREAM_END after the end of the stream.
+                if ( m_stream->avail_out )
+                    m_lasterror = wxSTREAM_EOF;
                 continue;
 
             case LZMA_FORMAT_ERROR:
