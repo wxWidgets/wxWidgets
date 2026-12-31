@@ -1067,6 +1067,8 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
     if ( !IsSelection() )
     {
         updateRect = {};
+
+        m_updateHighlightedLabels = false;
     }
     else if ( rectangles.size() == 1 )
     {
@@ -1080,8 +1082,10 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
 
         updateRect.Union(m_selectionShape->GetBoundingBox());
     }
-    //else: The selection is out of view now, but the area previously covered by
-    //      it, if any, still must be refreshed.
+    else // out-of-view selection
+    {
+        m_updateHighlightedLabels = m_selection.size() == 1;
+    }
 
     if ( !renderExtent.IsEmpty() )
     {
@@ -1089,23 +1093,7 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
         return;
     }
 
-    // The labels corresponding to the only selected block are highlighted even
-    // if all of its cells are out of view, in which case they are not covered
-    // by the rectangle above. So we need to refresh them if this is the case
-    // now, to highlight them, or if it was the case before, as they may need to
-    // stop being highlighted.
-    const bool isOutOfViewBlock = rectangles.empty() && m_selection.size() == 1;
-    const bool refreshLabels = isOutOfViewBlock || m_updateHighlightedLabels;
-    m_updateHighlightedLabels = isOutOfViewBlock;
-
-    // Note that the area previously covered by the selection must be refreshed
-    // even if the selection is out of view now: this happens when shrinking it
-    // from keyboard, just before scrolling to show its new end, and scrolling
-    // would move the remainders of the old selection back into view.
-    if ( !updateRect.IsEmpty() )
-        m_grid->RefreshRect(&updateRect);
-    else if ( !isOutOfViewBlock )
-        m_grid->Refresh();
+    m_grid->RefreshRect(!updateRect.IsEmpty() ? &updateRect : nullptr);
 
     if ( refreshCurrentCell )
         m_grid->RefreshBlock(m_grid->m_currentCellCoords);
@@ -1113,9 +1101,39 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
     // When the labels are highlighted for multiple blocks, some of them may
     // correspond to the blocks scrolled out of view and so not be covered by
     // the rectangle above.
-    if ( refreshLabels ||
-            m_grid->GetOverlayOptions().ShouldHighlightLabelsForMultipleBlocks() )
+    if ( m_grid->GetOverlayOptions().ShouldHighlightLabelsForMultipleBlocks() )
         m_grid->RefreshArea(wxGA_RowLabels | wxGA_ColLabels);
+
+    // The following code is only needed when an already selected block is scrolled
+    // out of view and had corresponding labels highlighted. We need to toggle these
+    // labels on or off depending on the currect m_selection. In other words, toggle
+    // them on if m_selection represents only one block, otherwise toggle them off.
+    if ( m_updateHighlightedLabels )
+    {
+        const wxGridBlockCoords& block = m_selection[0];
+
+        updateRect  = m_grid->CellToRect(block.GetTopLeft()).Inflate(1);
+        updateRect += m_grid->CellToRect(block.GetBottomRight()).Inflate(1);
+
+        int left, top, right, bottom;
+
+        wxGridWindow* gridWin = (wxGridWindow*)m_grid->GetGridWindow();
+        const wxPoint offset = m_grid->GetGridWindowOffset(gridWin);
+
+        // Convert to scrolled coords
+        m_grid->CalcGridWindowScrolledPosition( updateRect.GetLeft() - offset.x,
+                                                updateRect.GetTop() - offset.y,
+                                                &left, &top, gridWin );
+        m_grid->CalcGridWindowScrolledPosition( updateRect.GetRight() - offset.x,
+                                                updateRect.GetBottom() - offset.y,
+                                                &right, &bottom, gridWin );
+
+        updateRect = wxRect(wxPoint(left, top), wxPoint(right, bottom));
+
+        updateRect.Offset(offset);
+
+        m_grid->RefreshRect(!updateRect.IsEmpty() ? &updateRect : nullptr);
+    }
 }
 
 const wxSelectionShape&
@@ -1131,16 +1149,6 @@ wxGridSelection::GetSelectionShape(const wxRect& renderExtent)
     }
 
     return *m_selectionShape.get();
-}
-
-void wxGridSelection::RefreshSelectionShape()
-{
-    if ( !m_selectionShape )
-        return;
-
-    wxRect rect = m_selectionShape->GetBoundingBox();
-    if ( !rect.IsEmpty() )
-        m_grid->RefreshRect(&rect);
 }
 
 void wxGridSelection::InvalidateSelectionShape()

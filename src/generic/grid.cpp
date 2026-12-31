@@ -2591,11 +2591,7 @@ void wxGrid::Render( wxDC& dc,
 
         DrawOverlaySelection( dc, gridWin, renderExtent );
 
-        // Don't use InvalidateOverlaySelection() here: the shape used for
-        // rendering doesn't correspond to anything shown in the window, so
-        // there is nothing to refresh.
-        if ( m_selection )
-            m_selection->InvalidateSelectionShape();
+        InvalidateOverlaySelection();
     }
 
     // draw frozen row/col borders if any
@@ -2768,20 +2764,7 @@ void wxGridWindow::ScrollWindow( int dx, int dy, const wxRect *rect )
 
 void wxGrid::ScrollWindow( int dx, int dy, const wxRect *rect )
 {
-    if ( UsesOverlaySelection() && IsSelection() && ShouldRefresh() )
-    {
-        wxRect r; // dummy renderExtent
-        wxRect oldSel = m_selection->GetSelectionShape(r).GetBoundingBox();
-        if ( !oldSel.IsEmpty() )
-        {
-            // Refresh the previous selection shape before invalidating it,
-            // because otherwise some areas might not be updated while
-            // drag-selecting the grid.
-            RefreshRect(&oldSel);
-        }
-
-        m_selection->InvalidateSelectionShape();
-    }
+    InvalidateOverlaySelection();
 
     // We must explicitly call wxWindow version to avoid infinite recursion as
     // wxGridWindow::ScrollWindow() calls this method back.
@@ -7701,10 +7684,21 @@ void wxGrid::InvalidateOverlaySelection()
 {
     if ( UsesOverlaySelection() && IsSelection() )
     {
-        // The selection may change before being repainted and the area covered
-        // by it now won't be known any more then, so refresh it immediately.
-        m_selection->RefreshSelectionShape();
+        if ( ShouldRefresh() )
+        {
+            wxRect r; // dummy renderExtent
+            wxRect oldSel = m_selection->GetSelectionShape(r).GetBoundingBox();
+            if ( !oldSel.IsEmpty() )
+            {
+                // Refresh the previous selection shape before invalidating it,
+                // because otherwise some areas might not be updated while
+                // drag-selecting the grid.
+                RefreshRect(&oldSel);
+            }
+        }
 
+        // Do this even if there is nothing to refresh, as the shape would be
+        // wrong when rendering the grid or showing it again later otherwise.
         m_selection->InvalidateSelectionShape();
     }
 }
@@ -10846,9 +10840,10 @@ void wxGrid::DoSetRowSize( int row, int height )
             const wxRect updateRect(0, y, cw, ch - y);
             Refresh(true, &updateRect);
         }
-
-        InvalidateOverlaySelection();
     }
+
+    // This must be done even if the grid is currently hidden.
+    InvalidateOverlaySelection();
 }
 
 void wxGrid::SetDefaultColSize( int width, bool resizeExistingCols )
@@ -10992,9 +10987,10 @@ void wxGrid::DoSetColSize( int col, int width )
             const wxRect updateRect(x, 0, cw - x, ch);
             Refresh(true, &updateRect);
         }
-
-        InvalidateOverlaySelection();
     }
+
+    // This must be done even if the grid is currently hidden.
+    InvalidateOverlaySelection();
 }
 
 void wxGrid::SetColMinimalWidth( int col, int width )
