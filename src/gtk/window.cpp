@@ -6632,11 +6632,14 @@ void wxWindowGTK::GTKApplyWidgetStyle(bool forceStyle)
                 }
                 if (pfm & PANGO_FONT_MASK_SIZE)
                 {
-                    const int size = pango_font_description_get_size(pfd);
-                    if (pango_font_description_get_size_is_absolute(pfd))
-                        g_string_append_printf(css, "%dpx ", size);
-                    else
-                        g_string_append_printf(css, "%dpt ", size / PANGO_SCALE);
+                    const double size = pango_font_description_get_size(pfd);
+
+                    // Use ASCII decimal point
+                    char buf[G_ASCII_DTOSTR_BUF_SIZE];
+                    g_ascii_formatd(buf, sizeof(buf), "%g", size / PANGO_SCALE);
+
+                    g_string_append_printf(css, "%s%s ", buf,
+                        pango_font_description_get_size_is_absolute(pfd) ? "px" : "pt");
                 }
                 if (pfm & PANGO_FONT_MASK_FAMILY)
                 {
