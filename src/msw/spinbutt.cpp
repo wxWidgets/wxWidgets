@@ -93,13 +93,11 @@ bool wxSpinButton::Create(wxWindow *parent,
         y = 0;
 
     // translate the styles
-    DWORD wstyle = WS_VISIBLE | WS_CHILD | WS_TABSTOP | /*  WS_CLIPSIBLINGS | */
+    DWORD wstyle = WS_VISIBLE | WS_CHILD | WS_TABSTOP | WS_CLIPSIBLINGS |
                    UDS_NOTHOUSANDS | // never useful, sometimes harmful
                    UDS_ALIGNRIGHT  | // these styles are effectively used only
                    UDS_SETBUDDYINT;  //  by wxSpinCtrl but do no harm otherwise
 
-    if ( m_windowStyle & wxCLIP_SIBLINGS )
-        wstyle |= WS_CLIPSIBLINGS;
     if ( m_windowStyle & wxSP_HORIZONTAL )
         wstyle |= UDS_HORZ;
     if ( m_windowStyle & wxSP_ARROW_KEYS )
