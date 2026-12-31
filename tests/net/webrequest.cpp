@@ -649,11 +649,12 @@ TEST_CASE_METHOD(RequestFixture,
         wxDECLARE_NO_COPY_CLASS(TempDirGuard);
     };
 
-    // Make the request fail before it becomes active by preventing it from
-    // creating the temporary file it needs to store the response.
+    // Use a working URL, so that the request can only fail because it can't
+    // create the temporary file needed to store the response. This happens
+    // before it becomes active when using libcurl or NSURLSession.
     TempDirGuard setTempDir("/no/such/directory/really");
 
-    Create("http://127.0.0.1:51234");
+    Create("bytes/1024");
     request.SetStorage(wxWebRequest::Storage_File);
     Run(wxWebRequest::State_Failed, 0);
 

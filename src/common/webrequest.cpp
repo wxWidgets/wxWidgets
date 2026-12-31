@@ -248,26 +248,18 @@ void wxWebRequestImpl::SetState(wxWebRequest::State state, const wxString & fail
     wxLogTrace(wxTRACE_WEBREQUEST, "Request %p: state %s => %s",
                this, StateName(m_state), StateName(state));
 
-    if ( state == wxWebRequest::State_Active )
+    if ( m_state != wxWebRequest::State_Active )
     {
-        // The request is now in progress (maybe not for the first time if the
-        // old state was State_Unauthorized and not State_Idle), ensure that it
-        // stays alive until it terminates, even if wxWebRequest object itself
-        // is deleted.
+        // Ensure that this object stays alive, even if wxWebRequest object
+        // itself is deleted, until ProcessStateEvent() does the matching
+        // DecRef() for the first state other than State_Active.
         //
-        // Note that matching DecRef() is done by ProcessStateEvent() later.
-        IncRef();
-    }
-    else if ( m_state != wxWebRequest::State_Active )
-    {
-        // ProcessStateEvent() releases the reference for all the other
-        // states, so we need to acquire it here if we didn't do it when
-        // switching to State_Active. This happens if the request fails before
-        // becoming active, e.g. because it couldn't be prepared, or after
-        // State_Unauthorized, whose reference had been already released.
+        // Note that the old state can be State_Unauthorized and not only
+        // State_Idle and that the new one is not necessarily State_Active, as
+        // the request can fail before becoming active, e.g. because it
+        // couldn't be prepared.
         //
-        // Note that this also ensures that this object stays alive until
-        // ProcessStateEvent() is called.
+        // If the old state is State_Active, we already have this reference.
         IncRef();
     }
 
