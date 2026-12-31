@@ -31,22 +31,36 @@ cat_common_options_for()
     # get rid of the copyright header on top of the file
     cmd="sed '1,/^\$/d' $1"
 
-    # the file used for configure is special: we need to get rid of C++
-    # comments in it because it is included by some C code and we also have to
-    # set all options to 0 by default as they're put to 1 only by configure
-    # (and hence any #ifdefs setting default values for them become unneeded)
+    # in the files used as templates by configure and CMake the values of the
+    # options are determined by the build system, so the preprocessor checks
+    # selecting their default values are at best useless there and can even be
+    # harmful by overriding the values chosen by the build system: replace all
+    # checks defining the same symbol in both branches with a single definition
+    # (its value doesn't matter, as it will be replaced below)
+    #
+    # we also need to get rid of C++ comments because the file used for configure
+    # is included by some C code
+    case $2 in
+        setup.h.in | build/cmake/setup.h.in)
+            cmd="$cmd | sed -e '/^\/\//d' \
+                            -e 's@ *//.*\$@@' \
+                      | sed -e '/^#if/{
+                                N;N;N;N
+                                s/^#if[^\n]*\n *#define \([^ ]*\) [^\n]*\n#else\n *#define \1 [^\n]*\n#endif\$/#define \1 0/
+                            }'"
+            ;;
+    esac
+
+    # the file used for configure is special: we have to set all options to 0 by
+    # default in it as they're put to 1 only by configure
     if [ $2 = "setup.h.in" ]; then
-        cmd="$cmd | sed -e '/^\/\//d' \
-                        -e 's@ *//.*\$@@' \
-                        -e 's/# *define \(.\+\) \+1 *\$/#define \1 0/'"
+        cmd="$cmd | sed -e 's/# *define \(.\+\) \+1 *\$/#define \1 0/'"
     elif [ $2 = "build/cmake/setup.h.in" ]; then
         # The setup.h.in template for cmake needs special processing
-        cmd="$cmd | sed -e '/^\/\//d' \
-                        -e 's@ *//.*\$@@' \
-                        -e 's/# *define \([^ ]\+\) \+\(1\|0\) *\$/#cmakedefine01 \1/'"
+        cmd="$cmd | sed -e 's/# *define \([^ ]\+\) \+\(1\|0\) *\$/#cmakedefine01 \1/'"
     fi
 
-    eval $cmd
+    eval "$cmd"
 }
 
 # update the single setup.h file passed in as the parameter if it is out of

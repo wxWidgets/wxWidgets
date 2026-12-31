@@ -246,11 +246,7 @@
 
 #define wxUSE_WEBREQUEST 0
 
-#ifdef __APPLE__
-#define wxUSE_WEBREQUEST_URLSESSION wxUSE_WEBREQUEST
-#else
 #define wxUSE_WEBREQUEST_URLSESSION 0
-#endif
 
 #define wxUSE_WEBREQUEST_CURL 0
 
@@ -292,27 +288,15 @@
 
 #define wxUSE_WEBVIEW_CHROMIUM 0
 
-#ifdef __WXMSW__
 #define wxUSE_WEBVIEW_IE 0
-#else
-#define wxUSE_WEBVIEW_IE 0
-#endif
 
 #define wxUSE_WEBVIEW_EDGE 0
 
 #define wxUSE_WEBVIEW_EDGE_STATIC 0
 
-#if (defined(__WXGTK__) && !defined(__WXGTK3__)) || defined(__WXOSX__)
 #define wxUSE_WEBVIEW_WEBKIT 0
-#else
-#define wxUSE_WEBVIEW_WEBKIT 0
-#endif
 
-#if defined(__WXGTK3__)
 #define wxUSE_WEBVIEW_WEBKIT2 0
-#else
-#define wxUSE_WEBVIEW_WEBKIT2 0
-#endif
 
 #define wxUSE_GRAPHICS_CONTEXT 0
 
@@ -443,11 +427,7 @@
 
 #define wxUSE_VALIDATORS 0
 
-#ifdef __WXMSW__
 #define wxUSE_AUTOID_MANAGEMENT 0
-#else
-#define wxUSE_AUTOID_MANAGEMENT 0
-#endif
 
 
 #define wxUSE_BUSYINFO      0
@@ -513,11 +493,7 @@
 
 #define wxUSE_DRAG_AND_DROP 0
 
-#ifdef __WXMSW__
 #define wxUSE_ACCESSIBILITY 0
-#else
-#define wxUSE_ACCESSIBILITY 0
-#endif
 
 
 #define wxUSE_SNGLINST_CHECKER  0
@@ -661,11 +637,7 @@
 
 #define wxUSE_GRAPHICS_GDIPLUS wxUSE_GRAPHICS_CONTEXT
 
-#if defined(_MSC_VER)
-    #define wxUSE_GRAPHICS_DIRECT2D wxUSE_GRAPHICS_CONTEXT
-#else
-    #define wxUSE_GRAPHICS_DIRECT2D 0
-#endif
+#define wxUSE_GRAPHICS_DIRECT2D 0
 
 #define wxUSE_WEBREQUEST_WINHTTP 0
 
@@ -676,11 +648,7 @@
 
 #define wxUSE_ACTIVEX 0
 
-#if defined(_MSC_VER)
-    #define wxUSE_WINRT 0
-#else
-    #define wxUSE_WINRT 0
-#endif
+#define wxUSE_WINRT 0
 
 #define wxUSE_DC_CACHEING 0
 
@@ -712,11 +680,7 @@
 #define wxUSE_TIMEPICKCTRL_GENERIC 0
 
 
-#if defined(__VISUALC__) || defined(__MINGW64_TOOLCHAIN__)
-    #define wxUSE_DBGHELP 0
-#else
-    #define wxUSE_DBGHELP 0
-#endif
+#define wxUSE_DBGHELP 0
 
 #define wxUSE_CRASHREPORT 0
 /* --- end MSW options --- */

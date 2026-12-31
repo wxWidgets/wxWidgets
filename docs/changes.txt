@@ -340,6 +340,7 @@ Changes in behaviour which may result in build errors
 All:
 
 - Don't give error in wxFileName::Mkdir(wxPATH_MKDIR_FULL) if directory exists.
+- Fix disabling options enabled by default in both CMake and configure (#27522).
 
 All (GUI):
 
@@ -362,6 +363,11 @@ wxGTK:
 wxMSW:
 
 - Fix reading wxStyledTextCtrl contents with JAWS (André Polykanine, #27513).
+
+wxOSX:
+
+- Allow disabling wxUSE_WEBREQUEST_URLSESSION when building (#26471).
+
 wxQt:
 
 - Allow disabling wxMenuItem before attaching it to a menu.
