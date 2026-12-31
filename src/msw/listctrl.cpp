@@ -3366,7 +3366,7 @@ wxColour GetEffectiveBackgroundColour(wxListCtrl* listctrl)
 // also called when using dark mode as we have to draw the selected item
 // ourselves when using it, and if we do this, we have to paint all the items
 // for consistency.
-void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
+void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD, bool mouseInWindow)
 {
     NMCUSTOMDRAW& nmcd = pLVCD->nmcd; // just a shortcut
 
@@ -3412,7 +3412,7 @@ void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
     POINT point;
     wxGetCursorPosMSW(&point);
     ::ScreenToClient(GetHwndOf(listctrl), &point);
-    if ( listctrl->IsEnabled() && ::PtInRect(&rc, point) != 0 )
+    if ( mouseInWindow && listctrl->IsEnabled() && ::PtInRect(&rc, point) != 0 )
     {
         nmcd.uItemState |= CDIS_HOT;
     }
@@ -3465,7 +3465,7 @@ void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
             ? wxColourToRGB(attr->GetTextColour())
             : wxColourToRGB(listctrl->GetTextColour());
         pLVCD->clrTextBk = clrFullBG;
-        if ( nmcd.uItemState & CDIS_SELECTED && !(attr && attr->HasTextColour()) )
+        if ( (nmcd.uItemState & CDIS_SELECTED) && !(attr && attr->HasTextColour()) )
             pLVCD->clrText = wxColourToRGB(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT));
         if ( !(nmcd.uItemState & CDIS_SELECTED) && !(nmcd.uItemState & CDIS_HOT)
                                           && attr && attr->HasBackgroundColour() )
@@ -3483,22 +3483,22 @@ void HandleItemPaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
     HandleItemPostpaint(nmcd);
 }
 
-WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
+WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD, bool mouseInWindow)
 {
     wxItemAttr* attr = listctrl->MSWGetItemColumnAttr(pLVCD->nmcd.dwItemSpec, pLVCD->iSubItem);
-
-    pLVCD->clrText = attr && attr->HasTextColour()
-        ? wxColourToRGB(attr->GetTextColour())
-        : wxColourToRGB(listctrl->GetTextColour());
-    pLVCD->clrTextBk = attr && attr->HasBackgroundColour()
-        ? wxColourToRGB(attr->GetBackgroundColour())
-        : wxColourToRGB(GetEffectiveBackgroundColour(listctrl));
-
     if ( !attr )
     {
         // nothing to do for this item
         return CDRF_DODEFAULT;
     }
+
+    // set the colours to use for text drawing
+    pLVCD->clrText = attr->HasTextColour()
+                     ? wxColourToRGB(attr->GetTextColour())
+                     : wxColourToRGB(listctrl->GetTextColour());
+    pLVCD->clrTextBk = attr->HasBackgroundColour()
+                       ? wxColourToRGB(attr->GetBackgroundColour())
+                       : wxColourToRGB(GetEffectiveBackgroundColour(listctrl));
 
     // select the font if non default one is specified
     if ( attr->HasFont() )
@@ -3511,7 +3511,7 @@ WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
             // with recent comctl32.dll versions (5 and 6, it uses to work with
             // 4.something) so we have to draw the item entirely ourselves in
             // this case
-            HandleItemPaint(listctrl, pLVCD);
+            HandleItemPaint(listctrl, pLVCD, mouseInWindow);
             return CDRF_SKIPDEFAULT;
         }
 
@@ -3529,17 +3529,11 @@ WXLPARAM HandleItemPrepaint(wxListCtrl* listctrl, LPNMLVCUSTOMDRAW pLVCD)
     // lucky as HandleItemPaint() doesn't result in the same appearance as with
     // the system theme, so we should avoid using it in this case to ensure
     // that all items appear consistently.
-    if ( listctrl->IsSystemThemeDisabled() )
+    if ( listctrl->IsSystemThemeDisabled() &&
+            pLVCD->clrTextBk == ::GetSysColor(COLOR_BTNFACE) )
     {
-        COLORREF bgCol = attr->HasBackgroundColour()
-            ? wxColourToRGB(attr->GetBackgroundColour())
-            : wxColourToRGB(GetEffectiveBackgroundColour(listctrl));
-
-        if ( bgCol == ::GetSysColor(COLOR_BTNFACE) )
-        {
-            HandleItemPaint(listctrl, pLVCD);
-            return CDRF_SKIPDEFAULT;
-        }
+        HandleItemPaint(listctrl, pLVCD, mouseInWindow);
+        return CDRF_SKIPDEFAULT;
     }
 
     return CDRF_DODEFAULT;
@@ -3591,15 +3585,18 @@ WXLPARAM wxListCtrl::OnCustomDraw(WXLPARAM lParam)
                 // for an empty control, so check that the item really exists.
                 if ( item >= 0 && item < GetItemCount() )
                 {
-                    HandleItemPaint(this, pLVCD);
+                    HandleItemPaint(this, pLVCD, m_mouseInWindow);
                     return CDRF_SKIPDEFAULT;
                 }
             }
 
-            // set the text foreground and background colour for listview
-            // and icon view, these don't get messages for subitems
-            pLVCD->clrText = wxColourToRGB(GetForegroundColour());
-            pLVCD->clrTextBk = wxColourToRGB(GetEffectiveBackgroundColour(this));
+            if ( wxMSWDarkMode::IsActive() && !InReportView() )
+            {
+                // set the text foreground and background colour for listview
+                // and icon view, these don't get messages for subitems
+                pLVCD->clrText = wxColourToRGB(GetTextColour());
+                pLVCD->clrTextBk = wxColourToRGB(GetEffectiveBackgroundColour(this));
+            }
 
             // get a message for each subitem
             return CDRF_NOTIFYITEMDRAW;
@@ -3617,7 +3614,7 @@ WXLPARAM wxListCtrl::OnCustomDraw(WXLPARAM lParam)
             if ( column < 0 || column >= GetColumnCount() )
                 break;
 
-            return HandleItemPrepaint(this, pLVCD);
+            return HandleItemPrepaint(this, pLVCD, m_mouseInWindow);
         }
     }
 
@@ -3827,6 +3824,12 @@ wxListCtrl::MSWWindowProc(WXUINT nMsg, WXWPARAM wParam, WXLPARAM lParam)
                     Refresh();
                 return rc;
             }
+            break;
+
+        case WM_MOUSELEAVE:
+            // Erase hot-tracking after mouse leaves the control.
+            if ( wxMSWDarkMode::IsActive() && InReportView() )
+                Refresh();
             break;
 
         case WM_SIZE:
