@@ -628,17 +628,34 @@ TEST_CASE_METHOD(RequestFixture,
     if ( !InitBaseURL() )
         return;
 
+    // Restore the original directory even if any of the checks below fail.
+    class TempDirGuard
+    {
+    public:
+        explicit TempDirGuard(const wxString& dir)
+            : m_dirOrig(wxWebSession::GetDefault().GetTempDir())
+        {
+            wxWebSession::GetDefault().SetTempDir(dir);
+        }
+
+        ~TempDirGuard()
+        {
+            wxWebSession::GetDefault().SetTempDir(m_dirOrig);
+        }
+
+    private:
+        const wxString m_dirOrig;
+
+        wxDECLARE_NO_COPY_CLASS(TempDirGuard);
+    };
+
     // Make the request fail before it becomes active by preventing it from
     // creating the temporary file it needs to store the response.
-    wxWebSession& session = wxWebSession::GetDefault();
-    const wxString tempDirOrig = session.GetTempDir();
-    session.SetTempDir("/no/such/directory/really");
+    TempDirGuard setTempDir("/no/such/directory/really");
 
     Create("http://127.0.0.1:51234");
     request.SetStorage(wxWebRequest::Storage_File);
     Run(wxWebRequest::State_Failed, 0);
-
-    session.SetTempDir(tempDirOrig);
 
     // The request object must still be valid after failing to start.
     CHECK( request.IsOk() );
