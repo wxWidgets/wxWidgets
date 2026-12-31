@@ -490,6 +490,41 @@ DataViewCtrlWithCustomModelTestCase::DataViewCtrlWithCustomModelTestCase()
 // the tests themselves
 // ----------------------------------------------------------------------------
 
+TEST_CASE("wxDVC::VirtualListRowNotifications", "[wxDataViewCtrl]")
+{
+    class VirtualListModel : public wxDataViewVirtualListModel
+    {
+    public:
+        void GetValueByRow(wxVariant& value, unsigned, unsigned) const override
+        {
+            value = "Item";
+        }
+
+        bool SetValueByRow(const wxVariant&, unsigned, unsigned) override
+        {
+            return false;
+        }
+    };
+
+    wxObjectDataPtr<VirtualListModel> model(new VirtualListModel);
+    auto dvc = make_unique<wxDataViewCtrl>(wxTheApp->GetTopWindow(), wxID_ANY,
+                                           wxDefaultPosition, wxSize(400, 200));
+    dvc->AppendTextColumn("Name", 0);
+    dvc->AssociateModel(model.get());
+    wxYield();
+
+    model->RowInserted(0);
+    const wxDataViewItem item = model->GetItem(0);
+    REQUIRE( WaitFor("inserted row to appear", [&]() {
+        return !dvc->GetItemRect(item).IsEmpty();
+    }) );
+
+    dvc->Select(item);
+    REQUIRE( dvc->HasSelection() );
+    model->RowDeleted(0);
+    CHECK( !dvc->HasSelection() );
+}
+
 TEST_CASE_METHOD(MultiSelectDataViewCtrlTestCase,
                  "wxDVC::Selection",
                  "[wxDataViewCtrl][select]")

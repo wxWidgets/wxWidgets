@@ -1828,8 +1828,9 @@ wxGtkDataViewModelNotifier::~wxGtkDataViewModelNotifier()
 
 bool wxGtkDataViewModelNotifier::ItemAdded( const wxDataViewItem &parent, const wxDataViewItem &item )
 {
+    // Virtual lists don't need a tree, so their root node can be null.
     wxGtkTreeModelNode* const parent_node = m_internal->FindNode( parent );
-    if ( !parent_node )
+    if ( !parent_node && !m_wx_model->IsVirtualListModel() )
     {
         // This may happen if the item being added is added to another tree,
         // to which the parent item has already been added, but that item
@@ -1856,7 +1857,7 @@ bool wxGtkDataViewModelNotifier::ItemAdded( const wxDataViewItem &parent, const 
 bool wxGtkDataViewModelNotifier::ItemDeleted( const wxDataViewItem &parent, const wxDataViewItem &item )
 {
     wxGtkTreeModelNode* const parent_node = m_internal->FindNode( parent );
-    if ( !parent_node )
+    if ( !parent_node && !m_wx_model->IsVirtualListModel() )
     {
         // This is similar to the situation described in the comment in
         // ItemAdded() above: the item may be present in another tree, but not
