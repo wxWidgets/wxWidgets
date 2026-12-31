@@ -1138,16 +1138,6 @@ wxGridSelection::GetSelectionShape(const wxRect& renderExtent)
     return *m_selectionShape.get();
 }
 
-void wxGridSelection::RefreshSelectionShape()
-{
-    if ( !m_selectionShape )
-        return;
-
-    wxRect rect = m_selectionShape->GetBoundingBox();
-    if ( !rect.IsEmpty() )
-        m_grid->RefreshRect(&rect);
-}
-
 void wxGridSelection::InvalidateSelectionShape()
 {
     m_selectionShape.reset();

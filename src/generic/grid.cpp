@@ -2591,11 +2591,7 @@ void wxGrid::Render( wxDC& dc,
 
         DrawOverlaySelection( dc, gridWin, renderExtent );
 
-        // Don't use InvalidateOverlaySelection() here: the shape used for
-        // rendering doesn't correspond to anything shown in the window, so
-        // there is nothing to refresh.
-        if ( m_selection )
-            m_selection->InvalidateSelectionShape();
+        InvalidateOverlaySelection();
     }
 
     // draw frozen row/col borders if any
@@ -2768,20 +2764,7 @@ void wxGridWindow::ScrollWindow( int dx, int dy, const wxRect *rect )
 
 void wxGrid::ScrollWindow( int dx, int dy, const wxRect *rect )
 {
-    if ( UsesOverlaySelection() && IsSelection() && ShouldRefresh() )
-    {
-        wxRect r; // dummy renderExtent
-        wxRect oldSel = m_selection->GetSelectionShape(r).GetBoundingBox();
-        if ( !oldSel.IsEmpty() )
-        {
-            // Refresh the previous selection shape before invalidating it,
-            // because otherwise some areas might not be updated while
-            // drag-selecting the grid.
-            RefreshRect(&oldSel);
-        }
-
-        m_selection->InvalidateSelectionShape();
-    }
+    InvalidateOverlaySelection();
 
     // We must explicitly call wxWindow version to avoid infinite recursion as
     // wxGridWindow::ScrollWindow() calls this method back.
@@ -7596,11 +7579,17 @@ void wxGrid::DrawOverlaySelection(wxDC& paintDC, wxGridWindow *gridWindow, const
 
 void wxGrid::InvalidateOverlaySelection()
 {
-    if ( UsesOverlaySelection() && IsSelection() )
+    if ( UsesOverlaySelection() && IsSelection() && ShouldRefresh() )
     {
-        // The selection may change before being repainted and the area covered
-        // by it now won't be known any more then, so refresh it immediately.
-        m_selection->RefreshSelectionShape();
+        wxRect r; // dummy renderExtent
+        wxRect oldSel = m_selection->GetSelectionShape(r).GetBoundingBox();
+        if ( !oldSel.IsEmpty() )
+        {
+            // Refresh the previous selection shape before invalidating it,
+            // because otherwise some areas might not be updated while
+            // drag-selecting the grid.
+            RefreshRect(&oldSel);
+        }
 
         m_selection->InvalidateSelectionShape();
     }
