@@ -623,6 +623,50 @@ TEST_CASE_METHOD(RequestFixture,
 }
 
 TEST_CASE_METHOD(RequestFixture,
+                 "WebRequest::Error::Start", "[net][webrequest][error]")
+{
+    if ( !InitBaseURL() )
+        return;
+
+    // Restore the original directory even if any of the checks below fail.
+    class TempDirGuard
+    {
+    public:
+        explicit TempDirGuard(const wxString& dir)
+            : m_dirOrig(wxWebSession::GetDefault().GetTempDir())
+        {
+            wxWebSession::GetDefault().SetTempDir(dir);
+        }
+
+        ~TempDirGuard()
+        {
+            wxWebSession::GetDefault().SetTempDir(m_dirOrig);
+        }
+
+    private:
+        const wxString m_dirOrig;
+
+        wxDECLARE_NO_COPY_CLASS(TempDirGuard);
+    };
+
+    // Use a working URL, so that the request can only fail because it can't
+    // create the temporary file needed to store the response. This happens
+    // before it becomes active when using libcurl or NSURLSession.
+    TempDirGuard setTempDir("/no/such/directory/really");
+
+    Create("bytes/1024");
+    request.SetStorage(wxWebRequest::Storage_File);
+    Run(wxWebRequest::State_Failed, 0);
+
+    // The request object must still be valid after failing to start.
+    CHECK( request.IsOk() );
+    CHECK( request.GetState() == wxWebRequest::State_Failed );
+
+    // And it must be possible to destroy it without crashing.
+    request = wxWebRequest();
+}
+
+TEST_CASE_METHOD(RequestFixture,
     "WebRequest::SSL::Error", "[net][webrequest][error]")
 {
     wxString url;
