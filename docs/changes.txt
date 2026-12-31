@@ -344,11 +344,20 @@ All:
 All (GUI):
 
 - Reduce library size by compressing SVG data (Quin Gillespie, #27397).
+- Significantly optimize loading wide XPM images (nxn3232-svg, #27670).
 
 wxGTK:
 
 - Allow disabling wxMenuItem before attaching it to a menu.
+- Fix adding multiple private fonts (#27628).
+- Fix client side decorations check when using X11 (#27594).
+- Fix crash in wxMediaCtrl if GStreamer playbin is missing (#27651).
+- Fix crash in wxTaskBarIcon with AppIndicator and no menu (#27620).
+- Fix setting window font with size specified in pixels (#27673).
+- Fix setting zero window size on GTK (#27593).
 - Make wxTopLevelWindow::Restore() unmaximize maximized windows (#27514).
+- Optimize paint update region with GTK3 (#27627).
+- Significantly optimize wxGC::GetPartialTextExtents() (#27497).
 
 wxMSW:
 
