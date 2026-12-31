@@ -7579,18 +7579,23 @@ void wxGrid::DrawOverlaySelection(wxDC& paintDC, wxGridWindow *gridWindow, const
 
 void wxGrid::InvalidateOverlaySelection()
 {
-    if ( UsesOverlaySelection() && IsSelection() && ShouldRefresh() )
+    if ( UsesOverlaySelection() && IsSelection() )
     {
-        wxRect r; // dummy renderExtent
-        wxRect oldSel = m_selection->GetSelectionShape(r).GetBoundingBox();
-        if ( !oldSel.IsEmpty() )
+        if ( ShouldRefresh() )
         {
-            // Refresh the previous selection shape before invalidating it,
-            // because otherwise some areas might not be updated while
-            // drag-selecting the grid.
-            RefreshRect(&oldSel);
+            wxRect r; // dummy renderExtent
+            wxRect oldSel = m_selection->GetSelectionShape(r).GetBoundingBox();
+            if ( !oldSel.IsEmpty() )
+            {
+                // Refresh the previous selection shape before invalidating it,
+                // because otherwise some areas might not be updated while
+                // drag-selecting the grid.
+                RefreshRect(&oldSel);
+            }
         }
 
+        // Do this even if there is nothing to refresh, as the shape would be
+        // wrong when rendering the grid or showing it again later otherwise.
         m_selection->InvalidateSelectionShape();
     }
 }
@@ -10691,9 +10696,10 @@ void wxGrid::DoSetRowSize( int row, int height )
             const wxRect updateRect(0, y, cw, ch - y);
             Refresh(true, &updateRect);
         }
-
-        InvalidateOverlaySelection();
     }
+
+    // This must be done even if the grid is currently hidden.
+    InvalidateOverlaySelection();
 }
 
 void wxGrid::SetDefaultColSize( int width, bool resizeExistingCols )
@@ -10837,9 +10843,10 @@ void wxGrid::DoSetColSize( int col, int width )
             const wxRect updateRect(x, 0, cw - x, ch);
             Refresh(true, &updateRect);
         }
-
-        InvalidateOverlaySelection();
     }
+
+    // This must be done even if the grid is currently hidden.
+    InvalidateOverlaySelection();
 }
 
 void wxGrid::SetColMinimalWidth( int col, int width )

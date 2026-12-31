@@ -16,6 +16,7 @@
     #include "wx/app.h"
     #include "wx/dcclient.h"
     #include "wx/dcmemory.h"
+    #include "wx/frame.h"
 #endif // WX_PRECOMP
 
 #include "wx/grid.h"
@@ -27,6 +28,7 @@
 #endif // wxUSE_COMBOBOX && __WXOSX_COCOA__
 #include "testableframe.h"
 #include "asserthelper.h"
+#include "testimage.h"
 #include "wx/uiaction.h"
 
 #ifdef __WXGTK__
@@ -43,6 +45,7 @@
 
 #include "waitfor.h"
 
+#include <functional>
 #include <memory>
 
 // To disable tests which work locally, but not when run on GitHub CI.
@@ -3206,9 +3209,178 @@ TEST_CASE_METHOD(GridTestCase, "Grid::OverlayShrinkAfterChange", "[grid]")
 
 #endif // !__WXOSX__
 
+// Check that rendering the selection doesn't depend on whether the grid is
+// shown on screen.
+TEST_CASE_METHOD(GridTestCase, "Grid::RenderHiddenSelection", "[grid]")
+{
+    const auto setUp = [](wxGrid* grid)
+    {
+        grid->AppendCols(8);
+        grid->SetDefaultColSize(40, true);
+        grid->SelectBlock(1, 1, 3, 3);
+    };
+
+    const auto render = [](wxGrid* grid)
+    {
+        wxBitmap bitmap(500, 300);
+        {
+            wxMemoryDC dc(bitmap);
+            dc.SetBackground(*wxWHITE_BRUSH);
+            dc.Clear();
+            grid->Render(dc, wxDefaultPosition, wxDefaultSize,
+                         wxGridCellCoords(0, 0), wxGridCellCoords(9, 9),
+                         wxGRID_DRAW_DEFAULT | wxGRID_DRAW_SELECTION);
+        }
+
+        return bitmap.ConvertToImage();
+    };
+
+    setUp(m_grid);
+
+    wxImage hidden;
+
+    SECTION("Scrolled")
+    {
+        m_grid->Scroll(4, 4);
+        YieldForAWhile();
+
+        m_grid->Hide();
+        hidden = render(m_grid);
+    }
+
+    SECTION("Selection beyond the window")
+    {
+        m_grid->SelectBlock(1, 1, 9, 9);
+        YieldForAWhile();
+
+        m_grid->Hide();
+        hidden = render(m_grid);
+    }
+
+    SECTION("Column resized while hidden")
+    {
+        YieldForAWhile();
+
+        m_grid->Hide();
+        m_grid->SetColSize(2, 60);
+        hidden = render(m_grid);
+    }
+
+    SECTION("Row resized while hidden")
+    {
+        YieldForAWhile();
+
+        m_grid->Hide();
+        m_grid->SetRowSize(2, 40);
+        hidden = render(m_grid);
+    }
+
+    SECTION("Never shown")
+    {
+        const std::unique_ptr<wxFrame>
+            frame(new wxFrame(nullptr, wxID_ANY, "Never shown"));
+        wxGrid* const grid = new wxGrid(frame.get(), wxID_ANY);
+        grid->CreateGrid(10, 2);
+        setUp(grid);
+        hidden = render(grid);
+    }
+
+    m_grid->Show(true);
+    CHECK_THAT( hidden, RGBSameAs(render(m_grid)) );
+}
+
 #endif // wxUSE_GRAPHICS_CONTEXT
 
 #ifdef __WXMSW__ // Reading back the window contents only works reliably here.
+
+#if wxUSE_GRAPHICS_CONTEXT
+
+// Check that the selection is drawn correctly when showing the grid again after
+// changing or rendering it while it was hidden.
+TEST_CASE_METHOD(GridTestCase, "Grid::OverlayChangeWhileHidden", "[grid]")
+{
+    m_grid->AppendCols(8);
+    m_grid->SetDefaultColSize(40, true);
+    m_grid->Scroll(1, 1);
+    m_grid->SelectBlock(1, 1, 3, 3);
+
+    const auto capture = [this]()
+    {
+        YieldForAWhile();
+
+        wxWindow* const window = m_grid->GetGridWindow();
+        const wxSize size = window->GetClientSize();
+        wxBitmap bitmap(size);
+        {
+            wxClientDC dc(window);
+            wxMemoryDC memDC(bitmap);
+            memDC.Blit(wxPoint(0, 0), size, &dc, wxPoint(0, 0));
+        }
+
+        return bitmap.ConvertToImage();
+    };
+
+    // The changes to do before and after hiding the grid and the one undoing
+    // both of them.
+    std::function<void()> before = []() { };
+    std::function<void()> after = []() { };
+    std::function<void()> undo;
+
+    SECTION("Column size")
+    {
+        after = [this]() { m_grid->SetColSize(2, 60); };
+        undo = [this]() { m_grid->SetColSize(2, 40); };
+    }
+
+    SECTION("Row size")
+    {
+        const int height = m_grid->GetRowSize(2);
+        after = [this]() { m_grid->SetRowSize(2, 40); };
+        undo = [this, height]() { m_grid->SetRowSize(2, height); };
+    }
+
+    SECTION("Scrolling")
+    {
+        after = [this]() { m_grid->Scroll(3, 3); };
+        undo = [this]() { m_grid->Scroll(1, 1); };
+    }
+
+    // Here the grid is hidden before being repainted after the change.
+    SECTION("Render")
+    {
+        before = [this]() { m_grid->SetColSize(5, 60); };
+        after = [this]()
+        {
+            wxBitmap bitmap(500, 300);
+            wxMemoryDC dc(bitmap);
+            m_grid->Render(dc, wxDefaultPosition, wxDefaultSize,
+                           wxGridCellCoords(0, 0), wxGridCellCoords(9, 9),
+                           wxGRID_DRAW_DEFAULT | wxGRID_DRAW_SELECTION);
+        };
+        undo = [this]() { m_grid->SetColSize(5, 40); };
+    }
+
+    const wxImage initial = capture();
+
+    // First do everything with the grid shown to get the expected contents.
+    before();
+    after();
+    m_grid->Refresh();
+    const wxImage expected = capture();
+    REQUIRE_THAT( expected, !RGBSameAs(initial) );
+
+    undo();
+    m_grid->Refresh();
+    REQUIRE_THAT( capture(), RGBSameAs(initial) );
+
+    before();
+    m_grid->Hide();
+    after();
+    m_grid->Show(true);
+    CHECK_THAT( capture(), RGBSameAs(expected) );
+}
+
+#endif // wxUSE_GRAPHICS_CONTEXT
 
 // Check that there are no gaps in the border of the frozen rows and columns,
 // neither initially nor after scrolling.
