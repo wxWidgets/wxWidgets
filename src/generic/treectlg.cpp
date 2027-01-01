@@ -2624,6 +2624,7 @@ void wxGenericTreeCtrl::PaintItem(wxGenericTreeItem *item, wxDC& dc)
     }
 
     int offset = HasFlag(wxTR_ROW_LINES) ? 1 : 0;
+    int flags = 0;
 
     if ( HasFlag(wxTR_FULL_ROW_HIGHLIGHT) )
     {
@@ -2637,7 +2638,7 @@ void wxGenericTreeCtrl::PaintItem(wxGenericTreeItem *item, wxDC& dc)
         }
         else
         {
-            int flags = wxCONTROL_SELECTED;
+            flags = wxCONTROL_SELECTED;
             if (m_hasFocus)
                 flags |= wxCONTROL_FOCUSED;
             if ((item == m_current) && (m_hasFocus))
@@ -2662,7 +2663,7 @@ void wxGenericTreeCtrl::PaintItem(wxGenericTreeItem *item, wxDC& dc)
             rect.x -= 1;
             rect.width += 2;
 
-            int flags = wxCONTROL_SELECTED;
+            flags = wxCONTROL_SELECTED;
             if (m_hasFocus)
                 flags |= wxCONTROL_FOCUSED;
             if ((item == m_current) && (m_hasFocus))
@@ -2688,7 +2689,7 @@ void wxGenericTreeCtrl::PaintItem(wxGenericTreeItem *item, wxDC& dc)
                 rect.x -= 1;
                 rect.width += 2;
 
-                int flags = wxCONTROL_SELECTED;
+                flags = wxCONTROL_SELECTED;
                 if (m_hasFocus)
                     flags |= wxCONTROL_FOCUSED;
                 if ((item == m_current) && (m_hasFocus))
@@ -2723,9 +2724,10 @@ void wxGenericTreeCtrl::PaintItem(wxGenericTreeItem *item, wxDC& dc)
 
     dc.SetBackgroundMode(wxBRUSHSTYLE_TRANSPARENT);
     int extraH = (total_h > text_h) ? (total_h - text_h)/2 : 0;
-    dc.DrawText( item->GetText(),
-                 (wxCoord)(state_w + image_w + item->GetX()),
-                 (wxCoord)(item->GetY() + extraH));
+    wxRect rect(state_w + image_w + item->GetX(), item->GetY() + extraH,
+                item->GetWidth() - state_w - image_w, total_h - extraH);
+    wxRendererNative::Get().DrawItemText(this, dc, item->GetText(), rect,
+        wxALIGN_LEFT | wxALIGN_TOP, flags);
 
     // restore normal font
     dc.SetFont( m_font );
@@ -2826,27 +2828,7 @@ wxGenericTreeCtrl::PaintLevel(wxGenericTreeItem *item,
 #endif // !__WXMAC__
             wxTRANSPARENT_PEN;
 
-        wxColour colText;
-        if ( item->IsSelected() )
-        {
-#ifdef __WXMAC__
-            if (m_hasFocus)
-               colText = *wxWHITE;
-#else
-            colText = wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOXHIGHLIGHTTEXT);
-#endif
-        }
-        else
-        {
-            wxItemAttr *attr = item->GetAttributes();
-            if (attr && attr->HasTextColour())
-                colText = attr->GetTextColour();
-            else
-                colText = GetForegroundColour();
-        }
-
         // prepare to draw
-        dc.SetTextForeground(colText);
         dc.SetPen(*pen);
 
         // draw
@@ -2862,7 +2844,6 @@ wxGenericTreeCtrl::PaintLevel(wxGenericTreeItem *item,
         // restore DC objects
         dc.SetBrush(*wxWHITE_BRUSH);
         dc.SetPen(m_dottedPen);
-        dc.SetTextForeground(*wxBLACK);
 
         if ( !HasFlag(wxTR_NO_LINES) )
         {
