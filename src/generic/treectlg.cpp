@@ -2832,6 +2832,8 @@ wxGenericTreeCtrl::PaintLevel(wxGenericTreeItem *item,
 #ifdef __WXMAC__
             if (m_hasFocus)
                colText = *wxWHITE;
+            else
+               colText = *wxBLACK;
 #else
             colText = wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOXHIGHLIGHTTEXT);
 #endif
