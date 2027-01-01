@@ -2891,8 +2891,6 @@ void wxDataViewMainWindow::OnPaint( wxPaintEvent &WXUNUSED(event) )
             int state = 0;
             if (selected)
                 state |= wxDATAVIEW_CELL_SELECTED;
-            if ( m_hasFocus )
-                state |= wxDATAVIEW_CELL_FOCUSED;
 
             cell->SetState(state);
             const bool hasValue = cell->PrepareForItem(model, dataitem, col->GetModelColumn());
