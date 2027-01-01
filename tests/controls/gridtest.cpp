@@ -2220,6 +2220,73 @@ TEST_CASE_METHOD(GridTestCase, "Grid::AutoSizeRow", "[grid]")
            dc.GetCharHeight() + autoWrapMargin + margin );
 }
 
+TEST_CASE_METHOD(GridTestCase, "Grid::OverlappingMulticells", "[grid][multicell]")
+{
+    m_grid->AppendCols(8);
+
+    const auto checkSize = [this](int row, int col, int rows, int cols)
+    {
+        INFO("Cell at row " << row << ", column " << col);
+
+        int actualRows, actualCols;
+        m_grid->GetCellSize(row, col, &actualRows, &actualCols);
+        CHECK( actualRows == rows );
+        CHECK( actualCols == cols );
+    };
+
+    SECTION("New multicell covers the main cell")
+    {
+        // Move the first multicell to the right and create another one at its
+        // old position, covering the main cell of the first one.
+        m_grid->SetCellSize(2, 1, 3, 3);
+        m_grid->InsertCols(0, 1);
+        checkSize(2, 2, 3, 3);
+
+        m_grid->SetCellSize(2, 1, 1, 3);
+
+        checkSize(2, 1, 1, 3);
+        checkSize(2, 2, 0, -1);
+        checkSize(2, 3, 0, -2);
+
+        // The rest of the first multicell must not be covered any more.
+        checkSize(2, 4, 1, 1);
+        for ( int row = 3; row < 5; row++ )
+        {
+            for ( int col = 2; col < 5; col++ )
+                checkSize(row, col, 1, 1);
+        }
+    }
+
+    SECTION("New multicell covers only inside cells")
+    {
+        m_grid->SetCellSize(1, 2, 3, 2);
+        m_grid->SetCellSize(2, 1, 1, 3);
+
+        checkSize(2, 1, 1, 3);
+        checkSize(2, 2, 0, -1);
+        checkSize(2, 3, 0, -2);
+
+        for ( int col = 2; col < 4; col++ )
+        {
+            checkSize(1, col, 1, 1);
+            checkSize(3, col, 1, 1);
+        }
+    }
+
+    SECTION("Inconsistent attributes")
+    {
+        // Make a cell point to another one which is itself an inside cell.
+        m_grid->SetCellSize(2, 1, 1, 2);
+
+        wxGridCellAttr* const attr = new wxGridCellAttr;
+        attr->SetSize(-1, 0);
+        m_grid->SetAttr(3, 2, attr);
+    }
+
+    // This used to crash due to a division by 0.
+    m_grid->AutoSize();
+}
+
 TEST_CASE_METHOD(GridTestCase, "Grid::DrawInvalidCell", "[grid][multicell]")
 {
     // Set up a multicell with inside an overflowing cell.

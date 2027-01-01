@@ -10336,6 +10336,34 @@ void wxGrid::SetCellSize( int row, int col, int num_rows, int num_cols )
 {
     if ( CanHaveAttributes() )
     {
+        // Reset the multicell, if any, that the given cell is part of, i.e.
+        // make all the cells of this multicell normal cells again.
+        const auto resetMulticellAt = [this](int cellRow, int cellCol)
+        {
+            int rows, cols;
+            GetOrCreateCellAttrPtr(cellRow, cellCol)->GetSize(&rows, &cols);
+
+            const CellSpan span = GetCellSpan(rows, cols);
+            if ( span == CellSpan_None )
+                return;
+
+            int mainRow = cellRow,
+                mainCol = cellCol;
+            if ( span == CellSpan_Inside )
+            {
+                mainRow += rows;
+                mainCol += cols;
+
+                GetOrCreateCellAttrPtr(mainRow, mainCol)->GetSize(&rows, &cols);
+            }
+
+            for ( int r = mainRow; r < mainRow + rows; r++ )
+            {
+                for ( int c = mainCol; c < mainCol + cols; c++ )
+                    GetOrCreateCellAttrPtr(r, c)->SetSize( 1, 1 );
+            }
+        };
+
         int cell_rows, cell_cols;
 
         wxGridCellAttrPtr attr = GetOrCreateCellAttrPtr(row, col);
@@ -10378,6 +10406,11 @@ void wxGrid::SetCellSize( int row, int col, int num_rows, int num_cols )
                 {
                     if ((i != col) || (j != row))
                     {
+                        // if this cell is part of another multicell, reset
+                        // that one: otherwise its remaining cells would still
+                        // point to a main cell not covering them any more
+                        resetMulticellAt(j, i);
+
                         GetOrCreateCellAttrPtr(j, i)->SetSize( row - j, col - i );
                     }
                 }
@@ -10991,16 +11024,30 @@ wxGrid::AutoSizeColOrRow(int colOrRow, bool setAsMin, wxGridDirection direction)
         // while they may need a lot of space, they don't need all of it in
         // this column/row
         int numRows, numCols;
-        const CellSpan span = GetCellSize(row, col, &numRows, &numCols);
+        CellSpan span = GetCellSize(row, col, &numRows, &numCols);
         if ( span == CellSpan_Inside )
         {
             // we need to get the size of the main cell, not of a cell hidden
             // by it
-            row += numRows;
-            col += numCols;
+            const int mainRow = row + numRows;
+            const int mainCol = col + numCols;
 
             // get the size of the main cell too
-            GetCellSize(row, col, &numRows, &numCols);
+            if ( GetCellSize(mainRow, mainCol, &numRows, &numCols)
+                    == CellSpan_Main )
+            {
+                row = mainRow;
+                col = mainCol;
+            }
+            else
+            {
+                // this can only happen if the cell attributes were changed
+                // directly and are inconsistent, handle this cell as a normal
+                // one in this case
+                span = CellSpan_None;
+                numRows =
+                numCols = 1;
+            }
         }
 
         // get cell ( main cell if CellSpan_Inside ) renderer best size
@@ -11051,9 +11098,9 @@ wxGrid::AutoSizeColOrRow(int colOrRow, bool setAsMin, wxGridDirection direction)
                 // covers evenly -- this is probably not ideal but we can't
                 // really do much better here
                 //
-                // notice that numCols and numRows are never 0 as they
-                // correspond to the size of the main cell of the span and not
-                // of the cell inside it
+                // notice that numCols and numRows are never 0 as we checked
+                // above that they correspond to the size of the main cell of
+                // the span and not of the cell inside it
                 extent /= column ? numCols : numRows;
             }
 

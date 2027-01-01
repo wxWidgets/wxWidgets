@@ -4510,6 +4510,9 @@ public:
         covering the other cells which would be normally shown in it. Passing 1
         for both arguments resets the cell to normal appearance.
 
+        If the block overlaps any other cells spanning multiple rows or
+        columns, those are reset to normal appearance.
+
         @see GetCellSize()
 
         @param row
