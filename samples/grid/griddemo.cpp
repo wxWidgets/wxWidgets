@@ -2054,14 +2054,16 @@ void GridFrame::OnVTable(wxCommandEvent& )
 {
     static long s_sizeGrid = 10000;
 
-    s_sizeGrid = wxGetNumberFromUser("Size of the table to create",
-                                     "Size: ",
-                                     "wxGridDemo question",
-                                     s_sizeGrid,
-                                     0, 10000000, this);
+    const long size = wxGetNumberFromUser("Size of the table to create",
+                                          "Size: ",
+                                          "wxGridDemo question",
+                                          s_sizeGrid,
+                                          0, 10000000, this);
 
-    if ( s_sizeGrid != -1 )
+    if ( size != -1 )
     {
+        s_sizeGrid = size;
+
         BigGridFrame* win = new BigGridFrame(s_sizeGrid);
         win->Show(true);
     }
@@ -2540,7 +2542,7 @@ public:
     int GetCol()
     {
         unsigned long col;
-        if ( !GetValue().ToULong(&col) || col > TabularGridTable::COL_MAX )
+        if ( !GetValue().ToULong(&col) || col >= TabularGridTable::COL_MAX )
         {
             SetFocus();
             return -1;
@@ -2763,6 +2765,8 @@ wxBEGIN_EVENT_TABLE(TabularGridFrame, wxFrame)
                  TabularGridFrame::OnToggleDrawNativeLabels)
     EVT_CHECKBOX(Id_Check_ShowRowLabels,
                  TabularGridFrame::OnToggleShowRowLabels)
+    EVT_CHECKBOX(Id_Check_EnableRowMove,
+                 TabularGridFrame::OnToggleRowMove)
     EVT_CHECKBOX(Id_Check_EnableColMove,
                  TabularGridFrame::OnToggleColMove)
 
@@ -2785,6 +2789,7 @@ wxEND_EVENT_TABLE()
 TabularGridFrame::TabularGridFrame()
                 : wxFrame(nullptr, wxID_ANY, "Tabular table")
 {
+    m_shouldUpdateRowOrder = false;
     m_shouldUpdateColOrder = false;
 
     wxPanel * const panel = new wxPanel(this);
