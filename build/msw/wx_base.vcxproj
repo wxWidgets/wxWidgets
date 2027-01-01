@@ -1288,6 +1288,7 @@
     <ClInclude Include="..\..\include\wx\fs_data.h" />
     <ClInclude Include="..\..\include\wx\stdformat.h" />
     <ClInclude Include="..\..\include\wx\extradata.h" />
+    <ClInclude Include="..\..\include\wx\warnsuppress.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

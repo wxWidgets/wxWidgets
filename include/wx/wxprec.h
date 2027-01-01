@@ -10,6 +10,12 @@
 // compiler detection; includes setup.h
 #include "wx/defs.h"
 
+// included here in wxprec.h, regardless of PCH status, just because
+// wxprec.h is included by virtually all of wx's own .cpp files
+#ifdef WXBUILDING
+#include "wx/warnsuppress.h"
+#endif
+
 // check if to use precompiled headers: do it for MSVC unless explicitly
 // disabled by defining NOPCH
 #if !defined(WX_PRECOMP) && defined(__VISUALC__) && !defined(NOPCH)

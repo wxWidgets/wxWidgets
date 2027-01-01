@@ -80,16 +80,6 @@
 
 /*  suppress some Visual C++ warnings */
 #ifdef __VISUALC__
-    /*  the only "real" warning here is 4244 but there are just too many of them */
-    /*  in our code... one day someone should go and fix them but until then... */
-#   pragma warning(disable:4244)    /*  conversion from double to float */
-
-    /*
-        TODO: this warning should really be enabled as it can be genuinely
-              useful, check where does it occur in wxWidgets
-     */
-    #pragma warning(disable: 4127) /*  conditional expression is constant */
-
     /* There are too many false positives for this one, particularly when
        using templates like wxVector<T> */
     /* class 'foo' needs to have dll-interface to be used by clients of
@@ -105,30 +95,7 @@
 #if wxUSE_STD_CONTAINERS
 #   pragma warning(disable:4275)
 #endif /* wxUSE_STD_CONTAINERS */
-    /*
-       When compiling with VC++ 7 /Wp64 option we get thousands of warnings for
-       conversion from size_t to int or long. Some precious few of them might
-       be worth looking into but unfortunately it seems infeasible to fix all
-       the other, harmless ones (e.g. inserting static_cast<int>(s.length())
-       everywhere this method is used though we are quite sure that using >4GB
-       strings is a bad idea anyhow) so just disable it globally for now.
-     */
-    /* conversion from 'size_t' to 'unsigned long', possible loss of data */
-    #pragma warning(disable:4267)
 
-    /*
-       VC++ 8 gives a warning when using standard functions such as sprintf,
-       localtime, ... -- stop this madness, unless the user had already done it
-     */
-    #ifndef _CRT_SECURE_NO_DEPRECATE
-        #define _CRT_SECURE_NO_DEPRECATE 1
-    #endif
-    #ifndef _CRT_NON_CONFORMING_SWPRINTFS
-        #define _CRT_NON_CONFORMING_SWPRINTFS 1
-    #endif
-    #ifndef _SCL_SECURE_NO_WARNINGS
-        #define _SCL_SECURE_NO_WARNINGS 1
-    #endif
 #endif /*  __VISUALC__ */
 
 /*
@@ -338,6 +305,8 @@ typedef short int WXTYPE;
     inline T wx_truncate_cast_impl(X x)
     {
         #pragma warning(push)
+        /*  conversion from double to float */
+        #pragma warning(disable:4244)
         /* conversion from 'size_t' to 'type', possible loss of data */
         #pragma warning(disable: 4267)
         /* conversion from 'type1' to 'type2', possible loss of data */

@@ -622,6 +622,7 @@ set(BASE_CMN_HDR
     wx/version.h
     wx/versioninfo.h
     wx/volume.h
+    wx/warnsuppress.h
     wx/weakref.h
     wx/wfstream.h
     wx/wx.h

@@ -11,6 +11,10 @@
 // headers
 // ----------------------------------------------------------------------------
 
+// Suppress some warnings commonly suppressed within wxWidgets.
+// Do not use this header in your own applications.
+#include "wx/warnsuppress.h"
+
 #include "wx/app.h"
 #include "wx/log.h"
 #include "wx/frame.h"

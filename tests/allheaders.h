@@ -15,6 +15,7 @@
     #include <wx/setup_redirect.h>
     #include <wx/variantbase.h>
     #include <wx/vms_x_fix.h>
+    #include <wx/warnsuppress.h>
     #include <wx/webview_chromium_impl.h>
     #include <wx/xpmhand.h>
     #include <wx/xti2.h>

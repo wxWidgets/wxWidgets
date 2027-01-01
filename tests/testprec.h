@@ -1,6 +1,8 @@
 #ifndef WX_TESTPREC_INCLUDED
 #define WX_TESTPREC_INCLUDED 1
 
+#include "wx/warnsuppress.h"
+
 #include "wx/wxprec.h"
 #include "wx/evtloop.h"
 
