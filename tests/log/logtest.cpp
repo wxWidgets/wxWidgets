@@ -24,9 +24,9 @@
 
 #ifdef __WINDOWS__
     #include "wx/msw/wrapwin.h"
-#else
-    #include <errno.h>
 #endif
+
+#include <errno.h>
 
 // all calls to wxLogXXX() functions from this file will use this log component
 #define wxLOG_COMPONENT "test"
@@ -175,10 +175,11 @@ TEST_CASE_METHOD(LogTestCase, "wxLogSysError", "[log]")
     CHECK( m_log->GetLog(wxLOG_Error).StartsWith("Success (", &s) );
     WX_ASSERT_MESSAGE( ("Error message is \"(%s\"", s), s.StartsWith("error 0") );
 
+    const wxString errorPrefix = wxString::Format("error %d", ENOENT);
     wxOpen("no-such-file", 0, 0);
     wxLogSysError("Not found");
     CHECK( m_log->GetLog(wxLOG_Error).StartsWith("Not found (", &s) );
-    WX_ASSERT_MESSAGE( ("Error message is \"(%s\"", s), s.StartsWith("error 2") );
+    WX_ASSERT_MESSAGE( ("Error message is \"(%s\"", s), s.StartsWith(errorPrefix) );
 }
 
 TEST_CASE_METHOD(LogTestCase, "wxLog::NoWarnings", "[log]")
