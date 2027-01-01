@@ -947,7 +947,8 @@ bool wxGenericFileCtrl::Create( wxWindow *parent,
 
     m_list = new wxFileListCtrl( this, ID_FILELIST_CTRL,
                                  wxEmptyString, false,
-                                 wxDefaultPosition, wxSize( 400, 140 ),
+                                 wxDefaultPosition,
+                                 FromDIP( wxSize( 400, 140 ) ),
                                  style2 );
 
     m_text = new wxTextCtrl( this, ID_TEXT, wxEmptyString,
@@ -1414,7 +1415,7 @@ bool wxGenericFileCtrl::SetPath( const wxString& path )
 
     m_dir = dir;
     m_fileName = fn;
-    if ( !ext.empty() || path.Last() == '.' )
+    if ( !ext.empty() || ( !path.empty() && path.Last() == '.' ) )
     {
         m_fileName += wxT( "." );
         m_fileName += ext;
