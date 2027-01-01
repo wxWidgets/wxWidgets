@@ -3869,8 +3869,19 @@ bool wxGrid::Redimension( const wxGridTableMessage& msg )
 
     InvalidateBestSize();
 
+    // The selected blocks may have been moved, resized or even removed above, so
+    // the shape of the overlay selection is out of date. Do this even if there is
+    // nothing to refresh now, as it would be still wrong when the grid is shown.
+    if ( m_selection )
+        m_selection->InvalidateSelectionShape();
+
     if ( labelArea && ShouldRefresh() )
     {
+        // The labels in the other direction need to be refreshed too if they
+        // are highlighted, as this changes if the selected block is removed.
+        if ( UsesOverlaySelection() )
+            labelArea = wxGA_RowLabels | wxGA_ColLabels;
+
         RefreshArea(labelArea | wxGA_Cells);
     }
 
@@ -5466,6 +5477,10 @@ void wxGrid::RefreshAfterRowPosChange()
         }
     }
 
+    // the overlay selection moves together with the rows
+    if ( m_selection )
+        m_selection->InvalidateSelectionShape();
+
     // and make the changes visible
     RefreshArea(wxGA_Cells | wxGA_RowLabels);
 }
@@ -5566,6 +5581,10 @@ void wxGrid::RefreshAfterColPosChange()
             m_colRights[colID] = colRight;
         }
     }
+
+    // the overlay selection moves together with the columns
+    if ( m_selection )
+        m_selection->InvalidateSelectionShape();
 
     int areas = wxGA_Cells;
 
@@ -5769,6 +5788,10 @@ bool wxGrid::FreezeTo(int row, int col)
     InvalidateBestSize();
 
     CalcDimensions();
+
+    // the shape of the overlay selection depends on the grid windows used
+    if ( m_selection )
+        m_selection->InvalidateSelectionShape();
 
     if ( ShouldRefresh() )
         Refresh();
