@@ -162,28 +162,37 @@ bool wxTextMeasure::DoGetPartialTextExtents(const wxString& text,
     if ( !m_layout )
         return wxTextMeasureBase::DoGetPartialTextExtents(text, widths, scaleX);
 
-    // Set layout's text
-    pango_layout_set_text(m_layout, text.utf8_str(), -1);
+    const auto data = text.utf8_str();
+    pango_layout_set_text(m_layout, data, data.length());
 
-    // Calculate the position of each character based on the widths of
-    // the previous characters
-
-    // Code borrowed from Scintilla's PlatGTK
-    PangoLayoutIter *iter = pango_layout_get_iter(m_layout);
-    PangoRectangle pos;
-    pango_layout_iter_get_cluster_extents(iter, nullptr, &pos);
+    PangoLayoutIter* iter = pango_layout_get_iter(m_layout);
     size_t i = 0;
-    while (pango_layout_iter_next_cluster(iter))
-    {
-        pango_layout_iter_get_cluster_extents(iter, nullptr, &pos);
-        int position = PANGO_PIXELS(pos.x);
-        widths[i++] = position;
-    }
-
-    const size_t len = text.length();
-    while (i < len)
-        widths[i++] = PANGO_PIXELS(pos.x + pos.width);
+    do {
+        PangoRectangle rect;
+        pango_layout_iter_get_char_extents(iter, &rect);
+        widths[i++] = PANGO_PIXELS(rect.x + rect.width);
+    } while (pango_layout_iter_next_char(iter));
     pango_layout_iter_free(iter);
+
+    wxGlibPtr<PangoLogAttr> attrPre1_30;
+    const PangoLogAttr* attr;
+#if PANGO_VERSION_CHECK(1,30,0)
+    if (pango_version_check(1,30,0) == nullptr)
+        attr = pango_layout_get_log_attrs_readonly(m_layout, nullptr);
+    else
+#endif
+    {
+        pango_layout_get_log_attrs(m_layout, attrPre1_30.Out(), nullptr);
+        attr = attrPre1_30;
+    }
+    while (i-- > 1)
+    {
+        // if not a cursor position (for example a combining character),
+        // any space allocated to this character should be part of the
+        // previous character
+        if (!attr[i].is_cursor_position)
+            widths[i - 1] = widths[i];
+    }
 
     return true;
 }
