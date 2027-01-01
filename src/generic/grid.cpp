@@ -2572,7 +2572,7 @@ void wxGrid::Render( wxDC& dc,
     // draw selection overlay if any
     const wxRect renderExtent = wxRect(pointOffSet, sizeGrid);
 
-    if ( UsesOverlaySelection() )
+    if ( UsesOverlaySelection() && !renderExtent.IsEmpty() )
     {
         InvalidateOverlaySelection();
 
@@ -7505,15 +7505,41 @@ void wxGrid::DrawOverlaySelection(wxDC& paintDC, wxGridWindow *gridWindow, const
 
 #if wxUSE_GRAPHICS_CONTEXT
     wxGCDC gdc;
-    auto renderer = wxGraphicsRenderer::GetDefaultRenderer();
-    auto context  = renderer->CreateContext(static_cast<wxPaintDC&>(paintDC));
 
-    gdc.SetBackground(GetBackgroundColour());
-    gdc.SetGraphicsContext(context);
+    wxGraphicsContext* context;
+    if ( renderExtent.IsEmpty() )
+    {
+        // We're painting the window. Don't use CreateFromUnknownDC() here, as
+        // paintDC is a wxMemoryDC if it is buffered by wxWidgets and creating
+        // the context for it as such is much slower under wxMSW.
+        auto renderer = wxGraphicsRenderer::GetDefaultRenderer();
+        context = renderer->CreateContext(static_cast<wxPaintDC&>(paintDC));
+    }
+    else // Render() can be called with a DC of any kind.
+    {
+        context = wxGraphicsContext::CreateFromUnknownDC(paintDC);
 
-    wxDC& dc = gdc;
+        // Not all ports enable this for all kinds of DC by default, but it is
+        // needed to draw sharp selection edges.
+        if ( context )
+            context->EnableOffset();
+    }
+
+    if ( context )
+    {
+        gdc.SetBackground(GetBackgroundColour());
+        gdc.SetGraphicsContext(context);
+    }
+
+    // Graphics context can't be created for some kinds of DC, e.g. wxGCDC or
+    // wxSVGFileDC, draw on them directly.
+    wxDC& dc = context ? static_cast<wxDC&>(gdc) : paintDC;
+
+    const bool supportsAlpha = context || paintDC.GetGraphicsContext();
 #else
     wxDC& dc = paintDC;
+
+    const bool supportsAlpha = false;
 #endif
 
     const wxPoint oldOrig = paintDC.GetLogicalOrigin();
@@ -7547,7 +7573,10 @@ void wxGrid::DrawOverlaySelection(wxDC& paintDC, wxGridWindow *gridWindow, const
     const wxColour colBg = GetSelectionBackground();
 
     dc.SetPen(wxPen(colBg));
-    dc.SetBrush(wxColour(colBg.Red(), colBg.Green(), colBg.Blue(), 64));
+    if ( supportsAlpha )
+        dc.SetBrush(wxColour(colBg.Red(), colBg.Green(), colBg.Blue(), 64));
+    else // Only draw the outline to avoid hiding the contents of the cells.
+        dc.SetBrush(*wxTRANSPARENT_BRUSH);
 
     const int n = selectionShape.GetSize();
 

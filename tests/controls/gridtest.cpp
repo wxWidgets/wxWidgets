@@ -19,6 +19,7 @@
     #include "wx/frame.h"
 #endif // WX_PRECOMP
 
+#include "wx/dcgraph.h"
 #include "wx/grid.h"
 #include "wx/headerctrl.h"
 #include "wx/numformatter.h"
@@ -3287,6 +3288,126 @@ TEST_CASE_METHOD(GridTestCase, "Grid::RenderHiddenSelection", "[grid]")
 
     m_grid->Show(true);
     CHECK_THAT( hidden, RGBSameAs(render(m_grid)) );
+}
+
+// Check that the selection is rendered over the selected cells.
+TEST_CASE_METHOD(GridTestCase, "Grid::RenderSelectionPosition", "[grid]")
+{
+    m_grid->AppendCols(8);
+    m_grid->SetDefaultColSize(40, true);
+
+    wxPoint origin;
+    double scale = 1;
+    wxPoint pos;
+    wxSize size(450, 250);
+    wxGridCellCoords topLeft(0, 0);
+    bool useGCDC = false;
+
+    SECTION("Default")
+    {
+    }
+
+    SECTION("Position")
+    {
+        pos = wxPoint(37, 21);
+    }
+
+    SECTION("Scaled")
+    {
+        origin = wxPoint(25, 15);
+        scale = 1.25;
+        pos = wxPoint(30, 20);
+        size = wxSize(300, 200);
+    }
+
+    SECTION("Not from the first cell")
+    {
+        origin = wxPoint(25, 15);
+        pos = wxPoint(30, 20);
+        topLeft = wxGridCellCoords(1, 2);
+    }
+
+    SECTION("wxGCDC")
+    {
+        origin = wxPoint(25, 15);
+        pos = wxPoint(30, 20);
+        useGCDC = true;
+    }
+
+    const auto render = [&]()
+    {
+        wxBitmap bitmap(600, 400);
+        {
+            wxMemoryDC memDC(bitmap);
+            memDC.SetBackground(*wxWHITE_BRUSH);
+            memDC.Clear();
+
+            const auto renderOn = [&](wxDC& dc)
+            {
+                dc.SetDeviceOrigin(origin.x, origin.y);
+                dc.SetUserScale(scale, scale);
+
+                // Don't draw the labels, as they are highlighted too.
+                m_grid->Render(dc, pos, size,
+                               topLeft, wxGridCellCoords(9, 9),
+                               wxGRID_DRAW_CELL_LINES | wxGRID_DRAW_SELECTION);
+            };
+
+            if ( useGCDC )
+            {
+                wxGCDC gdc(memDC);
+                renderOn(gdc);
+            }
+            else
+            {
+                renderOn(memDC);
+            }
+        }
+
+        return bitmap.ConvertToImage();
+    };
+
+    // Return the bounding box of all pixels which differ between the images.
+    const auto getChangedRect = [](const wxImage& image1, const wxImage& image2)
+    {
+        wxRect rect;
+        for ( int y = 0; y < image1.GetHeight(); y++ )
+        {
+            for ( int x = 0; x < image1.GetWidth(); x++ )
+            {
+                if ( image1.GetRed(x, y) != image2.GetRed(x, y) ||
+                     image1.GetGreen(x, y) != image2.GetGreen(x, y) ||
+                     image1.GetBlue(x, y) != image2.GetBlue(x, y) )
+                {
+                    rect.Union(wxRect(x, y, 1, 1));
+                }
+            }
+        }
+
+        return rect;
+    };
+
+    m_grid->ClearSelection();
+    const wxImage unselected = render();
+
+    m_grid->SelectBlock(2, 3, 4, 5);
+    const wxRect overlay = getChangedRect(unselected, render());
+
+    // Without the overlay, the background of the selected cells themselves is
+    // drawn differently, use this to find where they really are.
+    m_grid->DisableOverlaySelection();
+    const wxRect cells = getChangedRect(unselected, render());
+
+    REQUIRE( !cells.IsEmpty() );
+    REQUIRE( !overlay.IsEmpty() );
+
+    // The overlay also covers the grid lines around the cells.
+    const int tolerance = 3;
+    INFO("Overlay: " << overlay << ", cells: " << cells);
+    CHECK( abs(overlay.GetLeft() - cells.GetLeft()) <= tolerance );
+    CHECK( abs(overlay.GetTop() - cells.GetTop()) <= tolerance );
+    CHECK( abs(overlay.GetRight() - cells.GetRight()) <= tolerance );
+    CHECK( abs(overlay.GetBottom() - cells.GetBottom()) <= tolerance );
 }
 
 #endif // wxUSE_GRAPHICS_CONTEXT
