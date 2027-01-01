@@ -3791,6 +3791,170 @@ TEST_CASE_METHOD(GridTestCase, "Grid::OverlayChangeWhileHidden", "[grid]")
     CHECK_THAT( capture(), RGBSameAs(expected) );
 }
 
+// Check that both the overlay selection and the highlighted labels are updated
+// when inserting, deleting, moving or freezing rows or columns.
+TEST_CASE_METHOD(GridTestCase, "Grid::OverlayChangeLayout", "[grid]")
+{
+    m_grid->AppendCols(8);
+    m_grid->SetDefaultColSize(40, true);
+
+    const auto capture = [this]()
+    {
+        YieldForAWhile();
+
+        // Combine the contents of all the windows in a single image.
+        wxBitmap bitmap(m_grid->GetClientSize());
+        {
+            wxMemoryDC memDC(bitmap);
+            memDC.SetBackground(*wxWHITE_BRUSH);
+            memDC.Clear();
+
+            wxWindow* const windows[] =
+            {
+                m_grid->GetGridWindow(),
+                m_grid->GetFrozenCornerGridWindow(),
+                m_grid->GetFrozenRowGridWindow(),
+                m_grid->GetFrozenColGridWindow(),
+                m_grid->GetGridRowLabelWindow(),
+                m_grid->GetGridColLabelWindow(),
+            };
+            for ( wxWindow* window : windows )
+            {
+                // The frozen windows only exist if anything is frozen.
+                if ( !window )
+                    continue;
+
+                wxClientDC dc(window);
+                memDC.Blit(window->GetPosition(), window->GetClientSize(),
+                           &dc, wxPoint(0, 0));
+            }
+        }
+
+        return bitmap.ConvertToImage();
+    };
+
+    std::function<void()> change;
+    bool hide = false;
+
+    SECTION("Insert columns")
+    {
+        m_grid->SelectCol(2);
+        change = [this]() { m_grid->InsertCols(2); };
+    }
+
+    SECTION("Insert rows")
+    {
+        m_grid->SelectRow(2);
+        change = [this]() { m_grid->InsertRows(2); };
+    }
+
+    SECTION("Insert columns while hidden")
+    {
+        m_grid->SelectCol(2);
+        change = [this]() { m_grid->InsertCols(2); };
+        hide = true;
+    }
+
+    SECTION("Delete columns before selection")
+    {
+        m_grid->SelectBlock(2, 2, 4, 4);
+        change = [this]() { m_grid->DeleteCols(0); };
+    }
+
+    SECTION("Delete rows before selection")
+    {
+        m_grid->SelectBlock(2, 2, 4, 4);
+        change = [this]() { m_grid->DeleteRows(0); };
+    }
+
+    // Here the labels of the other direction must be updated too.
+    SECTION("Delete selected columns")
+    {
+        m_grid->SelectCol(2);
+        change = [this]() { m_grid->DeleteCols(2); };
+    }
+
+    SECTION("Delete selected rows")
+    {
+        m_grid->SelectRow(2);
+        change = [this]() { m_grid->DeleteRows(2); };
+    }
+
+    SECTION("Move column")
+    {
+        m_grid->SelectCol(2);
+        change = [this]() { m_grid->SetColPos(2, 4); };
+    }
+
+    SECTION("Move row")
+    {
+        m_grid->SelectRow(2);
+        change = [this]() { m_grid->SetRowPos(2, 4); };
+    }
+
+    SECTION("Move column while hidden")
+    {
+        m_grid->SelectCol(2);
+        change = [this]() { m_grid->SetColPos(2, 4); };
+        hide = true;
+    }
+
+    SECTION("Move column with frozen cells")
+    {
+        REQUIRE( m_grid->FreezeTo(1, 1) );
+        m_grid->SelectCol(2);
+        change = [this]() { m_grid->SetColPos(2, 4); };
+    }
+
+    SECTION("Reset column positions")
+    {
+        m_grid->SetColPos(2, 4);
+        m_grid->SelectCol(2);
+        change = [this]() { m_grid->ResetColPos(); };
+    }
+
+    SECTION("Reset row positions")
+    {
+        m_grid->SetRowPos(2, 4);
+        m_grid->SelectRow(2);
+        change = [this]() { m_grid->ResetRowPos(); };
+    }
+
+    // The selected cells are at a different position in the frozen windows, as
+    // these are not scrolled.
+    SECTION("Freeze")
+    {
+        m_grid->Scroll(4, 4);
+        m_grid->SelectBlock(2, 2, 4, 4);
+        change = [this]() { m_grid->FreezeTo(3, 3); };
+    }
+
+    SECTION("Unfreeze")
+    {
+        REQUIRE( m_grid->FreezeTo(3, 3) );
+        m_grid->Scroll(4, 4);
+        m_grid->SelectBlock(2, 2, 4, 4);
+        change = [this]() { m_grid->FreezeTo(0, 0); };
+    }
+
+    const wxImage initial = capture();
+
+    if ( hide )
+        m_grid->Hide();
+
+    change();
+
+    if ( hide )
+        m_grid->Show(true);
+
+    const wxImage changed = capture();
+    REQUIRE_THAT( changed, !RGBSameAs(initial) );
+
+    // Repainting everything from scratch shouldn't change anything.
+    m_grid->ForceRefresh();
+    CHECK_THAT( changed, RGBSameAs(capture()) );
+}
+
 #endif // wxUSE_GRAPHICS_CONTEXT
 
 // Check that there are no gaps in the border of the frozen rows and columns,
