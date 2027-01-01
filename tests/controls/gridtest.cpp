@@ -32,6 +32,8 @@
 #include "testimage.h"
 #include "wx/uiaction.h"
 
+#include "wx/generic/private/grid.h"
+
 #ifdef __WXGTK__
     #include "wx/stopwatch.h"
 #endif // __WXGTK__
@@ -3415,6 +3417,158 @@ TEST_CASE_METHOD(GridTestCase, "Grid::RenderSelectionPosition", "[grid]")
 #ifdef __WXMSW__ // Reading back the window contents only works reliably here.
 
 #if wxUSE_GRAPHICS_CONTEXT
+
+// Check that exactly the selected cells are covered by the overlay if they are
+// not shown in the order of their indices.
+TEST_CASE_METHOD(GridTestCase, "Grid::OverlayReordered", "[grid]")
+{
+    m_grid->AppendCols(8);
+    m_grid->SetDefaultColSize(40, true);
+
+    SECTION("Column")
+    {
+        m_grid->SetColPos(0, 6);
+        m_grid->SelectCol(0);
+    }
+
+    SECTION("Row")
+    {
+        m_grid->SetRowPos(0, 6);
+        m_grid->SelectRow(0);
+    }
+
+    SECTION("Split block")
+    {
+        m_grid->SetColPos(2, 7);
+        m_grid->SetRowPos(2, 5);
+        m_grid->SelectBlock(1, 1, 3, 3);
+    }
+
+    SECTION("Several blocks")
+    {
+        m_grid->SetColPos(0, 4);
+        m_grid->SetRowPos(6, 1);
+        m_grid->SelectBlock(0, 0, 1, 1);
+        m_grid->SelectBlock(5, 4, 6, 5, true);
+    }
+
+    SECTION("Scrolled")
+    {
+        m_grid->SetColPos(1, 6);
+        m_grid->SetRowPos(1, 6);
+        m_grid->SelectBlock(1, 1, 1, 1);
+        m_grid->Scroll(3, 3);
+    }
+
+    SECTION("Frozen")
+    {
+        // This must be done first, it is not possible after reordering.
+        REQUIRE( m_grid->FreezeTo(2, 2) );
+        m_grid->SetColPos(0, 5);
+        m_grid->SetRowPos(0, 5);
+        m_grid->SelectBlock(0, 0, 2, 2);
+    }
+
+    YieldForAWhile();
+
+    // Selected cells are drawn using a different background due to the overlay.
+    const auto isCovered = [this](const wxImage& image, const wxPoint& pos)
+    {
+        const wxColour bg = m_grid->GetDefaultCellBackgroundColour();
+        return image.GetRed(pos.x, pos.y) != bg.Red() ||
+               image.GetGreen(pos.x, pos.y) != bg.Green() ||
+               image.GetBlue(pos.x, pos.y) != bg.Blue();
+    };
+
+    const auto getCellCentre = [this](int row, int col)
+    {
+        const wxRect rect = m_grid->CellToRect(row, col);
+        return rect.GetPosition() + rect.GetSize() / 2;
+    };
+
+    wxWindow* const windows[] =
+    {
+        m_grid->GetGridWindow(),
+        m_grid->GetFrozenCornerGridWindow(),
+        m_grid->GetFrozenRowGridWindow(),
+        m_grid->GetFrozenColGridWindow(),
+    };
+
+    int numSelected = 0;
+    for ( wxWindow* window : windows )
+    {
+        // The frozen windows only exist if anything is frozen.
+        if ( !window )
+            continue;
+
+        wxGridWindow* const gridWindow = static_cast<wxGridWindow*>(window);
+        const wxSize size = window->GetClientSize();
+        wxBitmap bitmap(size);
+        {
+            wxClientDC dc(window);
+            wxMemoryDC memDC(bitmap);
+            memDC.Blit(wxPoint(0, 0), size, &dc, wxPoint(0, 0));
+        }
+        const wxImage image = bitmap.ConvertToImage();
+
+        for ( int row = 0; row < m_grid->GetNumberRows(); row++ )
+        {
+            for ( int col = 0; col < m_grid->GetNumberCols(); col++ )
+            {
+                if ( m_grid->CellToGridWindow(row, col) != gridWindow )
+                    continue;
+
+                wxPoint pos = getCellCentre(row, col)
+                                - m_grid->GetGridWindowOffset(gridWindow);
+                m_grid->CalcGridWindowScrolledPosition(pos.x, pos.y,
+                                                       &pos.x, &pos.y,
+                                                       gridWindow);
+                if ( !wxRect(size).Contains(pos) )
+                    continue;
+
+                const bool selected = m_grid->IsInSelection(row, col);
+                if ( selected )
+                    numSelected++;
+
+                INFO("Cell (" << row << ", " << col << ")");
+                CHECK( isCovered(image, pos) == selected );
+            }
+        }
+    }
+
+    CHECK( numSelected > 0 );
+
+    // Rendering the grid should show the overlay over the same cells.
+    wxBitmap bitmap(500, 300);
+    {
+        wxMemoryDC dc(bitmap);
+        dc.SetBackground(*wxWHITE_BRUSH);
+        dc.Clear();
+
+        wxSize size;
+        for ( int col = 0; col < m_grid->GetNumberCols(); col++ )
+            size.x += m_grid->GetColSize(col);
+        for ( int row = 0; row < m_grid->GetNumberRows(); row++ )
+            size.y += m_grid->GetRowSize(row);
+
+        m_grid->Render(dc, wxPoint(0, 0), size,
+                       wxGridCellCoords(0, 0),
+                       wxGridCellCoords(m_grid->GetNumberRows() - 1,
+                                        m_grid->GetNumberCols() - 1),
+                       wxGRID_DRAW_CELL_LINES | wxGRID_DRAW_SELECTION);
+    }
+    const wxImage image = bitmap.ConvertToImage();
+
+    for ( int row = 0; row < m_grid->GetNumberRows(); row++ )
+    {
+        for ( int col = 0; col < m_grid->GetNumberCols(); col++ )
+        {
+            INFO("Rendered cell (" << row << ", " << col << ")");
+            CHECK( isCovered(image, getCellCentre(row, col)) ==
+                    m_grid->IsInSelection(row, col) );
+        }
+    }
+}
 
 // Check that the selection is drawn correctly when showing the grid again after
 // changing or rendering it while it was hidden.

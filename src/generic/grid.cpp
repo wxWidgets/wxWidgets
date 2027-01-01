@@ -11800,6 +11800,35 @@ bool wxGrid::CopySelection()
 
 void wxGrid::GetSelectedRectangles(std::vector<wxRect>& rectangles, const wxRect& renderExtent) const
 {
+    // The selected blocks use indices, so if rows or columns were reordered, the
+    // cells of a block may be neither adjacent nor in the same window. Check all
+    // the cells visible in each of the windows in this case.
+    if ( !m_rowAt.empty() || !m_colAt.empty() )
+    {
+        if ( !IsSelection() )
+            return;
+
+        wxGridWindow* const windows[] =
+        {
+            m_frozenCornerGridWin,
+            m_frozenColGridWin,
+            m_frozenRowGridWin,
+            m_gridWin
+        };
+        for ( wxGridWindow* gridWin : windows )
+        {
+            if ( gridWin )
+            {
+                BlockToDeviceRect(wxGridCellCoords(0, 0),
+                                  wxGridCellCoords(m_numRows - 1, m_numCols - 1),
+                                  gridWin, rectangles, renderExtent);
+            }
+        }
+
+        wxGridPrivate::MergeAdjacentRects(rectangles);
+        return;
+    }
+
     wxGridBlocks range = GetSelectedBlocks();
     for ( const auto& coords : range )
     {
@@ -11919,16 +11948,33 @@ void wxGrid::BlockToDeviceRect(const wxGridCellCoords& topLeft,
         wxSwap(visibleLeftCol, visibleRightCol);
     }
 
+    // The indices can't be compared with the ones at the window edges if rows or
+    // columns were reordered, so use all the visible positions instead and check
+    // if the cells shown there belong to the block below.
+    const bool reordered = !m_rowAt.empty() || !m_colAt.empty();
+    if ( reordered )
+    {
+        isBlockVisible = true;
+
+        visibleTopRow    = YToPos(-gridOriginY + offset.y, gridWin);
+        visibleBottomRow = YToPos(-gridOriginY + offset.y + ch, gridWin);
+        visibleLeftCol   = XToPos(-gridOriginX + offset.x, gridWin);
+        visibleRightCol  = XToPos(-gridOriginX + offset.x + cw, gridWin);
+    }
+
+    const wxGridBlockCoords block(topLeft.GetRow(), topLeft.GetCol(),
+                                  bottomRight.GetRow(), bottomRight.GetCol());
+
     std::vector<wxGridCellCoords> coords;
 
     for ( int j = visibleTopRow; j <= visibleBottomRow; ++j )
     {
         for ( int i = visibleLeftCol; i <= visibleRightCol; ++i )
         {
-            int row = j, col = i;
+            int row = GetRowAt(j), col = GetColAt(i);
 
             int cell_rows = 0, cell_cols = 0;
-            const wxGrid::CellSpan cellSpan = GetCellSize(j, i, &cell_rows, &cell_cols);
+            const wxGrid::CellSpan cellSpan = GetCellSize(row, col, &cell_rows, &cell_cols);
 
             if ( cellSpan == CellSpan_None && !isBlockVisible )
             {
@@ -11939,6 +11985,11 @@ void wxGrid::BlockToDeviceRect(const wxGridCellCoords& topLeft,
             {
                 row += cell_rows;
                 col += cell_cols;
+            }
+
+            if ( reordered && !block.Contains(wxGridCellCoords(row, col)) )
+            {
+                continue;
             }
 
             if ( IsInSelection(row, col) )
