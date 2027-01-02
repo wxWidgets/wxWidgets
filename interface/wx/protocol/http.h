@@ -73,6 +73,10 @@ public:
         In such case, you may want to use wxInputStream::LastRead() method in a loop
         to get the total size.
 
+        Neither @a path nor the method and headers used for the request may
+        contain any CR or LF characters, if they do, nothing is sent and
+        @NULL is returned.
+
         @return Returns the initialized stream. You must delete it yourself
                  once you don't use it anymore and this must be done before
                  the wxHTTP object itself is destroyed. The destructor

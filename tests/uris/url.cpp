@@ -21,6 +21,8 @@
 
 #include "wx/url.h"
 #include "wx/mstream.h"
+#include "wx/protocol/http.h"
+#include "wx/thread.h"
 #include "wx/utils.h"
 
 #include <memory>
@@ -110,5 +112,157 @@ TEST_CASE("wxURL::CopyAndAssignment", "[url]")
     puri = new wxURL();
     delete puri;
 }
+
+#if wxUSE_PROTOCOL_HTTP && wxUSE_THREADS
+
+namespace
+{
+
+// Minimal local HTTP server remembering the single request it receives.
+class FakeHTTPServer : public wxThread
+{
+public:
+    FakeHTTPServer()
+        : wxThread(wxTHREAD_JOINABLE)
+    {
+        wxIPV4address addr;
+        addr.Hostname("127.0.0.1");
+        addr.Service(0);
+
+        m_server.reset(new wxSocketServer(addr, wxSOCKET_BLOCK));
+
+        // Don't use the default timeout of 10 minutes to avoid hanging if
+        // something goes wrong.
+        m_server->SetTimeout(TIMEOUT);
+    }
+
+    bool IsOk() const { return m_server->IsOk(); }
+
+    unsigned short GetPort() const
+    {
+        wxIPV4address addr;
+        m_server->GetLocal(addr);
+        return addr.Service();
+    }
+
+    // Return everything received by the server, must be only called after the
+    // thread terminated.
+    const wxString& GetRequest() const { return m_request; }
+
+    virtual void* Entry() override
+    {
+        std::unique_ptr<wxSocketBase> sock(m_server->Accept(true));
+        if ( !sock )
+            return nullptr;
+
+        sock->SetTimeout(TIMEOUT);
+
+        while ( !m_request.EndsWith("\r\n\r\n") )
+        {
+            char ch;
+            sock->Read(&ch, 1);
+            if ( sock->Error() || sock->LastCount() != 1 )
+                return nullptr;
+
+            m_request += ch;
+        }
+
+        const char* const reply = "HTTP/1.0 200 OK\r\n\r\n";
+        sock->Write(reply, strlen(reply));
+
+        return nullptr;
+    }
+
+private:
+    // Timeout for all socket operations, in seconds.
+    static constexpr long TIMEOUT = 10;
+
+    std::unique_ptr<wxSocketServer> m_server;
+
+    wxString m_request;
+};
+
+} // anonymous namespace
+
+TEST_CASE("wxHTTP::HeaderInjection", "[net]")
+{
+    wxSocketInitializer socketInit;
+
+    FakeHTTPServer server;
+    REQUIRE( server.IsOk() );
+    REQUIRE( server.Run() == wxTHREAD_NO_ERROR );
+
+    bool valid = false;
+
+    {
+        wxHTTP http;
+        REQUIRE( http.Connect("127.0.0.1", server.GetPort()) );
+
+        wxString path = "/foo";
+
+        SECTION("Valid")
+        {
+            http.SetHeader("X-Test", "value");
+            valid = true;
+        }
+
+        SECTION("Path")
+        {
+            path += " HTTP/1.0\r\nX-Injected: 1\r\nX-Rest:";
+        }
+
+        SECTION("Path with LF only")
+        {
+            path += " HTTP/1.0\nX-Injected: 1\nX-Rest:";
+        }
+
+        SECTION("Method")
+        {
+            http.SetMethod("GET / HTTP/1.0\r\nX-Injected: 1\r\nX-Rest:");
+        }
+
+        SECTION("Header name")
+        {
+            http.SetHeader("X-Injected: 1\r\nX-Test", "value");
+        }
+
+        SECTION("Header value")
+        {
+            http.SetHeader("X-Test", "value\r\nX-Injected: 1");
+        }
+
+        SECTION("Content type")
+        {
+            http.SetPostText("text/plain\r\nX-Injected: 1", "data");
+        }
+
+        std::unique_ptr<wxInputStream> in(http.GetInputStream(path));
+        if ( valid )
+        {
+            CHECK( in );
+        }
+        else
+        {
+            CHECK( !in );
+            CHECK( http.GetError() == wxPROTO_INVVAL );
+        }
+    }
+
+    CHECK( server.Wait() == nullptr );
+
+    const wxString& request = server.GetRequest();
+    INFO( "Request received: " << request );
+    if ( valid )
+    {
+        CHECK( request.StartsWith("GET /foo HTTP/1.0\r\n") );
+        CHECK( request.Contains("\r\nX-Test: value\r\n") );
+    }
+    else
+    {
+        CHECK( request.empty() );
+    }
+}
+
+#endif // wxUSE_PROTOCOL_HTTP && wxUSE_THREADS
 
 #endif // wxUSE_URL
