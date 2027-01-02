@@ -4109,6 +4109,103 @@ TEST_CASE_METHOD(GridTestCase, "Grid::OverlayChangeLayout", "[grid]")
     CHECK_THAT( changed, RGBSameAs(capture()) );
 }
 
+// Check that the highlighting of the labels is updated when the selection or
+// the current cell changes.
+TEST_CASE_METHOD(GridTestCase, "Grid::OverlayLabels", "[grid]")
+{
+    m_grid->AppendCols(8);
+    m_grid->SetDefaultColSize(40, true);
+
+    // Don't show any text, as it may look different if it is drawn again over
+    // the existing one when refreshing only a part of the label.
+    for ( int row = 0; row < m_grid->GetNumberRows(); row++ )
+        m_grid->SetRowLabelValue(row, " ");
+    for ( int col = 0; col < m_grid->GetNumberCols(); col++ )
+        m_grid->SetColLabelValue(col, " ");
+
+    std::function<void()> change = []() { };
+
+    SECTION("Initial")
+    {
+        // The current cell is only set when drawing the grid here.
+    }
+
+    SECTION("Select block")
+    {
+        m_grid->SetGridCursor(1, 1);
+        change = [this]() { m_grid->SelectBlock(4, 4, 6, 6); };
+    }
+
+    SECTION("Select column")
+    {
+        m_grid->SetGridCursor(1, 1);
+        change = [this]() { m_grid->SelectCol(4); };
+    }
+
+    SECTION("Select row")
+    {
+        m_grid->SetGridCursor(1, 1);
+        change = [this]() { m_grid->SelectRow(4); };
+    }
+
+    SECTION("Select with frozen cells")
+    {
+        REQUIRE( m_grid->FreezeTo(2, 2) );
+        m_grid->SetGridCursor(1, 1);
+        change = [this]() { m_grid->SelectBlock(4, 4, 6, 6); };
+    }
+
+    // Here the labels of the current cell are only partially visible.
+    SECTION("Select when scrolled")
+    {
+        m_grid->SetGridCursor(1, 1);
+        m_grid->SetScrollLineX(10);
+        m_grid->SetScrollLineY(10);
+        m_grid->Scroll(5, 3);
+        change = [this]() { m_grid->SelectBlock(4, 4, 6, 6); };
+    }
+
+    SECTION("Deselect")
+    {
+        m_grid->SetGridCursor(1, 1);
+        m_grid->SelectBlock(4, 4, 6, 6);
+        change = [this]() { m_grid->ClearSelection(); };
+    }
+
+    const auto capture = [this]()
+    {
+        YieldForAWhile();
+
+        // Combine the contents of all the windows in a single image.
+        wxBitmap bitmap(m_grid->GetClientSize());
+        {
+            wxMemoryDC memDC(bitmap);
+            memDC.SetBackground(*wxWHITE_BRUSH);
+            memDC.Clear();
+
+            for ( wxWindow* window : m_grid->GetChildren() )
+            {
+                if ( !window->IsShown() )
+                    continue;
+
+                wxClientDC dc(window);
+                memDC.Blit(window->GetPosition(), window->GetClientSize(),
+                           &dc, wxPoint(0, 0));
+            }
+        }
+
+        return bitmap.ConvertToImage();
+    };
+
+    YieldForAWhile();
+    change();
+    const wxImage changed = capture();
+
+    // Repainting everything from scratch shouldn't change anything.
+    m_grid->ForceRefresh();
+    CHECK_THAT( changed, RGBSameAs(capture()) );
+}
+
 #endif // wxUSE_GRAPHICS_CONTEXT
 
 // Check that there are no gaps in the border of the frozen rows and columns,
