@@ -892,6 +892,11 @@ wxGridSelection::Select(const wxGridBlockCoords& block,
     if ( m_grid->UsesOverlaySelection() )
     {
         ComputeSelectionShape();
+
+        // The labels of the current cell are only highlighted if there is no
+        // selection, so refresh them if there was none before.
+        if ( m_selection.size() == 1 )
+            m_grid->RefreshBlock(m_grid->GetGridCursorCoords());
     }
     else if ( !m_grid->GetBatchCount() )
     {
@@ -1055,6 +1060,10 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
         updateRect = m_selectionShape->GetBoundingBox();
     }
 
+    // If nothing was selected before, the labels of the current cell were
+    // highlighted and may need to be updated.
+    const bool refreshCurrentCell = updateRect.IsEmpty();
+
     m_selectionShape.reset(new wxSelectionShape);
 
     std::vector<wxRect> rectangles;
@@ -1089,6 +1098,17 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
         return;
     }
 
+    m_grid->RefreshRect(!updateRect.IsEmpty() ? &updateRect : nullptr);
+
+    if ( refreshCurrentCell )
+        m_grid->RefreshBlock(m_grid->m_currentCellCoords);
+
+    // When the labels are highlighted for multiple blocks, some of them may
+    // correspond to the blocks scrolled out of view and so not be covered by
+    // the rectangle above.
+    if ( m_grid->GetOverlayOptions().ShouldHighlightLabelsForMultipleBlocks() )
+        m_grid->RefreshArea(wxGA_RowLabels | wxGA_ColLabels);
+
     // The following code is only needed when an already selected block is scrolled
     // out of view and had corresponding labels highlighted. We need to toggle these
     // labels on or off depending on the currect m_selection. In other words, toggle
@@ -1116,9 +1136,9 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
         updateRect = wxRect(wxPoint(left, top), wxPoint(right, bottom));
 
         updateRect.Offset(offset);
-    }
 
-    m_grid->RefreshRect(!updateRect.IsEmpty() ? &updateRect : nullptr);
+        m_grid->RefreshRect(!updateRect.IsEmpty() ? &updateRect : nullptr);
+    }
 }
 
 const wxSelectionShape&

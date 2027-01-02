@@ -1620,7 +1620,8 @@ public:
         (see wxGrid::UsesOverlaySelection()) and the highlighted cells are those
         of the rows or columns spanned by the selection, if it is a single
         block, or of the row or column of the current cell if there is no
-        selection. Like DrawBorder(), this method is responsible for drawing the
+        selection. This can be changed using wxGridOverlayOptions.
+        Like DrawBorder(), this method is responsible for drawing the
         border inside the given @a rect and for adjusting the rectangle to the
         area inside the border. DrawLabel() is called after it.
 
@@ -2909,6 +2910,217 @@ struct wxGridSizesInfo
         This map only contains the elements with non-default size.
      */
     wxUnsignedToIntHashMap m_customSizes;
+};
+
+
+
+/**
+    @class wxGridOverlayOptions
+
+    Options configuring the appearance of wxGrid overlay selection.
+
+    Overlay selection shows the selected cells by drawing a semi-transparent
+    area over them and by highlighting the labels of the corresponding rows and
+    columns, see wxGrid::UsesOverlaySelection(). If nothing is selected, the
+    labels of the row and column of the current cell are highlighted instead.
+
+    Note that labels are never highlighted when using the native column header
+    or native column labels, see wxGrid::UseNativeColHeader() and
+    wxGrid::SetUseNativeColLabels().
+
+    A default-constructed object describes the default appearance. Similarly to
+    wxSizerFlags, all the functions changing the options return the object
+    itself, so that calls to them can be chained together:
+    @code
+        const auto options = wxGridOverlayOptions()
+                                .ChangeColourWithoutFocus()
+                                .HighlightColLabelsForEntireRows(false)
+                                .HighlightRowLabelsForEntireCols(false);
+        grid->UseOverlaySelection(options);
+    @endcode
+
+    @library{wxcore}
+    @category{grid}
+
+    @since 3.9.0
+
+    @see wxGrid::UseOverlaySelection(), wxGrid::GetOverlayOptions(),
+         wxGrid::DisableOverlaySelection()
+ */
+class wxGridOverlayOptions
+{
+public:
+    /**
+        Default constructor creates the options for the default appearance.
+
+        By default, overlay selection is enabled, is shown over the selected
+        cells, but not over the current one, and doesn't change when the grid
+        loses focus. The labels of both rows and columns are highlighted,
+        unless multiple blocks are selected.
+     */
+    wxGridOverlayOptions();
+
+    /**
+        Enable or disable overlay selection completely.
+
+        If it is disabled, the selection is shown using a solid background
+        colour, no labels are highlighted and all the other options are
+        ignored, but keep their values.
+     */
+    wxGridOverlayOptions& Enable(bool enable = true);
+
+    /**
+        Disable overlay selection completely.
+
+        This is the same as calling Enable() with @false argument.
+     */
+    wxGridOverlayOptions& Disable();
+
+    /**
+        Show or hide the overlay over the selected cells.
+
+        Hiding it doesn't affect label highlighting. It is shown by default.
+     */
+    wxGridOverlayOptions& ShowSelectedCells(bool show = true);
+
+    /**
+        Show or hide the overlay over the current cell.
+
+        This is independent of the border drawn around the current cell, see
+        wxGrid::SetCellHighlightPenWidth(). The overlay is not shown over the
+        current cell by default, unless this cell is selected.
+     */
+    wxGridOverlayOptions& ShowCurrentCell(bool show = true);
+
+    /**
+        Keep showing the overlay or hide it when the grid doesn't have focus.
+
+        This also applies to label highlighting. Both remain shown by default.
+
+        The grid is considered to have focus while its cell editor has it.
+     */
+    wxGridOverlayOptions& ShowWithoutFocus(bool show = true);
+
+    /**
+        Use a different overlay colour when the grid doesn't have focus.
+
+        This colour is also used for the highlighted labels, but custom header
+        renderers must use wxGrid::GetOverlaySelectionColour() for this.
+
+        This has no effect if the overlay is hidden without focus, see
+        ShowWithoutFocus().
+
+        @param colour
+            The colour to use instead of wxGrid::GetSelectionBackground(). As
+            with that colour, the overlay is drawn using a semi-transparent
+            version of it. If it is invalid, as it is by default, the system
+            colour @c wxSYS_COLOUR_BTNSHADOW, which is typically grey, is used.
+
+        @see KeepColourWithoutFocus()
+     */
+    wxGridOverlayOptions&
+    ChangeColourWithoutFocus(const wxColour& colour = wxColour());
+
+    /**
+        Use the same overlay colour whether the grid has focus or not.
+
+        This is the default and can be used to undo the effect of
+        ChangeColourWithoutFocus().
+     */
+    wxGridOverlayOptions& KeepColourWithoutFocus();
+
+    /**
+        Enable or disable highlighting row labels.
+
+        If this is disabled, row labels are never highlighted, whatever the
+        other options are. It is enabled by default.
+     */
+    wxGridOverlayOptions& HighlightRowLabels(bool highlight = true);
+
+    /**
+        Enable or disable highlighting column labels.
+
+        If this is disabled, column labels are never highlighted, whatever the
+        other options are. It is enabled by default.
+     */
+    wxGridOverlayOptions& HighlightColLabels(bool highlight = true);
+
+    /**
+        Highlight all row labels or none when entire columns are selected.
+
+        Selecting entire columns selects cells in all rows, so by default all
+        row labels are highlighted then. Call this function with @false to
+        highlight only the labels of the selected columns.
+
+        If all cells are selected, both entire rows and entire columns are,
+        unless wxGrid::SetSelectionMode() was used to allow selecting only one
+        of them. So if HighlightColLabelsForEntireRows() is also @false, no
+        labels at all are highlighted in this case.
+     */
+    wxGridOverlayOptions& HighlightRowLabelsForEntireCols(bool highlight = true);
+
+    /**
+        Highlight all column labels or none when entire rows are selected.
+
+        Selecting entire rows selects cells in all columns, so by default all
+        column labels are highlighted then. Call this function with @false to
+        highlight only the labels of the selected rows.
+
+        See HighlightRowLabelsForEntireCols() for what happens if all cells
+        are selected.
+     */
+    wxGridOverlayOptions& HighlightColLabelsForEntireRows(bool highlight = true);
+
+    /**
+        Enable or disable highlighting labels when multiple blocks are selected.
+
+        If this is disabled, which is the default, no labels are highlighted if
+        the selection consists of more than one block.
+     */
+    wxGridOverlayOptions& HighlightLabelsForMultipleBlocks(bool highlight = true);
+
+    /// Return @true if overlay selection is enabled, see Enable().
+    bool IsEnabled() const;
+
+    /// Return the value set by ShowSelectedCells().
+    bool ShouldShowSelectedCells() const;
+
+    /// Return the value set by ShowCurrentCell().
+    bool ShouldShowCurrentCell() const;
+
+    /// Return the value set by ShowWithoutFocus().
+    bool ShouldShowWithoutFocus() const;
+
+    /**
+        Return @true if a different colour is used without focus.
+
+        @see ChangeColourWithoutFocus(), KeepColourWithoutFocus()
+     */
+    bool ShouldChangeColourWithoutFocus() const;
+
+    /**
+        Return the colour to use when the grid doesn't have focus.
+
+        Returns the colour passed to ChangeColourWithoutFocus() or the default
+        colour if none was given. If the colour doesn't change without focus,
+        returns an invalid colour.
+     */
+    wxColour GetColourWithoutFocus() const;
+
+    /// Return the value set by HighlightRowLabels().
+    bool ShouldHighlightRowLabels() const;
+
+    /// Return the value set by HighlightColLabels().
+    bool ShouldHighlightColLabels() const;
+
+    /// Return the value set by HighlightRowLabelsForEntireCols().
+    bool ShouldHighlightRowLabelsForEntireCols() const;
+
+    /// Return the value set by HighlightColLabelsForEntireRows().
+    bool ShouldHighlightColLabelsForEntireRows() const;
+
+    /// Return the value set by HighlightLabelsForMultipleBlocks().
+    bool ShouldHighlightLabelsForMultipleBlocks() const;
 };
 
 
@@ -5414,13 +5626,75 @@ public:
 
     /**
         Return @true if overlay selection can be used (wxUSE_GRAPHICS_CONTEXT=1)
-        and DisableOverlaySelection() hadn't been called, @false otherwise.
+        and is enabled in the current overlay options, @false otherwise.
+
+        Overlay selection is enabled by default and can be disabled by calling
+        DisableOverlaySelection() or by passing options with
+        wxGridOverlayOptions::Disable() to UseOverlaySelection().
 
         @since 3.3.0
 
-        @see DisableOverlaySelection()
+        @see DisableOverlaySelection(), UseOverlaySelection()
     */
     bool UsesOverlaySelection();
+
+    /**
+        Use overlay selection with the given options.
+
+        The given options replace all the previously used ones, i.e. calling
+        this function without any arguments restores the default appearance.
+        This also enables overlay selection again if it had been disabled,
+        unless it is disabled in @a options themselves.
+
+        The grid is refreshed to reflect the new options, so this function can
+        be called at any time.
+
+        To change only some of the options, modify a copy of the current ones:
+        @code
+            wxGridOverlayOptions options = grid->GetOverlayOptions();
+            grid->UseOverlaySelection(options.HighlightRowLabels(false));
+        @endcode
+
+        If overlay selection is not available because wxWidgets was built with
+        @c wxUSE_GRAPHICS_CONTEXT=0, the options are stored, but not used.
+
+        @param options
+            The options to use, all of them have default values by default.
+
+        @since 3.9.0
+
+        @see GetOverlayOptions(), UsesOverlaySelection(),
+             DisableOverlaySelection()
+    */
+    void UseOverlaySelection(const wxGridOverlayOptions&
+                                options = wxGridOverlayOptions());
+
+    /**
+        Return the current overlay selection options.
+
+        These are the default options unless UseOverlaySelection() or
+        DisableOverlaySelection() was called.
+
+        @since 3.9.0
+
+        @see UseOverlaySelection()
+    */
+    const wxGridOverlayOptions& GetOverlayOptions() const;
+
+    /**
+        Return the colour currently used for overlay selection.
+
+        This is the same colour as returned by GetSelectionBackground(), unless
+        the grid doesn't have focus and a different colour was specified for
+        this case using wxGridOverlayOptions::ChangeColourWithoutFocus().
+
+        Custom header renderers can use it in their
+        wxGridHeaderLabelsRenderer::DrawHighlighted() to be consistent with the
+        default ones.
+
+        @since 3.9.0
+    */
+    wxColour GetOverlaySelectionColour() const;
 
     /**
         Disable overlay selection if it is enabled.
@@ -5430,9 +5704,13 @@ public:
         transparent area overlaid on the selected cells. Notice that the old behaviour
         is still supported and can be reverted to by calling this function.
 
+        All the other overlay options keep their values. Since wxWidgets 3.9.0
+        this function also refreshes the grid and UseOverlaySelection() can be
+        used to enable overlay selection again.
+
         @since 3.3.0
 
-        @see UsesOverlaySelection()
+        @see UsesOverlaySelection(), UseOverlaySelection()
     */
     void DisableOverlaySelection();
 
