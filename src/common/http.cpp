@@ -358,6 +358,18 @@ bool wxHTTP::BuildRequest(const wxString& path, const wxString& method)
         SetHeader(wxT("Authorization"), GenerateAuthString(m_username, m_password));
     }
 
+    // Line terminators in the request line or the headers would allow sending
+    // other headers, or even other requests, to the server.
+    wxString all = method + path;
+    for ( const auto& kv : m_headers )
+        all += kv.first + kv.second;
+
+    if ( all.find_first_of(wxS("\r\n")) != wxString::npos )
+    {
+        m_lastError = wxPROTO_INVVAL;
+        return false;
+    }
+
     wxString buf;
     buf.Printf(wxT("%s %s HTTP/1.0\r\n"), method, path);
     const wxWX2MBbuf pathbuf = buf.mb_str();
