@@ -14,6 +14,8 @@
     #include "wx/wx.h"
 #endif
 
+#if wxUSE_STREAMS
+
 #include "wx/zstream.h"
 #include "wx/wfstream.h"
 #include "wx/mstream.h"
@@ -549,3 +551,4 @@ WX_STREAM_TEST_CASE(zlibStream, Decompress_wx251_zlib114_Data_NoHeader)
 WX_STREAM_TEST_CASE(zlibStream, Decompress_wx251_zlib114_Data_ZLib)
 WX_STREAM_TEST_CASE(zlibStream, Decompress_gzip135Data)
 
+#endif // wxUSE_STREAMS

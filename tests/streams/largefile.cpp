@@ -28,6 +28,8 @@
     #include "wx/wx.h"
 #endif
 
+#if wxUSE_STREAMS
+
 #include "wx/filename.h"
 #include "wx/wfstream.h"
 
@@ -438,3 +440,4 @@ TEST_CASE("largeFile::wxFFile", "[largefile][stream]")
 
     LargeFileTest_wxFFile().Run();
 }
+#endif // wxUSE_STREAMS

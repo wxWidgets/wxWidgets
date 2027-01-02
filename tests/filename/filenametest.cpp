@@ -977,6 +977,7 @@ TEST_CASE("wxFileName::Exists", "[filename]")
     CHECK( wxFileName::Exists("/proc/self", wxFILE_EXISTS_SYMLINK) );
 #endif // __LINUX__
 #ifndef __VMS
+#if wxUSE_SOCKETS && wxUSE_IPC
     TempDir socktempdir("socktmpdir");
     socktempdir.RequireOk();
     wxFileName sockfilename(socktempdir.GetName(), "socket");
@@ -984,6 +985,7 @@ TEST_CASE("wxFileName::Exists", "[filename]")
     wxTCPServer server;
     server.Create(sockfile);
     CHECK( wxFileName::Exists(sockfile, wxFILE_EXISTS_SOCKET) );
+#endif // wxUSE_SOCKETS && wxUSE_IPC
     wxString fifo = dirTemp.GetPath() + "/fifo";
    if (mkfifo(fifo.c_str(), 0600) == 0)
     {

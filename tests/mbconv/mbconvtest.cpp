@@ -956,7 +956,7 @@ WXDLLIMPEXP_BASE wxMBConv* new_wxMBConv_wxwin( const char* name );
 
 TEST_CASE("MBConv::FontmapTests", "[mbconv]")
 {
-#ifdef wxUSE_FONTMAP
+#if wxUSE_FONTMAP
     wxMBConv* converter = new_wxMBConv_wxwin("CP1252");
     if ( !converter )
     {

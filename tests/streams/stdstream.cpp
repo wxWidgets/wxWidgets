@@ -14,7 +14,7 @@
     #include "wx/wx.h"
 #endif
 
-#if wxUSE_STD_IOSTREAM
+#if wxUSE_STD_IOSTREAM && wxUSE_STREAMS
 
 #include "wx/stdstream.h"
 
@@ -355,4 +355,4 @@ TEST_CASE_METHOD(StdStreamTestCase, "StdStream::OutputBuffer_sputn", "[stdstream
     CHECK(memcmp(result, m_testData, TEST_SIZE) == 0);
 }
 
-#endif // wxUSE_STD_IOSTREAM
+#endif // wxUSE_STD_IOSTREAM && wxUSE_STREAMS

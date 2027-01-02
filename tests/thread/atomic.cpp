@@ -16,6 +16,8 @@
 #ifndef WX_PRECOMP
 #endif // WX_PRECOMP
 
+#if wxUSE_THREADS
+
 #include "wx/atomic.h"
 #include "wx/thread.h"
 #include "wx/dynarray.h"
@@ -170,3 +172,5 @@ void *MyThread::Entry()
 
     return wxUIntToPtr(negativeValuesSeen);
 }
+
+#endif // wxUSE_THREADS

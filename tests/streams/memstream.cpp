@@ -15,6 +15,8 @@
     #include "wx/wx.h"
 #endif
 
+#if wxUSE_STREAMS
+
 #include "wx/mstream.h"
 
 #include "bstream.h"
@@ -149,3 +151,5 @@ WX_STREAM_TEST_CASE(memStream, Output_TellO)
 // Other test specific for Memory stream test case.
 WX_STREAM_TEST_CASE(memStream, Ctor_InFromIn)
 WX_STREAM_TEST_CASE(memStream, Ctor_InFromOut)
+
+#endif // wxUSE_STREAMS

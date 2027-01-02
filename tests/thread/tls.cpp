@@ -16,6 +16,8 @@
 #ifndef WX_PRECOMP
 #endif // WX_PRECOMP
 
+#if wxUSE_THREADS
+
 #include "wx/thread.h"
 #include "wx/tls.h"
 
@@ -99,3 +101,5 @@ TEST_CASE("TLS::Struct", "[tls]")
     CHECK( gs_threadData.name == std::string("main") );
     CHECK( gs_threadData.number == 1 );
 }
+
+#endif // wxUSE_THREADS

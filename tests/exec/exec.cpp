@@ -281,12 +281,14 @@ TEST_CASE_METHOD(ExecTestCase, "wxProcess", "[exec]")
         proc2.Redirect();
         CHECK( wxExecute(COMMAND, wxEXEC_SYNC, &proc2) == 0 );
 
+#if wxUSE_STREAMS
         wxStringOutputStream procOutput;
         REQUIRE( proc2.GetInputStream() );
         CHECK( proc2.GetInputStream()->Read(procOutput).GetLastError() == wxSTREAM_EOF );
 
         wxString output = procOutput.GetString();
         CHECK( output.Trim() == "hi" );
+#endif
     }
 
     // And now without event dispatching.
@@ -296,12 +298,14 @@ TEST_CASE_METHOD(ExecTestCase, "wxProcess", "[exec]")
         proc2.Redirect();
         CHECK( wxExecute(COMMAND, wxEXEC_SYNC | wxEXEC_NOEVENTS, &proc2) == 0 );
 
+#if wxUSE_STREAMS
         wxStringOutputStream procOutput;
         REQUIRE( proc2.GetInputStream() );
         CHECK( proc2.GetInputStream()->Read(procOutput).GetLastError() == wxSTREAM_EOF );
 
         wxString output = procOutput.GetString();
         CHECK( output.Trim() == "hi" );
+#endif
     }
 }
 
@@ -338,6 +342,7 @@ TEST_CASE_METHOD(ExecTestCase, "wxExecute::Async", "[exec]")
                        COMMAND_NO_OUTPUT, wxEXEC_ASYNC, &proc) != 0 );
 }
 
+#if wxUSE_STREAMS
 void
 ExecTestCase::DoTestAsyncRedirect(const wxString& command,
                                   CheckStream check,
@@ -379,6 +384,7 @@ TEST_CASE_METHOD(ExecTestCase, "wxExecute::AsyncRedirect", "[exec]")
     // Test redirection with reading from the error stream after process termination.
     DoTestAsyncRedirect(COMMAND_STDERR, Check_Stderr, "file");
 }
+#endif // wxUSE_STREAMS
 
 // static
 wxString ExecTestCase::CreateSleepFile(const wxString& basename, int seconds)

@@ -13,6 +13,8 @@
 #ifndef WX_PRECOMP
 #endif
 
+#if wxUSE_STREAMS
+
 #include "wx/sstream.h"
 
 #include "bstream.h"
@@ -137,3 +139,5 @@ TEST_CASE("wxStringOutputStream::Tell", "[stream]")
     wxString u2070D = wxString::FromUTF8("\xF0\xA0\x9C\x8D");
     CHECK( wxStringOutputStream(&u2070D, convUTF16).TellO() == 4 );
 }
+
+#endif // wxUSE_STREAMS
