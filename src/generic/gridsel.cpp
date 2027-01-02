@@ -892,6 +892,11 @@ wxGridSelection::Select(const wxGridBlockCoords& block,
     if ( m_grid->UsesOverlaySelection() )
     {
         ComputeSelectionShape();
+
+        // The labels of the current cell are only highlighted if there is no
+        // selection, so refresh them if there was none before.
+        if ( m_selection.size() == 1 )
+            m_grid->RefreshBlock(m_grid->GetGridCursorCoords());
     }
     else if ( !m_grid->GetBatchCount() )
     {
@@ -1089,6 +1094,8 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
         return;
     }
 
+    m_grid->RefreshRect(!updateRect.IsEmpty() ? &updateRect : nullptr);
+
     // The following code is only needed when an already selected block is scrolled
     // out of view and had corresponding labels highlighted. We need to toggle these
     // labels on or off depending on the currect m_selection. In other words, toggle
@@ -1116,9 +1123,9 @@ void wxGridSelection::ComputeSelectionShape(const wxRect& renderExtent)
         updateRect = wxRect(wxPoint(left, top), wxPoint(right, bottom));
 
         updateRect.Offset(offset);
-    }
 
-    m_grid->RefreshRect(!updateRect.IsEmpty() ? &updateRect : nullptr);
+        m_grid->RefreshRect(!updateRect.IsEmpty() ? &updateRect : nullptr);
+    }
 }
 
 const wxSelectionShape&
