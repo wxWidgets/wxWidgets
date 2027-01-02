@@ -25,6 +25,7 @@
 #include "wx/settings.h"
 
 #include "wx/richtext/richtextctrl.h"
+#include "wx/richtext/richtexthtml.h"
 
 wxIMPLEMENT_CLASS(wxRichTextStyleDefinition, wxObject);
 wxIMPLEMENT_CLASS(wxRichTextCharacterStyleDefinition, wxRichTextStyleDefinition);
@@ -836,7 +837,7 @@ wxString wxRichTextStyleListBox::CreateHTML(wxRichTextStyleDefinition* def) cons
     str << wxT(" size=") << size;
 
     if (!attr.GetFontFaceName().IsEmpty())
-        str << wxT(" face=\"") << attr.GetFontFaceName() << wxT("\"");
+        str << wxT(" face=\"") << wxRichTextHTMLHandler::EscapeHTML(attr.GetFontFaceName()) << wxT("\"");
 
     if (attr.GetTextColour().IsOk() && attr.GetTextColour() != attr.GetBackgroundColour() && !(!attr.HasBackgroundColour() && attr.GetTextColour() == *wxWHITE))
         str << wxT(" color=\"#") << ColourToHexString(attr.GetTextColour()) << wxT("\"");
@@ -868,7 +869,7 @@ wxString wxRichTextStyleListBox::CreateHTML(wxRichTextStyleDefinition* def) cons
     if (attr.HasTextEffects() && (attr.GetTextEffects() & (wxTEXT_ATTR_EFFECT_CAPITALS|wxTEXT_ATTR_EFFECT_SMALL_CAPITALS)))
         name = name.Upper();
 
-    str += name;
+    str += wxRichTextHTMLHandler::EscapeHTML(name);
 
     if (hasUnderline)
         str << wxT("</u>");

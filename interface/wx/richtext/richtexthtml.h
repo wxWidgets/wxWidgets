@@ -83,6 +83,17 @@ public:
                                       const wxArrayString& imageLocations);
 
     /**
+        Escapes the characters which are special in HTML.
+
+        The returned string can be used as HTML text or attribute value, which
+        is not the case of the strings coming from the document itself, as they
+        are not markup and may contain any characters at all.
+
+        @since 3.9.0
+    */
+    static wxString EscapeHTML(const wxString& str);
+
+    /**
         Returns the mapping for converting point sizes to HTML font sizes.
     */
     wxArrayInt GetFontSizeMapping() const;
