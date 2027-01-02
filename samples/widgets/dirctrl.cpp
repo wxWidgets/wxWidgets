@@ -20,7 +20,7 @@
 #include "wx/wxprec.h"
 
 
-#if wxUSE_DIRDLG
+#if wxUSE_DIRDLG && wxUSE_TREECTRL
 
 // for all others, include the necessary headers
 #ifndef WX_PRECOMP
@@ -412,4 +412,4 @@ void DirCtrlWidgetsPage::OnFileActivated(wxTreeEvent& event)
     event.Skip();
 }
 
-#endif // wxUSE_DIRDLG
+#endif // wxUSE_DIRDLG && wxUSE_TREECTRL

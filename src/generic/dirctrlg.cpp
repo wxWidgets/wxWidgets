@@ -86,8 +86,10 @@ bool wxIsDriveAvailable(const wxString& dirName);
 // events
 // ----------------------------------------------------------------------------
 
+#if wxUSE_TREECTRL
 wxDEFINE_EVENT( wxEVT_DIRCTRL_SELECTIONCHANGED, wxTreeEvent );
 wxDEFINE_EVENT( wxEVT_DIRCTRL_FILEACTIVATED, wxTreeEvent );
+#endif // wxUSE_TREECTRL
 
 // ----------------------------------------------------------------------------
 // wxGetAvailableDrives, for WINDOWS, OSX, UNIX (returns "/")
@@ -231,7 +233,7 @@ bool wxIsDriveAvailable(const wxString& dirName)
 
 
 
-#if wxUSE_DIRDLG
+#if wxUSE_DIRDLG && wxUSE_TREECTRL
 
 //-----------------------------------------------------------------------------
 // wxDirItemData
