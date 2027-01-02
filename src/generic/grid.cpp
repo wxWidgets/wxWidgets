@@ -6123,11 +6123,12 @@ void wxGrid::RefreshRect(wxRect* rect)
 {
     if ( rect )
     {
-        // Note that the cells in the first row and first column have y = -1 and x = -1 resp.
-        // we must therefore take this into account.
+        // Note that the rectangle may start outside of the visible area, e.g. if
+        // it is the one of a partially visible cell, but the labels of the
+        // visible part still need to be refreshed then.
         const bool refreshCells = !rect->IsEmpty();
-        const bool refreshColLabels = GetColLabelSize() > 0 && rect->x >= -1 && rect->width > 0;
-        const bool refreshRowLabels = GetRowLabelSize() > 0 && rect->y >= -1 && rect->height > 0;
+        const bool refreshColLabels = GetColLabelSize() > 0 && rect->width > 0 && rect->GetRight() >= 0;
+        const bool refreshRowLabels = GetRowLabelSize() > 0 && rect->height > 0 && rect->GetBottom() >= 0;
 
         rect->Offset(GetRowLabelSize(), GetColLabelSize());
         rect->Inflate(3); // +2 to fix refresh problems with wxQt under Kubuntu
@@ -7089,6 +7090,9 @@ void wxGrid::DrawHighlight(wxDC& dc, const wxGridCellCoordsVector& cells)
          m_numRows && m_numCols )
     {
         m_currentCellCoords.Set(0, 0);
+
+        // The labels may have been already drawn without being highlighted.
+        RefreshBlock(m_currentCellCoords);
     }
 
     if ( IsCellEditControlShown() )

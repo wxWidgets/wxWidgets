@@ -892,6 +892,11 @@ wxGridSelection::Select(const wxGridBlockCoords& block,
     if ( m_grid->UsesOverlaySelection() )
     {
         ComputeSelectionShape();
+
+        // The labels of the current cell are only highlighted if there is no
+        // selection, so refresh them if there was none before.
+        if ( m_selection.size() == 1 )
+            m_grid->RefreshBlock(m_grid->GetGridCursorCoords());
     }
     else if ( !m_grid->GetBatchCount() )
     {
